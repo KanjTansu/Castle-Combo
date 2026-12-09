@@ -60,7 +60,7 @@ A host opens a Table, shares a Room code, fills empty seats with AI players, and
 
 32. As a player, I want the Moon to switch to the other market after the last Seat in a Round finishes all four turn steps, so that the Moonfall twist applies every Round.
 33. As a player, I want Moonfall to happen after any Moon icon on the last Seat's adventurer, so that the next Round always opens at the other market.
-34. As a player, I want a "Moonfall in N turns" counter always visible, so that I can plan around it.
+34. As a player, I want a "Moonfall in N turns" counter always visible, counting the current turn (it shows 1 during the last Seat's turn of the Round), so that I can plan around it.
 35. As a player, I want a short visible animation or notice when Moonfall happens, so that I notice the market change.
 
 ### Guild and preview
@@ -77,7 +77,7 @@ A host opens a Table, shares a Room code, fills empty seats with AI players, and
 42. As a player, I want my leftover Silver placed onto my Vials up to their printed capacity at game end, so that stored Silver scores.
 43. As a player, I want each adventurer's scoring condition evaluated against my own Guild only, with Bottled curses scoring nothing and providing no suit, so that scoring follows the rules.
 44. As a player, I want each remaining Charm to be worth 1 point, so that saving Charms is a real choice.
-45. As a player, I want ties broken by most leftover Silver, and shared victory if still tied, so that the winner is clear.
+45. As a player, I want ties broken by most leftover Silver, counting all the Silver I hold at game end including what goes onto my Vials, and shared victory if still tied, so that the winner is clear.
 46. As a player, I want a final-score screen with a per-adventurer breakdown for every Seat, so that I understand how the scores came about.
 47. As a host, I want a rematch button that starts a new game at the same Table with the same Seats and settings, so that we can play again quickly.
 
@@ -123,8 +123,9 @@ A host opens a Table, shares a Room code, fills empty seats with AI players, and
 - **Turn as actions**: a turn is a short sequence of actions (optional Charm use, hire or Bottled curse with a placement position, ability choice such as neighbor) so that `legalActions` can enumerate options at each step. Refill, Moon movement and Moonfall happen automatically inside `applyAction`.
 - **Randomness**: a seeded random source lives inside the game state; shuffles draw from it. The same seed and actions always produce the same game.
 - **Abilities and scoring as data**: each adventurer's ability and scoring condition is a declarative description (a small set of effect and scoring families: per Suit, per distinct Suit, per missing Suit, row / column / row-and-column cross, Suit sets and pairs, "if Suit is missing", Vial capacity, opponent and neighbor gains, discounts by market). The engine interprets these descriptions; no per-card code.
+- **Counting rules**: an ability that gains "per" something counts the hiring player's Guild, also when the gain goes to a neighbor or to the opponents. A "per" scoring condition counts the scoring adventurer itself when it matches; the Cross counts it once, not once for its row and again for its column. The tie-break compares all the Silver a Seat holds at game end, before any of it is stored on Vials.
 - **Card data**: 78 adventurers in a data file holding numbers and effect descriptions; Thai display text lives in the Thai language file, keyed by adventurer id. (ADR 0002)
-- **Moonfall** (New): after the last Seat of a Round finishes its turn, including refill and Moon icon movement, the Moon switches market. Disabled once a market has closed.
+- **Moonfall** (New): after the last Seat of a Round finishes its turn, including refill and Moon icon movement, the Moon switches market. Disabled once a market has closed. The Moonfall counter is the number of turns left in the Round, the current one included.
 - **Market exhaustion**: reshuffle discard into deck when the deck is empty; if still short, the market shows fewer than 3; empty means closed.
 - **AI**: Apprentice and Veteran are pure functions over the engine: given state and seat, they return one action from `legalActions`. Veteran evaluates each full-turn option with the projection helper. Takeover always uses Veteran.
 - **Server**: one Colyseus room per Table. The room holds the authoritative engine state, validates every client message with `applyAction`, runs AI and Takeover seats, enforces the turn timer and the 30-second disconnect grace, and sends clients a view of the state that leaves out deck order and the seed.
