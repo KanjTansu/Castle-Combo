@@ -1,0 +1,56 @@
+/* Development-only ?mock screens: the sample-data banner and the mock waiting room. Tokens come from theme.css; imported only by MockApp.tsx.
+   The final scores are the real screen (FinalScores.tsx, styled in table.css). */
+.mock-screen { display: flex; flex-direction: column; align-items: center; gap: var(--space-3); max-width: 760px; }
+.mock-screen h1 { margin: 0; color: var(--gold); font-size: var(--text-xl); }
+.mock-screen h1:focus { outline: none; }
+.mock-banner {
+  margin: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: var(--space-2) var(--space-3);
+  background: var(--surface-raised);
+  border: 1px dashed var(--gold);
+  border-radius: var(--radius-md);
+  color: var(--gold);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+.mock-code-label { margin: 0; color: var(--text-muted); font-size: var(--text-sm); }
+.mock-lobby .room-code { margin: 0; color: var(--gold); font-size: 2.4rem; }
+
+.mock-seats { list-style: none; margin: 0; padding: 0; width: 100%; display: flex; flex-direction: column; gap: var(--space-2); }
+.mock-seat {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  background: var(--surface-raised);
+  border: 2px solid var(--line-subtle);
+  border-radius: var(--radius-lg);
+}
+.mock-seat-you { border-color: var(--gold); }
+.mock-seat-no { min-width: 5em; color: var(--text-muted); font-size: var(--text-sm); }
+.mock-seat-name { flex: 1; font-family: var(--font-heading); }
+.mock-seat-state { color: var(--gold); font-size: var(--text-sm); }
+.mock-hint { margin: 0; color: var(--text-muted); font-size: var(--text-sm); }
+
+.mock-screen button {
+  padding: var(--space-2) var(--space-4);
+  background: var(--surface-raised);
+  color: var(--text);
+  border: 2px solid var(--line-subtle);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+.mock-screen button:disabled { opacity: 0.5; cursor: not-allowed; }
+.mock-seat-toggle { flex: 1; text-align: left; }
+.mock-seat-bot { border-color: var(--moonlit-edge); }
+.mock-seat-closed { color: var(--text-muted); }
+.mock-primary, .mock-screen button.mock-primary {
+  background: var(--gold);
+  color: var(--text-on-gold);
+  border-color: var(--gold);
+  font-family: var(--font-heading);
+}
+.mock-actions { display: flex; gap: var(--space-3); flex-wrap: wrap; justify-content: center; }
+.mock-screen button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }

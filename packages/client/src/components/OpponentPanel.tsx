@@ -1,0 +1,86 @@
+import { useEffect, useId, useRef, useState } from 'react';
+import type { AdventurerDef, Placement } from '@night-bazaar/engine';
+import { th } from '../th.ts';
+import { CardZoomProvider } from './CardZoom.tsx';
+import { GuildView } from './GuildView.tsx';
+import { ResourceBadge } from './ResourceBadge.tsx';
+
+interface Props {
+  name: string;
+  active: boolean;
+  placements: Placement[];
+  silver: number;
+  charms: number;
+  defs: Record<string, AdventurerDef>;
+}
+
+// One opponent: name, resources and a mini Guild (placed cards only, in a fixed 3x3 frame). Activating it opens the Guild at normal size in a modal dialog.
+export function OpponentPanel({ name, active, placements, silver, charms, defs }: Props) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const opener = useRef<HTMLButtonElement>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState(false);
+  const headingId = useId();
+  // the dialog content mounts after showModal, so move focus to the close button once it exists
+  useEffect(() => {
+    if (open) closeButton.current?.focus();
+  }, [open]);
+  const badges = (
+    <span className="opp-badges">
+      <ResourceBadge kind="silver" amount={silver} label={th.table.silver} />
+      <ResourceBadge kind="charm" amount={charms} label={th.table.charms} />
+    </span>
+  );
+
+  return (
+    <div className={`opp${active ? ' active' : ''}`}>
+      <button
+        ref={opener}
+        type="button"
+        className="opp-open"
+        aria-label={th.table.enlarge(name)}
+        onClick={() => {
+          setOpen(true);
+          // the dialog mounts its content this render; showModal needs the element, which already exists
+          dialog.current?.showModal();
+        }}
+      >
+        <span className="opp-head">
+          <strong className="opp-name">{name}</strong>
+          {badges}
+        </span>
+        <GuildView placements={placements} defs={defs} size="mini" layout="frame" />
+      </button>
+      <dialog
+        ref={dialog}
+        className="opp-dialog"
+        aria-labelledby={headingId}
+        onClose={() => {
+          setOpen(false);
+          opener.current?.focus();
+        }}
+        onClick={(e) => {
+          if (e.target === e.currentTarget) dialog.current?.close();
+        }}
+      >
+        {open && (
+          <div className="opp-dialog-body">
+            <div className="opp-dialog-head">
+              <h2 id={headingId}>
+                {th.table.guild} {name}
+              </h2>
+              {badges}
+              <button ref={closeButton} type="button" className="opp-close" onClick={() => dialog.current?.close()}>
+                {th.table.close}
+              </button>
+            </div>
+            {/* its own provider: the enlarged card must be drawn inside the modal dialog to be painted above it */}
+            <CardZoomProvider>
+              <GuildView placements={placements} defs={defs} size="normal" layout="frame" />
+            </CardZoomProvider>
+          </div>
+        )}
+      </dialog>
+    </div>
+  );
+}

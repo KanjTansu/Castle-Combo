@@ -1,12 +1,30 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Client, CloseCode, type Room } from '@colyseus/sdk';
-import { ADVENTURERS, finalScores, hireCost, legalSpots, otherMarket, turnsUntilMoonfall, type Action, type Market, type PlaceAction } from '@night-bazaar/engine';
+import {
+  ADVENTURERS,
+  hireCost,
+  legalSpots,
+  otherMarket,
+  turnsUntilMoonfall,
+  type Action,
+  type AdventurerDef,
+  type Market,
+  type PlaceAction,
+} from '@night-bazaar/engine';
 import type { TableView } from '../../server/src/view.ts';
+import { indexById } from './catalog.ts';
+import { AdventurerCard, nameOf } from './components/AdventurerCard.tsx';
+import { BottleGlyph, MoonGlyph } from './components/CardText.tsx';
+import { CardZoomProvider } from './components/CardZoom.tsx';
+import { useZoomTrigger } from './components/cardZoomContext.ts';
+import { GuildView } from './components/GuildView.tsx';
+import { OpponentPanel } from './components/OpponentPanel.tsx';
+import { ResourceBadge, ResourcePip } from './components/ResourceBadge.tsx';
+import { FinalScores } from './FinalScores.tsx';
 import { th } from './th.ts';
 import { WaitingRoom } from './WaitingRoom.tsx';
 
 const client = new Client(import.meta.env.DEV ? 'http://localhost:2567' : window.location.origin);
-const byId = Object.fromEntries(ADVENTURERS.map((a) => [a.id, a]));
 
 // Maps the server's join refusal to a Thai message: our own onJoin errors, or Colyseus's missing/locked room errors.
 function joinErrorText(error: unknown, fallback: string) {
@@ -57,11 +75,12 @@ export function App() {
       />
     );
   if (!view.game) return <WaitingRoom view={view} room={room} notice={notice} />;
-  if (view.game.phase === 'ended') return <FinalScores view={view} />;
+  if (view.game.phase === 'ended')
+    return <FinalScores names={view.seats.map((s) => s.name)} you={view.you} seats={view.game.seats} adventurers={ADVENTURERS} />;
   return <Table view={view} notice={notice} onAction={(action) => room.send('action', action)} />;
 }
 
-function Home(props: { notice: string; busy: boolean; onCreate: (name: string) => void; onJoin: (code: string, name: string) => void }) {
+export function Home(props: { notice: string; busy: boolean; onCreate: (name: string) => void; onJoin: (code: string, name: string) => void }) {
   const [name, setName] = useState('');
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
@@ -94,39 +113,21 @@ function Home(props: { notice: string; busy: boolean; onCreate: (name: string) =
   );
 }
 
-function FinalScores({ view }: { view: TableView }) {
-  const game = view.game!;
-  const scores = finalScores({ adventurers: ADVENTURERS, seats: game.seats });
-  return (
-    <main className="final">
-      <h1>{th.final.title}</h1>
-      <p className="winner">{th.final.winner(scores.filter((s) => s.winner).map((s) => view.seats[s.seat].name))}</p>
-      <section className="final-seats">
-        {scores.map((s) => (
-          <div key={s.seat} className={`final-seat ${s.winner ? 'winner' : ''}`}>
-            <h2>
-              {view.seats[s.seat].name}
-              {s.seat === view.you && ` (${th.table.you})`}: {th.final.points(s.total)}
-            </h2>
-            <ul>
-              {s.adventurers.map((a, i) => (
-                <li key={i}>
-                  {game.seats[s.seat].guild[i].bottled ? th.table.bottledCurse : th.adventurers[a.adventurerId]}: {th.final.points(a.points)}
-                  {a.vialSilver !== undefined && ` ${th.final.vial(a.vialSilver)}`}
-                </li>
-              ))}
-              <li>{th.final.charms(s.charms)}</li>
-              <li>{th.final.silverLeft(s.silver)}</li>
-            </ul>
-          </div>
-        ))}
-      </section>
-    </main>
-  );
+type Picked = Pick<PlaceAction, 'adventurerId' | 'type' | 'neighbor'>;
+
+interface TableProps {
+  view: TableView;
+  notice: string;
+  onAction: (a: Action) => void;
+  /** the card catalog for every lookup; the dev pages pass a sample catalog */
+  adventurers?: AdventurerDef[];
 }
 
-function Table({ view, notice, onAction }: { view: TableView; notice: string; onAction: (a: Action) => void }) {
-  const [picked, setPicked] = useState<Pick<PlaceAction, 'adventurerId' | 'type' | 'neighbor'> | null>(null);
+// Three columns under a top bar: Markets | your Guild | opponent rail (docs/art-direction.md).
+export function Table({ view, notice, onAction, adventurers = ADVENTURERS }: TableProps) {
+  const [picked, setPicked] = useState<Picked | null>(null);
+  const mine = useRef<HTMLDivElement>(null);
+  const neighborLabel = useId();
   const { game, you } = view;
   const [moonfall, setMoonfall] = useState(false);
   const previous = useRef(game);
@@ -139,156 +140,230 @@ function Table({ view, notice, onAction }: { view: TableView; notice: string; on
     // no cleanup: a quick next move must not cancel the hide timer
     setTimeout(() => setMoonfall(false), 4000);
   }, [game]);
+  const defs = useMemo(() => indexById(adventurers), [adventurers]);
 
   if (!game) return null;
   const moonfallIn = game.phase === 'playing' ? turnsUntilMoonfall(game) : null;
-
+  const me = game.seats[you];
   const myTurn = game.phase === 'playing' && game.activeSeat === you;
+  // a pick only stands while the card is still in the open market on your turn (a refreshed market drops it)
+  const pick = myTurn && picked && game.markets[game.moon].faceUp.includes(picked.adventurerId) ? picked : null;
+  const canCharm = myTurn && me.charms > 0 && !game.charmSpent;
+  const n = game.seats.length;
+  const neighborSeat = (side: 'before' | 'after') => (you + (side === 'before' ? n - 1 : 1)) % n;
   const status =
     game.phase === 'ended'
       ? th.table.gameOver
       : myTurn
-        ? picked
+        ? pick
           ? th.table.pickSpot
           : th.table.yourTurn
         : th.table.theirTurn(view.seats[game.activeSeat].name);
 
   return (
-    <main className="table">
-      <header>
-        <h1>{th.title}</h1>
-        <span>
-          {th.table.roomCode} {view.roomCode}
-        </span>
-      </header>
-      <p className="status">
-        {status}
-        {moonfallIn !== null && <span className="moonfall-in"> · {th.table.moonfallIn(moonfallIn)}</span>}
-      </p>
-      {moonfall && (
-        <p className="moonfall" role="status">
-          {th.table.moonfall(th.markets[game.moon])}
-        </p>
-      )}
-      <p className="notice" role="alert">
-        {notice}
-      </p>
-      {myTurn && game.seats[you].charms > 0 && !game.charmSpent && (
-        <div className="charms">
-          {game.markets[otherMarket(game.moon)].faceUp.length > 0 && (
-            <button onClick={() => onAction({ type: 'moveMoon' })}>{th.table.moveMoon}</button>
+    <CardZoomProvider avoidRef={mine}>
+      <main className="table">
+        <header className="topbar">
+          <h1>{th.title}</h1>
+          <span className="room">
+            {th.table.roomCode} {view.roomCode}
+          </span>
+          <p className="status" title={status}>
+            {status}
+          </p>
+          {moonfallIn !== null && (
+            <span className="moonfall-in">
+              <MoonGlyph />
+              {th.table.moonfallIn(moonfallIn)}
+            </span>
           )}
-          <button onClick={() => onAction({ type: 'refreshMarket' })}>{th.table.refreshMarket}</button>
-        </div>
-      )}
-      {picked?.neighbor && (
-        <div className="neighbor">
-          {(['before', 'after'] as const).map((side) => {
-            const n = game.seats.length;
-            const seat = (you + (side === 'before' ? n - 1 : 1)) % n;
+          <p className="notice" role="alert">
+            {notice}
+          </p>
+        </header>
+        {/* an overlay toast: it never takes layout space; the live region stays mounted so the news is announced */}
+        <p className={`moonfall-toast${moonfall ? ' show' : ''}`} role="status">
+          {moonfall && (
+            <>
+              <MoonGlyph />
+              {th.table.moonfall(th.markets[game.moon])}
+            </>
+          )}
+        </p>
+        <section className="markets">
+          {(['moonlit', 'daylight'] as Market[]).map((market) => {
+            const open = game.moon === market;
+            const stalls = game.markets[market];
             return (
-              <button key={side} className={picked.neighbor === side ? 'picked' : ''} onClick={() => setPicked({ ...picked, neighbor: side })}>
-                {(side === 'before' ? th.table.neighborBefore : th.table.neighborAfter)(view.seats[seat].name)}
-              </button>
+              <div key={market} className={`market ${market}${open ? ' open' : ''}`}>
+                <h2>
+                  {th.markets[market]}
+                  {open && ' '}
+                  {open && <span className="moon-mark">{th.table.moon}</span>}
+                </h2>
+                <div className="cards">
+                  {stalls.faceUp.map((id) => {
+                    const def = defs[id];
+                    const cost = hireCost(adventurers, me.guild, id);
+                    const canAct = myTurn && open;
+                    return (
+                      <Offer
+                        key={id}
+                        def={def}
+                        cost={cost}
+                        canHire={canAct && cost <= me.silver}
+                        canBottle={canAct}
+                        picked={pick?.adventurerId === id ? pick.type : null}
+                        onHire={() =>
+                          setPicked({ adventurerId: id, type: 'hire', ...(def.ability?.some((e) => e.to === 'neighbor') && { neighbor: 'after' as const }) })
+                        }
+                        onBottle={() => setPicked({ adventurerId: id, type: 'bottle' })}
+                      />
+                    );
+                  })}
+                </div>
+                <div className="market-foot">
+                  <span>{th.table.deckCount(stalls.deckCount)}</span>
+                  <DiscardPile ids={stalls.discard} defs={defs} />
+                </div>
+              </div>
             );
           })}
-        </div>
-      )}
-      <section className="markets">
-        {(['moonlit', 'daylight'] as Market[]).map((market) => (
-          <div key={market} className={`market ${market} ${game.moon === market ? 'open' : ''}`}>
+        </section>
+        <section className={`mine${game.activeSeat === you ? ' active' : ''}`}>
+          <div className="mine-head">
             <h2>
-              {th.markets[market]} {game.moon === market && `(${th.table.moon})`}
+              {th.table.guild} {view.seats[you].name} ({th.table.you})
             </h2>
-            <div className="cards">
-              {game.markets[market].faceUp.map((id) => {
-                const cost = hireCost(ADVENTURERS, game.seats[you].guild, id);
-                return (
-                  <div key={id} className="offer">
-                    <button
-                      className={`card ${market} ${picked?.adventurerId === id && picked.type === 'hire' ? 'picked' : ''}`}
-                      disabled={!myTurn || game.moon !== market || cost > game.seats[you].silver}
-                      onClick={() =>
-                        setPicked({ adventurerId: id, type: 'hire', ...(byId[id].ability?.some((e) => e.to === 'neighbor') && { neighbor: 'after' as const }) })
-                      }
-                    >
-                      <strong>{th.adventurers[id]}</strong>
-                      <small>{th.table.cost(cost)}</small>
-                      {th.cardText[id].map((line) => (
-                        <small key={line}>{line}</small>
-                      ))}
-                    </button>
-                    <button
-                      className={`bottle ${picked?.adventurerId === id && picked.type === 'bottle' ? 'picked' : ''}`}
-                      disabled={!myTurn || game.moon !== market}
-                      onClick={() => setPicked({ adventurerId: id, type: 'bottle' })}
-                    >
-                      {th.table.bottle}
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
-            <small>{th.table.deckCount(game.markets[market].deckCount)}</small>
-            <small className="discard">
-              {th.table.discard(game.markets[market].discard.length)} {game.markets[market].discard.map((id) => th.adventurers[id]).join(', ')}
-            </small>
+            <ResourceBadge kind="silver" amount={me.silver} label={th.table.silver} />
+            <ResourceBadge kind="charm" amount={me.charms} label={th.table.charms} />
           </div>
-        ))}
-      </section>
-      <section className="guilds">
-        {game.seats.map((seat, i) => {
-          // Show the Guild's placed cards plus, on your turn (or while empty), the spots it may grow into.
-          const spots = i === you && myTurn ? legalSpots(seat.guild) : [];
-          const cells = [...seat.guild, ...(seat.guild.length ? spots : legalSpots([]))];
-          const rows = cells.map((c) => c.row);
-          const cols = cells.map((c) => c.col);
-          const [top, left] = [Math.min(...rows), Math.min(...cols)];
-          const [height, width] = [Math.max(...rows) - top + 1, Math.max(...cols) - left + 1];
-          return (
-            <div key={i} className={`guild ${i === game.activeSeat ? 'active' : ''}`}>
-              <h2>
-                {th.table.guild} {view.seats[i].name} {i === you && `(${th.table.you})`}
-              </h2>
-              <p className="resources">{th.table.resources(seat.silver, seat.charms)}</p>
-              <div className="grid" style={{ gridTemplateColumns: `repeat(${width}, 110px)` }}>
-                {Array.from({ length: width * height }, (_, cell) => {
-                  const row = top + Math.floor(cell / width);
-                  const col = left + (cell % width);
-                  const placed = seat.guild.find((p) => p.row === row && p.col === col);
-                  if (placed?.bottled)
-                    return (
-                      <div key={cell} className="card bottled">
-                        <strong>{th.table.bottledCurse}</strong>
-                      </div>
-                    );
-                  if (placed)
-                    return (
-                      <div key={cell} className={`card ${byId[placed.adventurerId].market}`}>
-                        <strong>{th.adventurers[placed.adventurerId]}</strong>
-                        {th.cardText[placed.adventurerId].map((line) => (
-                          <small key={line}>{line}</small>
-                        ))}
-                      </div>
-                    );
-                  if (!spots.some((s) => s.row === row && s.col === col)) return <div key={cell} className="gap" />;
+          <div className="turn-controls">
+            {canCharm && (
+              <div className="charm-actions" role="group" aria-label={th.table.charmActions}>
+                {game.markets[otherMarket(game.moon)].faceUp.length > 0 && (
+                  <button type="button" className="chip-btn" title={th.table.moveMoon} aria-label={th.table.moveMoon} onClick={() => onAction({ type: 'moveMoon' })}>
+                    <span className="chip-icon">
+                      <ResourcePip kind="charm" />
+                    </span>
+                    {th.table.moveMoonShort}
+                  </button>
+                )}
+                <button type="button" className="chip-btn" title={th.table.refreshMarket} aria-label={th.table.refreshMarket} onClick={() => onAction({ type: 'refreshMarket' })}>
+                  <span className="chip-icon">
+                    <ResourcePip kind="charm" />
+                  </span>
+                  {th.table.refreshMarketShort}
+                </button>
+              </div>
+            )}
+            {pick?.neighbor && (
+              <div className="neighbor-choice" role="group" aria-labelledby={neighborLabel}>
+                <span id={neighborLabel}>{th.table.neighborChoice}</span>
+                {(['before', 'after'] as const).map((side) => {
+                  const name = view.seats[neighborSeat(side)].name;
                   return (
                     <button
-                      key={cell}
-                      className="spot"
-                      disabled={picked === null}
-                      onClick={() => {
-                        onAction({ ...picked!, row, col });
-                        setPicked(null);
-                      }}
-                    />
+                      key={side}
+                      type="button"
+                      className={`chip-btn${pick.neighbor === side ? ' picked' : ''}`}
+                      aria-pressed={pick.neighbor === side}
+                      title={(side === 'before' ? th.table.neighborBefore : th.table.neighborAfter)(name)}
+                      onClick={() => setPicked({ ...pick, neighbor: side })}
+                    >
+                      {(side === 'before' ? th.table.neighborBeforeShort : th.table.neighborAfterShort)(name)}
+                    </button>
                   );
                 })}
               </div>
+            )}
+          </div>
+          <div className="guild-fit">
+            {/* the picked card's enlarged view keeps off this box (the drawn Guild window) when a side allows it */}
+            <div ref={mine} className="guild-box">
+              <GuildView
+                placements={me.guild}
+                defs={defs}
+                size="normal"
+                layout="own"
+                spots={myTurn ? legalSpots(me.guild) : []}
+                canPlace={pick !== null}
+                onSpot={(row, col) => {
+                  if (!pick) return;
+                  onAction({ ...pick, row, col });
+                  setPicked(null);
+                }}
+              />
             </div>
-          );
-        })}
-      </section>
-    </main>
+          </div>
+        </section>
+        <aside className="rail" aria-label={th.table.opponents}>
+          {/* clockwise from you: the first panel is the Seat after you, the last the Seat before you */}
+          {Array.from({ length: n - 1 }, (_, k) => (you + 1 + k) % n).map((i) => (
+            <OpponentPanel
+              key={i}
+              name={view.seats[i].name}
+              active={i === game.activeSeat}
+              placements={game.seats[i].guild}
+              silver={game.seats[i].silver}
+              charms={game.seats[i].charms}
+              defs={defs}
+            />
+          ))}
+        </aside>
+      </main>
+    </CardZoomProvider>
+  );
+}
+
+interface OfferProps {
+  def: AdventurerDef;
+  cost: number;
+  canHire: boolean;
+  canBottle: boolean;
+  /** how this card is picked, if it is */
+  picked: PlaceAction['type'] | null;
+  onHire: () => void;
+  onBottle: () => void;
+}
+
+// One face-up market card (pick it to hire at `cost`) and, under it, the button to take it as a Bottled curse instead.
+function Offer({ def, cost, canHire, canBottle, picked, onHire, onBottle }: OfferProps) {
+  const bottle = useZoomTrigger<HTMLButtonElement>({ def, cost }, picked === 'bottle');
+  return (
+    <div className="offer">
+      <AdventurerCard def={def} cost={cost} size="normal" picked={picked === 'hire'} disabled={!canHire} onClick={onHire} />
+      <button
+        ref={bottle.ref}
+        type="button"
+        className={`bottle-btn${picked === 'bottle' ? ' picked' : ''}`}
+        disabled={!canBottle}
+        aria-pressed={picked === 'bottle'}
+        aria-label={th.table.bottleCard(nameOf(def))}
+        title={th.table.bottle}
+        onClick={onBottle}
+        {...bottle.handlers}
+      >
+        <span className="chip-icon">
+          <BottleGlyph />
+        </span>
+        {th.table.bottledCurse}
+      </button>
+    </div>
+  );
+}
+
+// A market's discard pile: the count, with the names on demand (a popover that takes no layout space).
+function DiscardPile({ ids, defs }: { ids: string[]; defs: Record<string, AdventurerDef> }) {
+  if (ids.length === 0) return <span className="discard-pile">{th.table.discard(0)}</span>;
+  return (
+    <details className="discard-pile">
+      <summary>{th.table.discard(ids.length)}</summary>
+      <ul className="discard-list">
+        {ids.map((id, i) => (
+          <li key={`${i}:${id}`}>{nameOf(defs[id])}</li>
+        ))}
+      </ul>
+    </details>
   );
 }

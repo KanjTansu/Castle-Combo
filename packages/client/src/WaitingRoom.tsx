@@ -22,14 +22,14 @@ export function WaitingRoom({ view, room, notice }: { view: TableView; room: Roo
               {i === view.you && ` (${th.table.you})`}
             </strong>
             {isHost && seat.status !== 'human' && (
-              <button onClick={() => room.send('setSeat', { seat: i, status: seat.status === 'open' ? 'closed' : 'open' })}>
+              <button className="secondary" onClick={() => room.send('setSeat', { seat: i, status: seat.status === 'open' ? 'closed' : 'open' })}>
                 {seat.status === 'open' ? th.waiting.closeSeat : th.waiting.openSeat}
               </button>
             )}
           </li>
         ))}
       </ol>
-      <label>
+      <label className="timer">
         {th.waiting.turnTimer}{' '}
         {isHost ? (
           <select value={view.turnTimer} onChange={(e) => room.send('setTurnTimer', { seconds: Number(e.target.value) })}>
@@ -44,14 +44,14 @@ export function WaitingRoom({ view, room, notice }: { view: TableView; room: Roo
         )}
       </label>
       {isHost ? (
-        <button disabled={filled < MIN_SEATS_TO_START} onClick={() => room.send('start')}>
+        <button className="primary" disabled={filled < MIN_SEATS_TO_START} onClick={() => room.send('start')}>
           {th.waiting.start}
         </button>
       ) : (
         <p>{th.waiting.waitingForHost}</p>
       )}
       {isHost && filled < MIN_SEATS_TO_START && <p>{th.waiting.needPlayers}</p>}
-      <button onClick={() => room.leave()}>{th.waiting.leave}</button>
+      <button className="secondary" onClick={() => room.leave()}>{th.waiting.leave}</button>
       <p className="notice" role="alert">
         {notice}
       </p>

@@ -12,6 +12,7 @@ const markets = { moonlit: 'แผงจันทรา', daylight: 'แผง�
 const targets = { self: 'คุณ', neighbor: 'เพื่อนบ้าน 1 คน', opponents: 'คู่แข่งทุกคน' };
 
 // Card text built from the card data, e.g. "คุณได้ เหรียญเงิน 1 ต่อ นักล่า ในกิลด์".
+// It is the screen-reader wording of a card; the visible card draws the same data with icons (cardText.ts).
 const effectText = (e: Effect) => {
   const gains = [e.silver && `เหรียญเงิน ${e.silver}`, e.charms && `เครื่องราง ${e.charms}`].filter(Boolean).join(' + ');
   const per = !e.per ? '' : ` ต่อ ${'suit' in e.per ? suits[e.per.suit] : 'market' in e.per ? markets[e.per.market] : 'ขวดต้องสาป'} ในกิลด์`;
@@ -37,6 +38,7 @@ const cardText = (a: AdventurerDef) =>
     a.suits?.map((s) => suits[s]).join(' · '),
     ...(a.ability ?? []).map(effectText),
     a.discount && `ลดราคา${markets[a.discount.market]} ${a.discount.amount}`,
+    a.moon && `ย้ายพระจันทร์ไป${markets[a.moon]}`,
     a.scoring && `★ ${scoringText(a.scoring)}`,
   ].filter(Boolean) as string[];
 
@@ -89,14 +91,27 @@ export const th = {
     rejected: 'การกระทำนี้ไม่ถูกกติกา',
     resources: (silver: number, charms: number) => `เหรียญเงิน ${silver} · เครื่องราง ${charms}`,
     bottle: 'รับเป็นขวดต้องสาป',
+    bottleCard: (name: string) => `รับ ${name} เป็นขวดต้องสาป`,
     bottledCurse: 'ขวดต้องสาป',
     moveMoon: 'ใช้เครื่องราง: ย้ายพระจันทร์ไปอีกแผง',
     refreshMarket: 'ใช้เครื่องราง: ทิ้งการ์ดแผงที่เปิดแล้วเปิดใหม่ 3 ใบ',
+    moveMoonShort: 'ย้ายพระจันทร์',
+    refreshMarketShort: 'เปิดแผงใหม่',
+    charmActions: 'ใช้เครื่องราง 1 อันต่อตา',
     discard: (n: number) => `กองทิ้ง ${n} ใบ`,
+    neighborChoice: 'ให้เพื่อนบ้าน:',
     neighborBefore: (name: string) => `ให้เพื่อนบ้านก่อนหน้า (${name})`,
     neighborAfter: (name: string) => `ให้เพื่อนบ้านถัดไป (${name})`,
+    neighborBeforeShort: (name: string) => `ก่อนหน้า ${name}`,
+    neighborAfterShort: (name: string) => `ถัดไป ${name}`,
     moonfallIn: (n: number) => `เดือนลับในอีก ${n} ตา`,
     moonfall: (market: string) => `เดือนลับ! พระจันทร์ย้ายไปที่${market}`,
+    silver: 'เหรียญเงิน',
+    charms: 'เครื่องราง',
+    enlarge: (name: string) => `ขยายกิลด์ของ ${name}`,
+    close: 'ปิด',
+    emptySpot: (row: number, col: number) => `ช่องว่าง แถว ${row} คอลัมน์ ${col}`,
+    opponents: 'คู่แข่ง',
   },
   final: {
     title: 'คะแนนสุดท้าย',
@@ -105,10 +120,53 @@ export const th = {
     vial: (n: number) => `(เก็บเหรียญเงิน ${n})`,
     charms: (n: number) => `เครื่องราง ${n}: ${n} แต้ม`,
     silverLeft: (n: number) => `เหรียญเงินเหลือ ${n} (ใช้ตัดสินเมื่อคะแนนเท่ากัน)`,
+    ranking: 'อันดับ',
+    rank: (n: number) => `อันดับ ${n}`,
+    winnerBadge: 'ผู้ชนะ',
+    total: 'รวม',
+    breakdown: (name: string) => `คะแนนของ ${name} แยกตามนักผจญภัย`,
+    playAgain: 'เล่นอีกครั้ง',
+    backHome: 'กลับหน้าแรก',
   },
   markets,
   suits,
+  // Card text templates for the drawn card (cardText.ts): {res} {suit} {who} {grid} {count} {set} {icon} become inline icons, {n} {cap} {market} text, {gains} a filled part.
+  card: {
+    effect: { self: 'ได้ {gains}', neighbor: 'เพื่อนบ้านได้ {gains}', opponents: 'คู่แข่งทุกคนได้ {gains}' },
+    gain: '{res} {n}',
+    gainJoin: ' + ',
+    per: ' ต่อ {count}',
+    scoring: {
+      per: {
+        guild: 'ต่อ {who} ในกิลด์',
+        row: 'ต่อ {who} ในแถว {grid}',
+        column: 'ต่อ {who} ในคอลัมน์ {grid}',
+        cross: 'ต่อ {who} {grid}',
+      },
+      anyone: 'นักผจญภัย',
+      distinct: 'ต่ออาชีพที่ไม่ซ้ำกัน',
+      missingAny: 'ต่ออาชีพที่ไม่มีในกิลด์',
+      missingSuit: 'ถ้าไม่มี {suit} ในกิลด์',
+      sets: 'ต่อชุด {set}',
+      vial: 'เก็บ {res} ได้ {cap} ละ 1 แต้ม',
+    },
+    discount: '{icon}{market} ถูกลง {n}',
+  },
+  // Development-only ?mock flow: the real rules in the browser, with bot Seats and the sample card catalog.
+  mock: {
+    banner: 'โหมดทดลอง: ใช้กติกาจริง แต่ข้อมูลการ์ดเป็นค่าตัวอย่าง',
+    seats: 'ที่นั่ง',
+    seatBot: 'มือใหม่ (บอท)',
+    seatToggle: (n: number, state: string) => `ที่นั่ง ${n}: ${state} กดเพื่อเปลี่ยน`,
+    botName: (n: number) => `มือใหม่ ${n}`,
+  },
+  // Sample names for the development-only ?preview table.
+  preview: {
+    seatName: (seat: number) => ['มะลิ', 'ตะวัน', 'พิมพ์', 'ภูผา', 'ชบา'][seat % 5],
+  },
   cardText: Object.fromEntries(ADVENTURERS.map((a) => [a.id, cardText(a)])) as Record<string, string[]>,
+  /** the same lines for any catalog entry (the dev pages use a sample catalog) */
+  cardLines: cardText,
   // shortcut: numbered placeholder names, ticket 13 writes a Thai name for each original adventurer
   adventurers: Object.fromEntries(
     ADVENTURERS.map((a) => [a.id, `${a.market === 'moonlit' ? 'นักผจญภัยจันทรา' : 'นักผจญภัยสุริยัน'} ${Number(a.id.slice(-2))}`]),

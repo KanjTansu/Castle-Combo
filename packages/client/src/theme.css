@@ -1,0 +1,199 @@
+/* Night Bazaar design tokens. Tokens only: no component rules live here.
+   See docs/art-direction.md for the role behind each value.
+   Contrast (WCAG): --text on --surface-night 15.9:1; --card-text on both card bodies >= 14.4:1;
+   --card-text-muted on both card bodies >= 6.3:1; white glyph on every --suit-* fill >= 4.6:1;
+   --text-on-gold on --gold 11.3:1; --card-text on --silver 12.3:1. */
+:root {
+  /* Type */
+  --font-body: 'Noto Sans Thai', sans-serif;
+  --font-heading: 'Mitr', 'Noto Sans Thai', sans-serif;
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-md: 1rem;
+  --text-lg: 1.25rem;
+  --text-xl: 1.625rem;
+
+  /* Table surfaces: the night stays dark so the light cards pop */
+  --surface-sunken: #0c0a1c;
+  --surface-night: #120f26;
+  --surface-raised: #1d1940;
+  --surface-overlay: rgb(12 10 28 / 0.82);
+  --line-subtle: #3a3566;
+  --ink: #1b1530; /* bold outline colour for portraits, badges and coins */
+
+  /* Text on the dark Table */
+  --text: #f3ecdc;
+  --text-muted: #b9b2d0;
+  --text-on-moonlit: #f3ecdc; /* on --moonlit-deep (market headers, frames) */
+  --text-on-daylight: #fff1d6; /* on --daylight-deep */
+  --text-on-gold: #1a1206;
+
+  /* Cards: light bodies, dark text */
+  --card-body-moonlit: #ecebfa; /* pale lavender */
+  --card-body-daylight: #fcf1dc; /* cream */
+  --card-text: #1c1838;
+  --card-text-muted: #55507a;
+  --card-box: #ffffff; /* scoring box fill */
+  --card-box-edge-moonlit: #c9c6ea;
+  --card-box-edge-daylight: #ecd3a6;
+
+  /* Moonlit Stalls: deep indigo */
+  --moonlit-deep: #211c58; /* card frame */
+  --moonlit-mid: #34308a; /* awning stripe A */
+  --moonlit-edge: #5c58c4;
+  --moonlit-glow: #9d9be8;
+  --moonlit-sky-top: #0f0c33;
+  --moonlit-sky-low: #3b2f86;
+  --moonlit-orb: #dfe3ff;
+  --moonlit-awning-b: #262170; /* awning stripe B */
+  --moonlit-frame-dot: #3b3690; /* faint dot pattern on the frame */
+
+  /* Daylight Stalls: warm amber */
+  --daylight-deep: #7a3f08; /* frame stripe B, dark */
+  --daylight-mid: #b8650f; /* frame stripe A */
+  --daylight-edge: #e0912f; /* awning stripe A */
+  --daylight-glow: #f0a848;
+  --daylight-sky-top: #3a1a0c;
+  --daylight-sky-low: #c9772a;
+  --daylight-orb: #ffd98a;
+  --daylight-awning-b: #f6c15e; /* awning stripe B */
+
+  /* Suits: solid hexagon fills under a white glyph (all >= 4.6:1 against white) */
+  --suit-seers: #1f74b8;       /* sky blue */
+  --suit-alchemists: #12806a;  /* verdigris */
+  --suit-enchanters: #7546b8;  /* violet */
+  --suit-hunters: #4a7a26;     /* leaf green */
+  --suit-mercenaries: #bf3a2e; /* brick red */
+  --suit-smiths: #b85a0c;      /* forge orange */
+  --suit-glyph: #ffffff;
+
+  /* Suit pastel tints: portrait backdrops */
+  --suit-seers-tint: #cfe3f5;
+  --suit-alchemists-tint: #cde8df;
+  --suit-enchanters-tint: #e2d6f3;
+  --suit-hunters-tint: #dfe7c8;
+  --suit-mercenaries-tint: #f5d3c8;
+  --suit-smiths-tint: #f6dcc0;
+  --neutral-tint: #e4e1ec; /* no Suit */
+  --neutral-accent: #757089;
+
+  /* Highlights and resources */
+  --gold: #f2c45a;
+  --gold-soft: rgb(242 196 90 / 0.28);
+  --silver: #d7dbe6; /* Silver coin face */
+  --silver-edge: #8a90a6;
+  --silver-shine: #ffffff;
+  --charm: #e6a3ff;
+  --danger: #ff8a7a; /* on the dark Table */
+  --danger-on-card: #a3261c; /* on light card bodies, 6.2:1+ */
+  --notice: #8fd3ff;
+
+  /* Bottled curse: the face-down back (on --surface-raised) and the small bottle glyph */
+  --bottle-glass: #3d3478;
+  --bottle-cork: #a8743f;
+  --bottle-brew: #5b2a7a;
+  --bottle-glow: rgb(230 163 255 / 0.22);
+
+  /* Lantern string across every portrait */
+  --lantern-wire: #3a3150;
+  --lantern-glow: #ffe6a0;
+  --lantern-moonlit: #5c58c4;
+  --lantern-daylight: #e0912f;
+
+  /* Cast: skin and hair. Shades are drawn with --shade on top, so one value per tone. */
+  --skin-1: #f5d0ae;
+  --skin-2: #e2aa80;
+  --skin-3: #b87a52;
+  --skin-4: #7a4c32;
+  --hair-black: #241e33;
+  --hair-brown: #5c3824;
+  --hair-auburn: #a2492a;
+  --hair-silver: #c9c5d6;
+  --cheek: rgb(232 102 110 / 0.35);
+
+  /* Cel-shading helpers (light comes from the upper left) */
+  --shade: rgb(44 26 80 / 0.24); /* one shade shape per surface, lower-right side */
+  --rim: rgb(255 250 235 / 0.9); /* thin rim on the lit upper-left edge */
+  --specular: #ffffff; /* small highlight dots on props, eyes */
+  --ground-shadow: rgb(27 21 48 / 0.22);
+
+  /* Legacy portrait tokens, kept for existing users; retuned to the new cast */
+  --portrait-skin: #e2aa80;
+  --portrait-skin-shade: #b87a52;
+  --portrait-cloth-dark: #2a2340;
+  --portrait-cloth-mid: #4a3f6b;
+  --portrait-cloth-neutral: #8a84a3;
+  --portrait-awning: #211c58;
+
+  /* Radii */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 14px;
+  --radius-pill: 999px;
+
+  /* Spacing steps (4px base) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+
+  /* Elevation and motion */
+  --shadow-card: 0 2px 6px rgb(0 0 0 / 0.45);
+  --shadow-lift: 0 6px 18px rgb(0 0 0 / 0.55);
+  --glow-gold: 0 0 0 2px var(--gold), 0 0 14px var(--gold-soft);
+  --ease: 160ms ease-out;
+
+  /* Card sizes. Normal card is 5:7 (W x 1.4W); portrait band 4:3 on top. Defaults: 1440x900. */
+  --card-w: 140px;
+  --card-h: 196px;
+  --card-frame: 6px; /* frame thickness around the light body */
+  --card-gap: 8px;
+  --mini-w: 48px;
+  --mini-h: 58px;
+  --mini-gap: 3px;
+  --suit-chip: 26px; /* hexagon badge width on a normal card */
+  --suit-chip-mini: 14px;
+  --cost-coin: 30px;
+  --rail-w: 340px; /* two columns of opponent Guilds */
+  --topbar-h: 48px;
+}
+
+@media (max-width: 1365px), (max-height: 840px) {
+  :root {
+    /* 1280x720 */
+    --card-w: 125px;
+    --card-h: 175px;
+    --card-frame: 5px;
+    --mini-w: 40px;
+    --mini-h: 48px;
+    --suit-chip: 22px;
+    --cost-coin: 26px;
+    --rail-w: 290px; /* two columns of opponent Guilds */
+    --topbar-h: 44px;
+  }
+}
+
+@media (max-width: 1190px) {
+  :root {
+    /* 1024x768 */
+    --card-w: 116px;
+    --card-h: 162px;
+    --card-frame: 5px;
+    --card-gap: 8px;
+    --mini-w: 36px;
+    --mini-h: 43px;
+    --suit-chip: 20px;
+    --suit-chip-mini: 12px;
+    --cost-coin: 24px;
+    --rail-w: 224px; /* one column of opponent Guilds */
+    --topbar-h: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --ease: 0ms linear;
+  }
+}

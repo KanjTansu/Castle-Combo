@@ -1,0 +1,89 @@
+import { describe, expect, it } from 'vitest';
+import type { Effect, Scoring } from '@night-bazaar/engine';
+import { abilityTokens, discountTokens, effectTokens, fillTemplate, scoringTokens, type Token } from './cardText.ts';
+
+const text = (t: string) => ({ type: 'text', text: t }) as const;
+const silver = { type: 'resource', resource: 'silver' } as const;
+const charm = { type: 'resource', resource: 'charm' } as const;
+const seers = { type: 'suit', suit: 'seers' } as const;
+const hunters = { type: 'suit', suit: 'hunters' } as const;
+
+describe('fillTemplate', () => {
+  it('turns text slots into text and icon slots into tokens', () => {
+    expect(fillTemplate('a {res} {n}', { res: silver, n: 3 })).toEqual([text('a '), silver, text(' 3')]);
+  });
+
+  it('splices a token list slot in place, merging text on both sides', () => {
+    expect(fillTemplate('x {list} y', { list: [text('1'), seers, text('2')] })).toEqual([text('x 1'), seers, text('2 y')]);
+  });
+
+  it('leaves an unknown placeholder as text and merges neighbouring text', () => {
+    expect(fillTemplate('x {nope} y {n}', { n: 2 })).toEqual([text('x {nope} y 2')]);
+  });
+
+  it('never makes an empty text token', () => {
+    expect(fillTemplate('{moon}{n}', { moon: { type: 'moon' }, n: '' })).toEqual([{ type: 'moon' }]);
+    expect(fillTemplate('', {})).toEqual([]);
+  });
+});
+
+describe('effectTokens', () => {
+  const cases: [Effect, Token[]][] = [
+    [{ to: 'self', silver: 2 }, [text('ได้ '), silver, text(' 2')]],
+    [{ to: 'self', charms: 1 }, [text('ได้ '), charm, text(' 1')]],
+    [{ to: 'self', silver: 1, charms: 1 }, [text('ได้ '), silver, text(' 1 + '), charm, text(' 1')]],
+    [{ to: 'neighbor', silver: 2 }, [text('เพื่อนบ้านได้ '), silver, text(' 2')]],
+    [{ to: 'opponents', silver: 1 }, [text('คู่แข่งทุกคนได้ '), silver, text(' 1')]],
+    [{ to: 'self', silver: 1, per: { suit: 'seers' } }, [text('ได้ '), silver, text(' 1 ต่อ '), seers]],
+    [{ to: 'self', silver: 1, per: { market: 'daylight' } }, [text('ได้ '), silver, text(' 1 ต่อ '), { type: 'market', market: 'daylight' }]],
+    [{ to: 'self', charms: 1, per: { bottled: true } }, [text('ได้ '), charm, text(' 1 ต่อ '), { type: 'bottle' }]],
+  ];
+  it.each(cases)('%j', (effect, tokens) => {
+    expect(effectTokens(effect)).toEqual(tokens);
+  });
+
+  it('gives one line per Effect', () => {
+    const lines = abilityTokens([{ to: 'self', silver: 1 }, { to: 'neighbor', silver: 2 }]);
+    expect(lines).toHaveLength(2);
+    expect(lines[1][0]).toEqual(text('เพื่อนบ้านได้ '));
+    expect(abilityTokens(undefined)).toEqual([]);
+  });
+});
+
+describe('scoringTokens', () => {
+  const grid = (scope: 'row' | 'column' | 'cross') => ({ type: 'grid', scope }) as const;
+  const cases: [Scoring, Token[]][] = [
+    [{ type: 'per', points: 2, suit: 'seers' }, [text('ต่อ '), seers, text(' ในกิลด์')]],
+    [{ type: 'per', points: 1 }, [text('ต่อ นักผจญภัย ในกิลด์')]],
+    [{ type: 'per', points: 2, suit: 'hunters', area: 'row' }, [text('ต่อ '), hunters, text(' ในแถว '), grid('row')]],
+    [{ type: 'per', points: 2, suit: 'seers', area: 'column' }, [text('ต่อ '), seers, text(' ในคอลัมน์ '), grid('column')]],
+    [{ type: 'per', points: 1, area: 'cross' }, [text('ต่อ นักผจญภัย '), grid('cross')]],
+    [{ type: 'distinct', points: 1 }, [text('ต่ออาชีพที่ไม่ซ้ำกัน')]],
+    [{ type: 'missing', points: 1 }, [text('ต่ออาชีพที่ไม่มีในกิลด์')]],
+    [{ type: 'missing', points: 4, suit: 'hunters' }, [text('ถ้าไม่มี '), hunters, text(' ในกิลด์')]],
+    [{ type: 'sets', points: 4, suits: ['seers', 'hunters'] }, [text('ต่อชุด '), seers, hunters]],
+    [{ type: 'sets', points: 3, suits: ['hunters', 'hunters'] }, [text('ต่อชุด '), hunters, hunters]],
+    [{ type: 'vial', capacity: 4 }, [text('เก็บ '), silver, text(' ได้ 4 ละ 1 แต้ม')]],
+  ];
+  it.each(cases)('%j', (scoring, tokens) => {
+    expect(scoringTokens(scoring)).toEqual(tokens);
+  });
+});
+
+describe('discountTokens', () => {
+  it('names the market and the amount', () => {
+    expect(discountTokens({ market: 'moonlit', amount: 2 })).toEqual([{ type: 'market', market: 'moonlit' }, text('แผงจันทรา ถูกลง 2')]);
+  });
+});
+
+describe('no empty text tokens', () => {
+  it('holds for every kind', () => {
+    const all = [
+      ...effectTokens({ to: 'opponents', charms: 1, per: { market: 'moonlit' } }),
+      ...scoringTokens({ type: 'per', points: 1, area: 'cross' }),
+      ...scoringTokens({ type: 'sets', points: 1, suits: ['smiths', 'seers', 'smiths'] }),
+      ...discountTokens({ market: 'daylight', amount: 1 }),
+    ];
+    for (const t of all) if (t.type === 'text') expect(t.text.length).toBeGreaterThan(0);
+  });
+});

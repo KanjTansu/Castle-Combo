@@ -1,0 +1,702 @@
+/* Night Bazaar table layout and components. Tokens come from theme.css; sizes follow docs/art-direction.md.
+   Three columns under a top bar: Markets | your Guild | opponent rail. The page never scrolls. */
+
+body {
+  background: var(--surface-night);
+  color: var(--text);
+  font-family: var(--font-body);
+}
+h1, h2, .adv-name, .adv-cost, .room-code, .opp-name { font-family: var(--font-heading); font-weight: 600; }
+button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible { outline: 3px solid var(--notice); outline-offset: 2px; }
+.notice { color: var(--danger); }
+
+/* ---------- Home, waiting room and shared buttons ---------- */
+.home, .waiting {
+  width: min(360px, calc(100% - 2 * var(--space-4)));
+  margin: 12dvh auto 0;
+  padding: var(--space-5);
+  box-sizing: border-box;
+  background: var(--surface-raised);
+  border: 2px solid var(--line-subtle);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lift);
+}
+.home h1 { margin: 0; text-align: center; }
+.home label { color: var(--text-muted); font-size: var(--text-sm); }
+.home input, .waiting select {
+  padding: var(--space-2) var(--space-3);
+  background: var(--surface-sunken);
+  color: var(--text);
+  border: 2px solid var(--line-subtle);
+  border-radius: var(--radius-md);
+}
+.home input:hover, .waiting select:hover { border-color: var(--moonlit-edge); }
+.home button, button.primary {
+  padding: var(--space-3);
+  background: var(--gold);
+  color: var(--text-on-gold);
+  font-family: var(--font-heading);
+  border: 0;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: filter var(--ease);
+}
+.home button:hover:enabled, button.primary:hover:enabled { filter: brightness(1.1); }
+.home button:disabled, button.primary:disabled { opacity: 0.5; cursor: not-allowed; }
+button.secondary {
+  padding: var(--space-2) var(--space-4);
+  background: var(--surface-sunken);
+  color: var(--text);
+  border: 2px solid var(--line-subtle);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: border-color var(--ease);
+}
+button.secondary:hover:enabled { border-color: var(--gold); }
+button.secondary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* The real waiting room (WaitingRoom.tsx): room code, Seats, turn timer, start and leave */
+.waiting { width: min(440px, calc(100% - 2 * var(--space-4))); max-width: none; gap: var(--space-3); text-align: center; }
+.waiting h1 { margin: 0; color: var(--gold); font-size: var(--text-xl); }
+.waiting h2 { margin: 0; color: var(--text-muted); font-family: var(--font-body); font-size: var(--text-sm); font-weight: 400; }
+.waiting p { margin: 0; }
+.waiting .room-code { color: var(--gold); font-size: 2.4rem; }
+.waiting .seat {
+  padding: var(--space-2) var(--space-3);
+  background: var(--surface-sunken);
+  border: 2px solid var(--line-subtle);
+  border-radius: var(--radius-md);
+  text-align: left;
+}
+.waiting .seat.human { border-color: var(--moonlit-edge); }
+.waiting .seat > span { min-width: 5em; color: var(--text-muted); font-size: var(--text-sm); }
+.waiting .seat strong { font-family: var(--font-heading); font-weight: 600; }
+.waiting .seat button.secondary { padding: var(--space-1) var(--space-3); font-size: var(--text-xs); }
+.waiting .timer { display: flex; align-items: center; justify-content: center; gap: var(--space-2); color: var(--text-muted); font-size: var(--text-sm); }
+.waiting .timer strong { color: var(--text); }
+
+/* ---------- Table frame ---------- */
+.table {
+  --gutter: var(--space-4);
+  --page-pad: var(--space-3);
+  --panel-pad: var(--space-3);
+  height: 100dvh;
+  max-width: none;
+  margin: 0;
+  padding: var(--page-pad);
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) var(--rail-w);
+  grid-template-rows: var(--topbar-h) minmax(0, 1fr);
+  gap: var(--gutter);
+  overflow: hidden;
+}
+@media (max-width: 1190px) {
+  .table { --gutter: var(--space-2); --page-pad: var(--space-2); --panel-pad: 6px; }
+}
+
+.markets { grid-column: 1; grid-row: 2; }
+.mine { grid-column: 2; grid-row: 2; }
+.rail { grid-column: 3; grid-row: 2; }
+
+.topbar {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.topbar h1 { margin: 0; font-size: var(--text-lg); color: var(--gold); white-space: nowrap; }
+.topbar .room { color: var(--text-muted); font-size: var(--text-sm); white-space: nowrap; }
+.topbar p { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.topbar .status { flex: 1; font-size: var(--text-md); }
+.topbar .notice { flex: 0 1 auto; max-width: 30%; font-size: var(--text-sm); }
+@media (max-width: 1190px) {
+  .topbar { gap: var(--space-3); }
+  .topbar .status { font-size: var(--text-sm); }
+}
+/* Moonfall countdown: a pill that never shrinks, so the turn status gives way first */
+.moonfall-in {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 2px var(--space-2);
+  background: var(--moonlit-deep);
+  color: var(--moonlit-orb);
+  border: 1px solid var(--moonlit-edge);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+/* Moonfall news: a fixed toast under the top bar. It takes no layout space and never takes the pointer. */
+.moonfall-toast {
+  position: fixed;
+  top: calc(var(--page-pad) + var(--topbar-h) + var(--space-3));
+  left: 50%;
+  z-index: 900;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-3) var(--space-5);
+  background: var(--moonlit-deep);
+  color: var(--gold);
+  border: 2px solid var(--gold);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-lift), var(--glow-gold);
+  font-family: var(--font-heading);
+  font-size: var(--text-lg);
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, -8px);
+  transition: opacity var(--ease), transform var(--ease);
+}
+.moonfall-toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* Panels: Markets, your Guild, an opponent */
+.market, .mine, .opp {
+  background: var(--surface-raised);
+  border: 2px solid var(--line-subtle);
+  border-radius: var(--radius-lg);
+  box-sizing: border-box;
+  transition: border-color var(--ease), box-shadow var(--ease);
+}
+.market.open, .mine.active { border-color: var(--gold); box-shadow: var(--glow-gold); }
+.opp.active { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
+.market:not(.open) { filter: saturate(0.6); }
+
+/* ---------- Markets (left) ---------- */
+/* Height per market: border 4 + 2 x --panel-pad + header 32 + card + 4 + bottle button 22 + footer 24. */
+.markets { display: flex; flex-direction: column; gap: var(--gutter); min-height: 0; align-content: start; }
+.market { padding: var(--panel-pad); }
+.market h2, .mine-head h2 { margin: 0; font-size: var(--text-md); line-height: 24px; display: flex; align-items: center; gap: var(--space-2); }
+.market h2 { margin-bottom: var(--space-2); }
+.moon-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0 var(--space-2);
+  background: var(--gold);
+  color: var(--text-on-gold);
+  font-size: var(--text-xs);
+  line-height: 18px;
+  border-radius: var(--radius-pill);
+}
+.moon-mark::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  box-shadow: inset -3px 0 0 var(--text-on-gold);
+}
+.cards { display: flex; gap: var(--card-gap); }
+.offer { display: flex; flex-direction: column; gap: var(--space-1); width: var(--card-w); }
+.chip-icon { display: inline-block; flex: none; width: 14px; height: 14px; line-height: 0; }
+.chip-icon svg { display: block; width: 100%; height: 100%; }
+/* Take the card above as a Bottled curse */
+.bottle-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  height: 22px;
+  padding: 0 var(--space-1);
+  box-sizing: border-box;
+  overflow: hidden;
+  background: var(--surface-sunken);
+  color: var(--text-muted);
+  border: 1px solid var(--line-subtle);
+  border-radius: var(--radius-md);
+  font-size: var(--text-xs);
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color var(--ease), color var(--ease);
+}
+.bottle-btn:hover:enabled { border-color: var(--charm); color: var(--text); }
+.bottle-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.bottle-btn.picked { color: var(--gold); border-color: var(--gold); box-shadow: var(--glow-gold); }
+.market-foot {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  line-height: 16px;
+  white-space: nowrap;
+}
+.discard-pile summary { cursor: pointer; }
+.discard-pile summary:hover { color: var(--text); }
+/* the names open as a popover above the footer, over the cards, so the market never grows */
+.discard-list {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + var(--space-1));
+  z-index: 50;
+  min-width: 180px;
+  max-height: 220px;
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  overflow-y: auto;
+  list-style: none;
+  background: var(--surface-sunken);
+  color: var(--text);
+  border: 1px solid var(--line-subtle);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lift);
+  font-size: var(--text-sm);
+  line-height: 1.6;
+  white-space: normal;
+}
+
+/* ---------- Your Guild (centre) ---------- */
+/* The panel fills the column; the Guild window scales into whatever height and width the head and controls leave. */
+.mine { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; padding: var(--panel-pad); }
+.mine-head { flex: none; display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-2); }
+.mine-head h2 { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Charm actions and the neighbor choice: one 28px row reserved, wrapping to a second only on narrow columns */
+.turn-controls { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); min-height: 28px; margin-bottom: var(--space-2); }
+.charm-actions, .neighbor-choice { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.neighbor-choice > span { color: var(--text-muted); font-size: var(--text-xs); }
+.chip-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: 28px;
+  padding: 0 var(--space-3);
+  box-sizing: border-box;
+  background: var(--surface-sunken);
+  color: var(--text);
+  border: 1.5px solid var(--line-subtle);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-xs);
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color var(--ease), background-color var(--ease);
+}
+.charm-actions .chip-btn { border-color: var(--charm); }
+.chip-btn:hover { border-color: var(--gold); }
+.chip-btn.picked { background: var(--gold); color: var(--text-on-gold); border-color: var(--gold); }
+
+/* The own Guild window can be up to 4 x 4 cells: its cards take the largest size (never above the token size)
+   at which --cols columns fit the width and --rows rows of 5:7 cards fit the height. --cols and --rows come from GuildView. */
+.guild-fit {
+  --card-w-max: var(--card-w);
+  flex: 1 1 0;
+  min-height: 0;
+  container-type: size;
+  display: grid;
+  place-items: center;
+}
+.guild-fit .guild-own {
+  --fit-w: calc((100cqw - (var(--cols) - 1) * var(--card-gap)) / var(--cols));
+  --fit-h: calc((100cqh - (var(--rows) - 1) * var(--card-gap)) / var(--rows) / 1.4);
+  --card-w: max(0px, min(var(--card-w-max), var(--fit-w), var(--fit-h)));
+  --card-h: calc(var(--card-w) * 1.4);
+  --card-frame: max(3px, calc(var(--card-w) * 0.043));
+  --suit-chip: calc(var(--card-w) * 0.186);
+  --cost-coin: calc(var(--card-w) * 0.214);
+}
+.guild-fit .adv { --info-fs: clamp(7.5px, calc(var(--card-w) * 0.0786), 11px); }
+
+/* ---------- Opponent rail (right) ---------- */
+.rail {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+  align-content: start;
+  align-items: start;
+  padding: var(--space-1);
+  min-height: 0;
+  overflow-y: auto;
+}
+.opp-open {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  width: 100%;
+  padding: var(--space-1);
+  box-sizing: border-box;
+  background: transparent;
+  color: inherit;
+  border: 0;
+  border-radius: var(--radius-md);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--ease);
+}
+.opp-open:hover { background: var(--surface-sunken); }
+.opp-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); min-width: 0; }
+.opp-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-sm); }
+.opp-badges { display: inline-flex; flex-wrap: wrap; gap: var(--space-2); }
+.opp .guild-grid { align-self: center; }
+@media (max-width: 1190px) {
+  /* 1024x768, up to four opponents in one column: name and resources beside the mini Guild */
+  .rail { grid-template-columns: minmax(0, 1fr); gap: var(--space-1); }
+  .opp-open { flex-direction: row; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-2); }
+  .opp-head { flex: 1; flex-direction: column; align-items: flex-start; justify-content: center; gap: var(--space-1); }
+  .opp-name { max-width: 100%; }
+  .opp .guild-grid { align-self: auto; flex: none; }
+}
+
+.opp-dialog {
+  padding: 0;
+  max-width: none;
+  max-height: calc(100dvh - 2 * var(--space-4));
+  color: var(--text);
+  background: var(--surface-raised);
+  border: 2px solid var(--gold);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lift);
+}
+.opp-dialog::backdrop { background: var(--surface-overlay); }
+.opp-dialog-body { padding: var(--space-4); }
+.opp-dialog-head { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-3); }
+.opp-dialog-head h2 { flex: 1; margin: 0; font-size: var(--text-lg); }
+.opp-close {
+  padding: var(--space-1) var(--space-4);
+  background: var(--surface-sunken);
+  color: var(--text);
+  border: 2px solid var(--line-subtle);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+.opp-close:hover { border-color: var(--gold); }
+
+/* ---------- Resources ---------- */
+.resource { display: inline-flex; align-items: center; gap: var(--space-1); font-size: var(--text-sm); font-weight: 600; font-variant-numeric: tabular-nums; }
+.resource svg { flex: none; width: 16px; height: 16px; }
+.resource-silver { color: var(--silver); }
+.resource-charm { color: var(--charm); }
+
+/* ---------- Guild grid, spots and gaps ---------- */
+.guild-grid { display: grid; grid-template-columns: repeat(var(--cols, 3), var(--card-w)); grid-auto-rows: var(--card-h); gap: var(--card-gap); }
+.guild-mini { grid-template-columns: repeat(var(--cols, 3), var(--mini-w)); grid-auto-rows: var(--mini-h); gap: var(--mini-gap); }
+.spot {
+  display: block;
+  width: var(--card-w);
+  height: var(--card-h);
+  padding: 0;
+  box-sizing: border-box;
+  background: transparent;
+  border: 2px dashed var(--gold-soft);
+  border-radius: var(--radius-md);
+}
+button.spot:enabled { border-color: var(--gold); cursor: pointer; transition: background-color var(--ease); }
+button.spot:enabled:hover { background: var(--gold-soft); }
+/* a gap is not playable: blank in a window, a faint slot in an empty Guild and in the 3x3 mini frame */
+.gap { display: block; }
+.guild-empty.guild-normal .gap { border: 2px dashed var(--line-subtle); border-radius: var(--radius-md); }
+.guild-mini .gap { background: var(--surface-sunken); border-radius: var(--radius-sm); }
+
+/* ---------- Narrow screens (tablet portrait, browser zoom): one column that scrolls ---------- */
+@media (max-width: 1023px) {
+  .table { overflow: auto; height: auto; min-height: 100dvh; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; }
+  .topbar { flex-wrap: wrap; }
+  .topbar .status { flex: 1 1 100%; white-space: normal; }
+  .topbar .notice { flex: 1 1 100%; max-width: none; }
+  .markets, .mine, .rail { grid-column: 1; grid-row: auto; }
+  .markets { flex-direction: row; flex-wrap: wrap; }
+  .mine { overflow: visible; }
+  /* no height to fit into: the Guild scales to the width only */
+  .guild-fit { flex: none; container-type: inline-size; }
+  .guild-fit .guild-own { --card-w: max(0px, min(var(--card-w-max), var(--fit-w))); }
+  .rail { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); overflow: visible; }
+}
+
+/* ---------- Adventurer card ---------- */
+/* .adv is the frame (market pattern, --card-frame thick); .adv-body is the light body inside it.
+   Body rows: portrait band (the remainder) | name | ability line (2 text lines) | scoring box (2 text lines).
+   The text areas are fixed at two lines of --info-fs, so the portrait band takes what is left: about 0.70 of the body
+   width at 140px, 0.67 at 125px and 0.64 at 116px (anatomy says 0.75; the art is cropped top and bottom to fit). */
+.adv {
+  --frame: var(--moonlit-deep);
+  --body: var(--card-body-moonlit);
+  --box-edge: var(--card-box-edge-moonlit);
+  --body-w: calc(var(--card-w) - 2 * var(--card-frame));
+  --info-fs: 11px; /* ability and scoring text; Thai needs line-height 1.35 or more for stacked marks */
+  --info-lh: 1.4;
+  --ability-h: calc(var(--info-fs) * var(--info-lh) * 2 + 2px);
+  --box-h: calc(var(--info-fs) * var(--info-lh) * 2 + 10px); /* text + padding 4 + border 2 + bottom margin 4 */
+  position: relative;
+  display: block;
+  width: var(--card-w);
+  height: var(--card-h);
+  margin: 0;
+  padding: var(--card-frame);
+  box-sizing: border-box;
+  background-color: var(--moonlit-deep);
+  background-image: radial-gradient(var(--moonlit-frame-dot) 1px, transparent 1.5px);
+  background-size: 6px 6px;
+  color: var(--card-text);
+  font: inherit;
+  text-align: left;
+  border: 0;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  transition: transform var(--ease), box-shadow var(--ease), filter var(--ease);
+}
+.adv.daylight {
+  --frame: var(--daylight-deep);
+  --body: var(--card-body-daylight);
+  --box-edge: var(--card-box-edge-daylight);
+  background-color: var(--daylight-deep);
+  background-image: repeating-linear-gradient(45deg, var(--daylight-mid) 0 4px, var(--daylight-deep) 4px 8px);
+  background-size: auto;
+}
+.adv-body {
+  position: relative;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) calc(var(--card-w) * 0.17) var(--ability-h) var(--box-h);
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
+  background: var(--body);
+  border-radius: var(--radius-md);
+}
+button.adv:not([aria-disabled='true']) { cursor: pointer; }
+button.adv:not([aria-disabled='true']):hover { transform: translateY(-2px); box-shadow: var(--shadow-lift); }
+/* aria-disabled, not disabled: a disabled button gets no pointer or focus events, and the enlarged view needs both */
+button.adv[aria-disabled='true'] { color: var(--card-text); cursor: not-allowed; filter: saturate(0.6); }
+.adv-normal .adv-art svg { height: 100% !important; }
+@media (max-width: 1365px), (max-height: 840px) { .adv { --info-fs: 10.5px; } }
+@media (max-width: 1190px) { .adv { --info-fs: 10px; } }
+.adv.picked { box-shadow: var(--glow-gold); transform: translateY(calc(-1 * var(--space-1))); }
+.adv-art { display: block; grid-area: 1 / 1; min-width: 0; overflow: hidden; line-height: 0; border-radius: var(--radius-md) var(--radius-md) 0 0; }
+.adv-cost {
+  position: absolute;
+  top: var(--space-1);
+  left: var(--space-1);
+  display: grid;
+  place-items: center;
+  width: var(--cost-coin);
+  height: var(--cost-coin);
+  box-sizing: border-box;
+  background: radial-gradient(circle at 30% 28%, var(--silver-shine) 0 14%, transparent 18%), var(--silver);
+  color: var(--card-text);
+  font-size: calc(var(--cost-coin) * 0.55);
+  line-height: 1;
+  border: 2px solid var(--silver-edge);
+  border-radius: 50%;
+}
+.adv-suits { position: absolute; top: var(--space-1); right: var(--space-1); display: flex; flex-direction: column; gap: var(--space-1); }
+.suit-chip { display: block; width: var(--suit-chip); height: var(--suit-chip); line-height: 0; }
+.adv-name {
+  grid-row: 2;
+  display: block;
+  padding: 0 var(--space-2);
+  overflow: hidden;
+  color: var(--card-text);
+  font-size: calc(var(--card-w) * 0.095);
+  line-height: calc(var(--card-w) * 0.17);
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.adv-ability {
+  grid-row: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  padding: 0 var(--space-1);
+  box-sizing: border-box;
+  overflow: hidden;
+  color: var(--card-text);
+  font-size: var(--info-fs);
+  line-height: var(--info-lh);
+  text-align: center;
+}
+.adv-box {
+  grid-row: 4;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  margin: 0 var(--space-1) var(--space-1);
+  padding: 2px;
+  box-sizing: border-box;
+  overflow: hidden;
+  background: var(--card-box);
+  border: 1px solid var(--box-edge);
+  border-radius: var(--radius-md);
+  color: var(--card-text);
+  font-size: var(--info-fs);
+  line-height: var(--info-lh);
+}
+.adv-points {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: calc(var(--info-fs) * var(--info-lh) * 2 - 2px);
+  aspect-ratio: 1;
+  background: var(--frame);
+  color: #fff;
+  font-family: var(--font-heading);
+  font-weight: 600;
+  font-size: calc(var(--info-fs) * 1.45);
+  line-height: 1;
+  border-radius: 50%;
+}
+.adv-condition { flex: 1; min-width: 0; text-align: left; }
+/* one line per Effect; with two Effects each keeps to one line */
+.adv-line { display: block; max-width: 100%; }
+.adv-line + .adv-line, .adv-line:has(+ .adv-line) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.adv-vial svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.adv-vial { background: none; border-radius: 0; }
+.adv-vial span { position: relative; top: 12%; font-size: calc(var(--info-fs) * 1.1); }
+
+/* Discount pill: one line along the bottom edge of the portrait, so it never covers the face. */
+.adv-discount {
+  grid-area: 1 / 1;
+  align-self: end;
+  justify-self: center;
+  z-index: 1;
+  max-width: calc(100% - 2 * var(--space-1));
+  margin-bottom: 2px;
+  padding: 0 var(--space-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  box-sizing: border-box;
+  background: var(--frame);
+  color: var(--text-on-moonlit);
+  font-size: calc(var(--info-fs) - 0.5px);
+  line-height: var(--info-lh);
+  text-align: center;
+  border-radius: var(--radius-md);
+}
+.adv.daylight .adv-discount { color: var(--text-on-daylight); }
+/* Moon icon: a small round crescent badge under the cost coin, coloured for the market the Moon moves to */
+.adv-moon {
+  position: absolute;
+  top: calc(var(--space-1) + var(--cost-coin) + 3px);
+  left: var(--space-1);
+  display: grid;
+  place-items: center;
+  width: calc(var(--cost-coin) * 0.8);
+  height: calc(var(--cost-coin) * 0.8);
+  background: var(--moonlit-deep);
+  color: var(--gold);
+  border: 1.5px solid var(--gold);
+  border-radius: 50%;
+  box-sizing: border-box;
+}
+.adv-moon.to-daylight { background: var(--daylight-deep); color: var(--daylight-orb); border-color: var(--daylight-orb); }
+.adv-moon svg { width: 70%; height: 70%; }
+
+/* ---------- Card text with inline icons ---------- */
+.ct { text-wrap: balance; overflow-wrap: anywhere; }
+.ct-icon { display: inline-block; width: 1.2em; height: 1.2em; vertical-align: -0.25em; line-height: 0; }
+.ct-icon svg { display: block; width: 100%; height: 100%; }
+.ct-grid { display: inline-block; width: 1.05em; height: 1.05em; vertical-align: -0.15em; }
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+
+.adv-mini { width: var(--mini-w); height: var(--mini-h); padding: 2px; border-radius: var(--radius-sm); box-shadow: none; background-size: 4px 4px; }
+.adv-mini .adv-body { display: block; border-radius: 2px; }
+.adv-mini .adv-art { position: absolute; inset: 0; border-radius: 0; }
+.adv-mini .adv-art svg { height: 100% !important; }
+.adv-mini .adv-suits { top: 1px; right: 1px; }
+.adv-mini .suit-chip { width: var(--suit-chip-mini); height: var(--suit-chip-mini); }
+
+/* ---------- Bottled curse: the face-down back ---------- */
+/* Market frame, a dark --surface-raised body and a stoppered bottle; no cost, Suits or text, at every size. */
+.adv-body.adv-back,
+.adv-mini .adv-body.adv-back {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  place-items: center;
+  background: radial-gradient(circle at 50% 58%, var(--bottle-glow), transparent 62%), var(--surface-raised);
+  box-shadow: inset 0 0 0 1px var(--line-subtle);
+}
+.adv-back-art { display: block; width: 74%; height: auto; max-height: 90%; }
+.adv-mini .adv-back-art { width: 86%; }
+
+@media (prefers-reduced-motion: reduce) {
+  button.adv:not([aria-disabled='true']):hover { transform: none; }
+}
+
+/* ---------- Enlarged card ---------- */
+/* The same .adv markup at 280px wide (2x the 140px token set). CardZoom.tsx sets --card-w and --card-h inline;
+   everything else that is a fixed pixel size on the small card is doubled here. Never takes the pointer: a pinned view must not block Guild spots. */
+.card-zoom {
+  --card-frame: 12px;
+  --suit-chip: 52px;
+  --cost-coin: 60px;
+  --space-1: 8px;
+  --space-2: 16px;
+  --radius-md: 16px;
+  --radius-lg: 28px;
+  position: fixed;
+  z-index: 1000;
+  box-sizing: border-box;
+  pointer-events: none;
+  filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.55));
+}
+.card-zoom .adv {
+  --info-fs: 20px;
+  --ability-h: calc(var(--info-fs) * var(--info-lh) * 2 + 4px);
+  --box-h: calc(var(--info-fs) * var(--info-lh) * 2 + 20px); /* text + padding 8 + border 4 + bottom margin 8 */
+  background-size: 12px 12px;
+  box-shadow: var(--shadow-lift);
+}
+.card-zoom .adv.daylight {
+  background-image: repeating-linear-gradient(45deg, var(--daylight-mid) 0 8px, var(--daylight-deep) 8px 16px);
+  background-size: auto;
+}
+.card-zoom .adv-cost { border-width: 4px; }
+.card-zoom .adv-moon { border-width: 3px; }
+.card-zoom .adv-box { padding: 4px; border-width: 2px; }
+.card-zoom .adv-vial span { font-size: calc(var(--info-fs) * 1.1); }
+/* The enlarged card has room for the whole name: smaller type instead of an ellipsis. */
+.card-zoom .adv-name { font-size: calc(var(--card-w) * 0.075); }
+
+/* ---------- Final scores ---------- */
+.final { display: flex; flex-direction: column; align-items: center; gap: var(--space-3); width: min(760px, 100%); box-sizing: border-box; max-width: none; padding: var(--space-5) var(--space-4); }
+.final h1 { margin: 0; color: var(--gold); font-size: var(--text-xl); }
+.final h1:focus { outline: none; }
+.final-winner { margin: 0; font-family: var(--font-heading); font-size: var(--text-lg); color: var(--gold); text-align: center; }
+.final-ranking { list-style: none; margin: 0; padding: 0; width: 100%; display: flex; flex-direction: column; gap: var(--space-2); }
+.final-rank {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  background: var(--surface-raised);
+  border: 2px solid var(--line-subtle);
+  border-radius: var(--radius-lg);
+}
+.final-rank.winner { border-color: var(--gold); background: var(--gold-soft); box-shadow: var(--glow-gold); }
+.final-rank-no { min-width: 5em; color: var(--text-muted); font-size: var(--text-sm); }
+.final-rank-name { flex: 1; min-width: 0; font-family: var(--font-heading); }
+.final-winner-badge { padding: 0 var(--space-2); background: var(--gold); color: var(--text-on-gold); border-radius: var(--radius-pill); font-size: var(--text-xs); }
+.final-rank-total { font-family: var(--font-heading); font-variant-numeric: tabular-nums; }
+.final-rank.winner .final-rank-total { color: var(--gold); }
+.final-breakdown {
+  width: 100%;
+  padding: var(--space-3);
+  box-sizing: border-box;
+  background: var(--surface-night);
+  border: 2px solid var(--line-subtle);
+  border-radius: var(--radius-lg);
+}
+.final-breakdown.winner { border-color: var(--gold); }
+.final-breakdown h2 { margin: 0 0 var(--space-2); font-size: var(--text-md); }
+.final-breakdown.winner h2 { color: var(--gold); }
+.final-cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--space-2) var(--space-4); }
+.final-card-row { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); }
+.final-card-name { flex: 1; min-width: 0; }
+.final-vial { color: var(--silver); font-size: var(--text-xs); }
+.final-card-points { font-family: var(--font-heading); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.final-extra { color: var(--text-muted); }
+.final-actions { display: flex; gap: var(--space-3); flex-wrap: wrap; justify-content: center; }
+.final-actions button.primary { padding: var(--space-2) var(--space-4); }

@@ -4,35 +4,13 @@
   background: #15132b;
 }
 body { margin: 0; }
-h1, h2, .card strong, .room-code { font-family: 'Mitr', sans-serif; font-weight: 600; }
-button, input { font: inherit; }
+h1, h2, .room-code { font-family: 'Mitr', sans-serif; font-weight: 600; }
+button, input, select { font: inherit; }
 main { max-width: 1100px; margin: 0 auto; padding: 16px; }
 .home { display: flex; flex-direction: column; gap: 12px; max-width: 320px; }
 .home label { display: flex; flex-direction: column; gap: 4px; }
 .notice { color: #ffb4a8; min-height: 1.5em; }
 .room-code { font-size: 3rem; letter-spacing: 0.3em; }
-.table header { display: flex; justify-content: space-between; align-items: baseline; }
-.markets, .guilds { display: flex; gap: 24px; flex-wrap: wrap; }
-.market, .guild { padding: 12px; border-radius: 8px; border: 2px solid transparent; }
-.market.open, .guild.active { border-color: #e8c66a; }
-.cards { display: flex; gap: 8px; margin-bottom: 8px; }
-.card { width: 110px; min-height: 80px; border-radius: 6px; border: none; color: #fff; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 4px; padding: 4px; text-align: center; box-sizing: border-box; }
-.card.moonlit { background: #2e2a6b; }
-.card.daylight { background: #a86a1d; }
-.card.picked { outline: 3px solid #e8c66a; }
-.card small { font-size: 11px; line-height: 1.2; }
-.neighbor button.picked { outline: 3px solid #e8c66a; }
-button.card:disabled { opacity: 0.6; }
-.grid { display: grid; grid-template-columns: repeat(3, 110px); grid-auto-rows: minmax(80px, auto); gap: 6px; }
-.spot { min-height: 80px; border: 2px dashed #5b567f; border-radius: 6px; background: transparent; }
-.spot:enabled { border-color: #e8c66a; cursor: pointer; }
-.offer { display: flex; flex-direction: column; gap: 4px; width: 110px; }
-.bottle { font-size: 0.7rem; padding: 2px; border-radius: 4px; border: 1px solid #5b567f; background: #241f45; color: #f2ecdf; }
-.bottle.picked { outline: 2px solid #e8c66a; }
-.card.bottled { background: #3b2d3f; border: 2px solid #7a5a86; }
-.resources { margin: 0 0 8px; }
-.charms { display: flex; gap: 8px; margin-bottom: 8px; }
-.discard { display: block; max-width: 360px; }
 .waiting { display: flex; flex-direction: column; gap: 12px; max-width: 420px; }
 .seats { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
 .seat { display: flex; gap: 12px; align-items: center; padding: 8px 12px; border-radius: 6px; background: #221f45; }
