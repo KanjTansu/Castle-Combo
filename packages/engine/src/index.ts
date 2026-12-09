@@ -90,7 +90,7 @@ export const GUILD_SIZE = 3;
 const MARKETS: Market[] = ['moonlit', 'daylight'];
 
 // mulberry32: returns [value in [0,1), next rng state]
-function nextRandom(rng: number): [number, number] {
+export function nextRandom(rng: number): [number, number] {
   const next = (rng + 0x6d2b79f5) | 0;
   let t = next;
   t = Math.imul(t ^ (t >>> 15), t | 1);
@@ -200,7 +200,7 @@ function counts(adventurers: AdventurerDef[], p: Placement, per: Count): boolean
 }
 
 // Applies the just-placed adventurer's ability to the seats; counts come from the hiring player's Guild.
-function applyAbility(state: GameState, seat: number, action: PlaceAction) {
+function applyAbility(state: Pick<GameState, 'adventurers' | 'seats'>, seat: number, action: PlaceAction) {
   const n = state.seats.length;
   for (const effect of state.adventurers.find((a) => a.id === action.adventurerId)!.ability ?? []) {
     const times = effect.per ? state.seats[seat].guild.filter((p) => counts(state.adventurers, p, effect.per!)).length : 1;
@@ -230,6 +230,22 @@ function refill(state: GameState, market: Market) {
   }
 }
 
+// Everything a placement changes for the Seats: pay and place the adventurer and apply its ability, or take the
+// Bottled curse gain. applyAction and previewPlacement both run this, so a preview always matches the real result.
+function place(state: Pick<GameState, 'adventurers' | 'seats'>, seat: number, action: PlaceAction) {
+  const me = state.seats[seat];
+  const placement: Placement = { adventurerId: action.adventurerId, row: action.row, col: action.col };
+  if (action.type === 'bottle') {
+    me.guild.push({ ...placement, bottled: true });
+    me.silver += BOTTLED_SILVER;
+    me.charms += BOTTLED_CHARMS;
+  } else {
+    me.silver -= hireCost(state.adventurers, me.guild, action.adventurerId);
+    me.guild.push(placement);
+    applyAbility(state, seat, action);
+  }
+}
+
 export function applyAction(state: GameState, seat: number, requested: Action): ActionResult {
   // Run the matching legal action, never the requested object itself (it may come from a client).
   const action = legalActions(state, seat).find((legal) => actionKey(legal) === actionKey(requested));
@@ -250,17 +266,8 @@ export function applyAction(state: GameState, seat: number, requested: Action): 
   }
   const open = next.markets[next.moon];
   open.faceUp = open.faceUp.filter((id) => id !== action.adventurerId);
-  const placement: Placement = { adventurerId: action.adventurerId, row: action.row, col: action.col };
-  if (action.type === 'bottle') {
-    me.guild.push({ ...placement, bottled: true });
-    me.silver += BOTTLED_SILVER;
-    me.charms += BOTTLED_CHARMS;
-  } else {
-    me.silver -= hireCost(state.adventurers, me.guild, action.adventurerId);
-    me.guild.push(placement);
-    applyAbility(next, seat, action);
-    next.moon = next.adventurers.find((a) => a.id === action.adventurerId)!.moon ?? next.moon;
-  }
+  place(next, seat, action);
+  if (action.type === 'hire') next.moon = next.adventurers.find((a) => a.id === action.adventurerId)!.moon ?? next.moon;
   for (const market of MARKETS) refill(next, market);
   // A market that cannot reveal anything more is closed: the Moon stays at the other one for the rest of the game.
   if (next.markets[next.moon].faceUp.length === 0) next.moon = otherMarket(next.moon);
@@ -348,4 +355,33 @@ export function finalScores(state: Pick<GameState, 'adventurers' | 'seats'>): Se
   const winners = best((s) => s.silver, best((s) => s.total, scores));
   return scores.map((s) => ({ ...s, winner: winners.includes(s) }));
 }
+
+// Every Seat's projected final score: its score if the game ended now.
+export const projectedScores = (state: Pick<GameState, 'adventurers' | 'seats'>): number[] => finalScores(state).map((s) => s.total);
+
+export interface PlacementPreview {
+  // The immediate reward for the placing Seat: what the ability (or the Bottled curse) gives, the hire cost not included.
+  silver: number;
+  charms: number;
+  // The Seat's projected final score after the placement, and how far that is from its projected score now.
+  projectedScore: number;
+  scoreChange: number;
+}
+
+// What a placement would give right now. It does not check that the action is legal; pass one from legalActions.
+export function previewPlacement(state: Pick<GameState, 'adventurers' | 'seats'>, seat: number, action: PlaceAction): PlacementPreview {
+  const before = state.seats[seat];
+  const cost = action.type === 'hire' ? hireCost(state.adventurers, before.guild, action.adventurerId) : 0;
+  const next = { adventurers: state.adventurers, seats: structuredClone(state.seats) };
+  place(next, seat, action);
+  const after = next.seats[seat];
+  const projectedScore = projectedScores(next)[seat];
+  return {
+    silver: after.silver - before.silver + cost,
+    charms: after.charms - before.charms,
+    projectedScore,
+    scoreChange: projectedScore - projectedScores(state)[seat],
+  };
+}
+export { aiAction, type AiLevel } from './ai.ts';
 export { ADVENTURERS } from './data/adventurers.ts';

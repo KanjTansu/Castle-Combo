@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyAction, createGame, finalScores, legalActions, turnsUntilMoonfall, type AdventurerDef, type GameState, type PlaceAction, type SeatState } from './index.ts';
+import { applyAction, createGame, finalScores, legalActions, previewPlacement, projectedScores, turnsUntilMoonfall, type AdventurerDef, type GameState, type PlaceAction, type SeatState } from './index.ts';
 
 const cards = (market: 'moonlit' | 'daylight', n: number): AdventurerDef[] =>
   Array.from({ length: n }, (_, i) => ({ id: `${market}-${i + 1}`, market, cost: 0 }));
@@ -541,5 +541,39 @@ describe('finalScores', () => {
     expect(scoresFor([], { charms: 2, silver: 4 }, { charms: 2, silver: 5 }).map((s) => s.winner)).toEqual([false, true]);
     expect(scoresFor([], { charms: 2, silver: 5 }, { charms: 2, silver: 5 }).map((s) => s.winner)).toEqual([true, true]);
     expect(scoresFor([], { charms: 3 }, { charms: 2, silver: 9 }).map((s) => s.winner)).toEqual([true, false]);
+  });
+});
+
+describe('projection', () => {
+  const scorer: AdventurerDef = { id: 'scorer', market: 'daylight', cost: 4, suits: ['hunters'], ability: [{ to: 'self', silver: 2, charms: 1 }], scoring: { type: 'per', points: 3, suit: 'hunters' } };
+  const vial: AdventurerDef = { id: 'vial', market: 'moonlit', cost: 0, scoring: { type: 'vial', capacity: 20 } };
+  const table = () => {
+    const { state, seat } = tableWith([scorer, ...cards('daylight', 2)], [vial, ...cards('moonlit', 3)]);
+    state.seats[seat].guild.push({ adventurerId: 'vial', row: 0, col: 0 });
+    return { state, seat };
+  };
+
+  it("projects every Seat's score as its final score if the game ended now", () => {
+    const { state, seat } = table();
+    // 15 Silver on the Vial + 2 Charms; the other Seat has only its 2 Charms.
+    expect(projectedScores(state)).toEqual([0, 1].map((s) => (s === seat ? 17 : 2)));
+    expect(projectedScores(state)).toEqual(finalScores(state).map((s) => s.total));
+  });
+
+  it('previews the reward of the ability and the projected score change, matching the real result', () => {
+    const { state, seat } = table();
+    const action: PlaceAction = { type: 'hire', adventurerId: 'scorer', row: 0, col: 1 };
+    const preview = previewPlacement(state, seat, action);
+    // Pays 4, gains 2 Silver and 1 Charm: Vial 13 + Charms 3 + 3 points for the Hunter.
+    expect(preview).toEqual({ silver: 2, charms: 1, projectedScore: 19, scoreChange: 2 });
+    const next = play(state, seat, action);
+    expect(projectedScores(next)[seat]).toBe(preview.projectedScore);
+    expect(next.seats[seat]).toMatchObject({ silver: 15 - 4 + preview.silver, charms: 2 + preview.charms });
+    expect(state.seats[seat].guild).toHaveLength(1);
+  });
+
+  it('previews a Bottled curse as its 6 Silver and 2 Charms', () => {
+    const { state, seat } = table();
+    expect(previewPlacement(state, seat, { type: 'bottle', adventurerId: 'scorer', row: 0, col: 1 })).toEqual({ silver: 6, charms: 2, projectedScore: 24, scoreChange: 7 }); // the Vial holds only 20 of the 21 Silver
   });
 });

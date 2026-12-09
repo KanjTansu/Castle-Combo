@@ -4,7 +4,7 @@
 
 **Blocked by:** 07, 09
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] The host's Rematch starts a fresh game with the same Seats and settings
-- [ ] Everyone at the Table moves to the new game together
+- [x] The host's Rematch starts a fresh game with the same Seats and settings
+- [x] Everyone at the Table moves to the new game together

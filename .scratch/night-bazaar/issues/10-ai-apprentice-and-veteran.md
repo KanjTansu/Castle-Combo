@@ -4,10 +4,10 @@
 
 **Blocked by:** 06, 07, 09
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Every AI action is in legalActions
-- [ ] Veteran chooses a clearly better-scoring move in a hand-built position
-- [ ] A game with only AI Seats always reaches valid final scores
-- [ ] The host can assign Apprentice or Veteran to an empty Seat in the waiting room
-- [ ] AI turns are paced with a short visible pause
+- [x] Every AI action is in legalActions
+- [x] Veteran chooses a clearly better-scoring move in a hand-built position
+- [x] A game with only AI Seats always reaches valid final scores
+- [x] The host can assign Apprentice or Veteran to an empty Seat in the waiting room
+- [x] AI turns are paced with a short visible pause

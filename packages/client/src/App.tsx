@@ -5,13 +5,15 @@ import {
   hireCost,
   legalSpots,
   otherMarket,
+  previewPlacement,
+  projectedScores,
   turnsUntilMoonfall,
   type Action,
   type AdventurerDef,
   type Market,
   type PlaceAction,
 } from '@night-bazaar/engine';
-import type { TableView } from '../../server/src/view.ts';
+import { isAi, type TableView } from '../../server/src/view.ts';
 import { indexById } from './catalog.ts';
 import { AdventurerCard, nameOf } from './components/AdventurerCard.tsx';
 import { BottleGlyph, MoonGlyph } from './components/CardText.tsx';
@@ -19,7 +21,7 @@ import { CardZoomProvider } from './components/CardZoom.tsx';
 import { useZoomTrigger } from './components/cardZoomContext.ts';
 import { GuildView } from './components/GuildView.tsx';
 import { OpponentPanel } from './components/OpponentPanel.tsx';
-import { ResourceBadge, ResourcePip } from './components/ResourceBadge.tsx';
+import { ProjectedScore, ResourceBadge, ResourcePip } from './components/ResourceBadge.tsx';
 import { FinalScores } from './FinalScores.tsx';
 import { th } from './th.ts';
 import { WaitingRoom } from './WaitingRoom.tsx';
@@ -47,7 +49,8 @@ export function App() {
     try {
       const joined = await open();
       joined.onMessage('state', (v: TableView) => {
-        setView(v);
+        // an AI Seat has no name of its own: it is shown by its level and Seat number
+        setView({ ...v, seats: v.seats.map((s, i) => (isAi(s.status) ? { ...s, name: th.waiting.aiName(s.status, i + 1) } : s)) });
         setNotice('');
       });
       joined.onMessage('rejected', () => setNotice(th.table.rejected));
@@ -76,7 +79,17 @@ export function App() {
     );
   if (!view.game) return <WaitingRoom view={view} room={room} notice={notice} />;
   if (view.game.phase === 'ended')
-    return <FinalScores names={view.seats.map((s) => s.name)} you={view.you} seats={view.game.seats} adventurers={ADVENTURERS} />;
+    return (
+      <FinalScores
+        names={view.seats.map((s) => s.name)}
+        you={view.you}
+        seats={view.game.seats}
+        adventurers={ADVENTURERS}
+        onPlayAgain={view.you === view.host ? () => room.send('rematch') : undefined}
+        note={view.you === view.host ? undefined : th.final.waitingForRematch}
+        onHome={() => room.leave()}
+      />
+    );
   return <Table view={view} notice={notice} onAction={(action) => room.send('action', action)} />;
 }
 
@@ -145,6 +158,9 @@ export function Table({ view, notice, onAction, adventurers = ADVENTURERS }: Tab
   if (!game) return null;
   const moonfallIn = game.phase === 'playing' ? turnsUntilMoonfall(game) : null;
   const me = game.seats[you];
+  // the engine's own projection, so the numbers shown match what the server will apply
+  const position = { adventurers, seats: game.seats };
+  const projected = projectedScores(position);
   const myTurn = game.phase === 'playing' && game.activeSeat === you;
   // a pick only stands while the card is still in the open market on your turn (a refreshed market drops it)
   const pick = myTurn && picked && game.markets[game.moon].faceUp.includes(picked.adventurerId) ? picked : null;
@@ -237,6 +253,7 @@ export function Table({ view, notice, onAction, adventurers = ADVENTURERS }: Tab
             </h2>
             <ResourceBadge kind="silver" amount={me.silver} label={th.table.silver} />
             <ResourceBadge kind="charm" amount={me.charms} label={th.table.charms} />
+            <ProjectedScore points={projected[you]} />
           </div>
           <div className="turn-controls">
             {canCharm && (
@@ -288,6 +305,7 @@ export function Table({ view, notice, onAction, adventurers = ADVENTURERS }: Tab
                 layout="own"
                 spots={myTurn ? legalSpots(me.guild) : []}
                 canPlace={pick !== null}
+                preview={pick ? (row, col) => previewPlacement(position, you, { ...pick, row, col }) : undefined}
                 onSpot={(row, col) => {
                   if (!pick) return;
                   onAction({ ...pick, row, col });
@@ -307,6 +325,7 @@ export function Table({ view, notice, onAction, adventurers = ADVENTURERS }: Tab
               placements={game.seats[i].guild}
               silver={game.seats[i].silver}
               charms={game.seats[i].charms}
+              projected={projected[i]}
               defs={defs}
             />
           ))}

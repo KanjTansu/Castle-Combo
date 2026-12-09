@@ -4,8 +4,8 @@
 
 **Blocked by:** 06, 07
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Hovering a legal spot shows the immediate reward and the projected score change
-- [ ] Every Seat's projected score is shown and updates after each turn
-- [ ] Projection uses the engine, so preview and real result match
+- [x] Hovering a legal spot shows the immediate reward and the projected score change
+- [x] Every Seat's projected score is shown and updates after each turn
+- [x] Projection uses the engine, so preview and real result match

@@ -3,7 +3,7 @@ import type { AdventurerDef, Placement } from '@night-bazaar/engine';
 import { th } from '../th.ts';
 import { CardZoomProvider } from './CardZoom.tsx';
 import { GuildView } from './GuildView.tsx';
-import { ResourceBadge } from './ResourceBadge.tsx';
+import { ProjectedScore, ResourceBadge } from './ResourceBadge.tsx';
 
 interface Props {
   name: string;
@@ -11,11 +11,13 @@ interface Props {
   placements: Placement[];
   silver: number;
   charms: number;
+  /** projected final score */
+  projected: number;
   defs: Record<string, AdventurerDef>;
 }
 
 // One opponent: name, resources and a mini Guild (placed cards only, in a fixed 3x3 frame). Activating it opens the Guild at normal size in a modal dialog.
-export function OpponentPanel({ name, active, placements, silver, charms, defs }: Props) {
+export function OpponentPanel({ name, active, placements, silver, charms, projected, defs }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
@@ -29,6 +31,7 @@ export function OpponentPanel({ name, active, placements, silver, charms, defs }
     <span className="opp-badges">
       <ResourceBadge kind="silver" amount={silver} label={th.table.silver} />
       <ResourceBadge kind="charm" amount={charms} label={th.table.charms} />
+      <ProjectedScore points={projected} />
     </span>
   );
 
