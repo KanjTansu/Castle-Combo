@@ -1,9 +1,9 @@
 import type { RefObject } from 'react';
 import type { AdventurerDef, Scoring } from '@night-bazaar/engine';
-import { abilityTokens, discountTokens, scoringTokens } from '../cardText.ts';
+import { abilityTokens, scoringTokens } from '../cardText.ts';
 import { th } from '../th.ts';
 import { useZoomTrigger } from './cardZoomContext.ts';
-import { CardText, MoonGlyph } from './CardText.tsx';
+import { CardText, MarketGlyph, MoonGlyph } from './CardText.tsx';
 import { SuitIcon } from './SuitIcon.tsx';
 import { SuitPortrait } from './SuitPortrait.tsx';
 
@@ -106,8 +106,10 @@ function CardFace({ def, cost, size, nameId }: { def: AdventurerDef; cost: numbe
             {nameOf(def)}
           </span>
           {def.discount && (
-            <span className="adv-discount" aria-hidden="true">
-              <CardText tokens={discountTokens(def.discount)} />
+            <span className={`adv-discount on-${def.discount.market}`} aria-hidden="true">
+              <MarketGlyph market={def.discount.market} />
+              <span className="adv-discount-coin">−{def.discount.amount}</span>
+              <MarketGlyph market={def.discount.market} />
             </span>
           )}
           {def.moon && (

@@ -602,27 +602,46 @@ button.adv[aria-disabled='true'] { color: var(--card-text); cursor: not-allowed;
 .adv-vial { background: none; border-radius: 0; }
 .adv-vial span { position: relative; top: 12%; font-size: calc(var(--info-fs) * 1.1); }
 
-/* Discount pill: one line along the bottom edge of the portrait, so it never covers the face. */
+/* Discount ribbon: a notched band along the bottom edge of the portrait, in the colour of the market it discounts,
+   with that market's tile on each side of a Silver coin showing the amount. No words, so it never overflows. */
 .adv-discount {
+  position: relative;
   grid-area: 1 / 1;
   align-self: end;
-  justify-self: center;
   z-index: 1;
-  max-width: calc(100% - 2 * var(--space-1));
-  margin-bottom: 2px;
-  padding: 0 var(--space-2);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  box-sizing: border-box;
-  background: var(--frame);
-  color: var(--text-on-moonlit);
-  font-size: calc(var(--info-fs) - 0.5px);
-  line-height: var(--info-lh);
-  text-align: center;
-  border-radius: var(--radius-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--cost-coin) * 0.3);
+  height: calc(var(--cost-coin) * 0.5);
+  margin: 0 var(--space-1) calc(var(--cost-coin) * 0.14);
 }
-.adv.daylight .adv-discount { color: var(--text-on-daylight); }
+.adv-discount::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(var(--rim) 0 12%, transparent 12%), var(--ribbon);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 6px) 50%, 100% 100%, 0 100%, 6px 50%);
+}
+.adv-discount.on-moonlit { --ribbon: var(--moonlit-edge); }
+.adv-discount.on-daylight { --ribbon: var(--daylight-edge); }
+.adv-discount svg { position: relative; width: calc(var(--cost-coin) * 0.42); height: calc(var(--cost-coin) * 0.42); }
+.adv-discount-coin {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: calc(var(--cost-coin) * 0.74);
+  height: calc(var(--cost-coin) * 0.74);
+  box-sizing: border-box;
+  background: radial-gradient(circle at 30% 28%, var(--silver-shine) 0 14%, transparent 18%), var(--silver);
+  color: var(--card-text);
+  font-family: var(--font-heading);
+  font-weight: 600;
+  font-size: calc(var(--cost-coin) * 0.38);
+  line-height: 1;
+  border: 1.5px solid var(--silver-edge);
+  border-radius: 50%;
+}
 /* Moon icon: a small round crescent badge under the cost coin, coloured for the market the Moon moves to */
 .adv-moon {
   position: absolute;
