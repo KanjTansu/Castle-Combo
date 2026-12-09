@@ -5,7 +5,7 @@ import { th } from '../th.ts';
 import { useZoomTrigger } from './cardZoomContext.ts';
 import { CardText, MarketGlyph, MoonGlyph } from './CardText.tsx';
 import { SuitIcon } from './SuitIcon.tsx';
-import { SuitPortrait } from './SuitPortrait.tsx';
+import { AdventurerPortrait } from './AdventurerPortrait.tsx';
 
 interface Props {
   def: AdventurerDef;
@@ -85,8 +85,7 @@ function CardFace({ def, cost, size, nameId }: { def: AdventurerDef; cost: numbe
   return (
     <span className="adv-body">
       <span className="adv-art" aria-hidden="true">
-        {/* shortcut: one portrait per first Suit, ticket 17 draws a portrait for each adventurer */}
-        <SuitPortrait suit={suits[0]} market={def.market} />
+        <AdventurerPortrait def={def} />
       </span>
       {size === 'normal' && (
         <span className="adv-cost" role="img" aria-label={th.table.cost(cost)}>
