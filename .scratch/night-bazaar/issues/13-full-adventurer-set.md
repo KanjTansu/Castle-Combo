@@ -4,10 +4,10 @@
 
 **Blocked by:** 06, 07
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] 78 adventurers in data, 39 per market
-- [ ] Costs 0–7, one or two Suits each; each Suit appears about 15–20 times, weighted toward its home market
-- [ ] Every ability and scoring condition uses a supported family
-- [ ] Every adventurer has a Thai name and rules text
-- [ ] A data test checks counts, costs and the Suit spread
+- [x] 78 adventurers in data, 39 per market
+- [x] Costs 0–7, one or two Suits each; each Suit appears about 15–20 times, weighted toward its home market
+- [x] Every ability and scoring condition uses a supported family
+- [x] Every adventurer has a Thai name and rules text
+- [x] A data test checks counts, costs and the Suit spread
