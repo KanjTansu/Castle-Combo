@@ -4,8 +4,8 @@
 
 **Blocked by:** 10, 13
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] One command runs the simulation with a chosen game count and seat count
-- [ ] The report lists hire rate and win rate per adventurer
-- [ ] Runs are reproducible from a seed
+- [x] One command runs the simulation with a chosen game count and seat count
+- [x] The report lists hire rate and win rate per adventurer
+- [x] Runs are reproducible from a seed
