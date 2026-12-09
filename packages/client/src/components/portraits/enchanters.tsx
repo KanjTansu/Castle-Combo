@@ -11,7 +11,7 @@ const moonBun = (u: string, c: Token, pin: Token = 'suit-enchanters') => (
 );
 
 // The cost coin covers about x < 28, y < 28 of the frame and the Suit badges x > 93, y < 26 (y < 50 with two Suits);
-// the Moon icon sits under the coin and the discount pill along the bottom edge. Props stay clear of those.
+// the Moon icon sits under the coin and the discount ribbon covers the frame below y 65. Props stay clear of those.
 
 // Adventurers whose first Suit is Enchanters: moon buns, sparkles, glowing things and soft purple cloth.
 export const ENCHANTERS: Record<string, Draw> = {
@@ -45,14 +45,14 @@ export const ENCHANTERS: Record<string, Draw> = {
       <Scene p={p} suit="enchanters">
         {[[44, 20], [78, 18], [90, 34]].map(([x, y]) => fly(x, y))}
         <Figure u={u} cloth="suit-enchanters" skin="skin-3" face="grin" tilt={6} lean={-4} garment={garb.strap('hair-brown')} back={hair.cap(u, 'hair-brown')} front={<>{hair.spikes(u, 'hair-brown')}{wear.band('gold')}</>} />
-        <Raise u={u} side="left" x={36} cloth="suit-enchanters" skin="skin-3">
+        <Raise u={u} side="left" x={40} y={59} cloth="suit-enchanters" skin="skin-3">
           <Haft d="M0 14 L0 -19" color="hair-brown" width={2.2} />
           <path d="M-9 -28 Q0 -6 9 -28 Z" style={{ ...stroke('ink', 1), fill: 'var(--specular)', fillOpacity: 0.45 }} />
           <path d="M-4 -27 Q-2 -19 0 -17 M4 -27 Q2 -19 0 -17" style={stroke('ink', 0.7)} />
           <ellipse cx="0" cy="-28" rx="9" ry="3" style={stroke('ink', 3.4)} />
           <ellipse cx="0" cy="-28" rx="9" ry="3" style={stroke('gold', 1.6)} />
         </Raise>
-        <Raise u={u} x={84} cloth="suit-enchanters" skin="skin-3">
+        <Raise u={u} x={84} y={59} cloth="suit-enchanters" skin="skin-3">
           <Glow id={`${u}-glow`} x={0} y={-13} r={16} color="lantern-glow" />
           {cel(u, 'jar', 'M-8 -25 H8 V-3 Q8 0 5 0 H-5 Q-8 0 -8 -3 Z', 'bottle-glass', { depth: 2 })}
           <rect x="-9" y="-29" width="18" height="4.5" rx="1.2" style={solid('hair-brown', DETAIL)} />
@@ -97,13 +97,13 @@ export const ENCHANTERS: Record<string, Draw> = {
     return (
       <Scene p={p} suit="enchanters">
         <Figure u={u} cloth="suit-enchanters" skin="skin-3" face="smirk" tilt={5} lean={-3} broad={1.05} garment={garb.apron(u, 'hair-brown')} front={<>{hair.beard(u, 'hair-black')}{wear.bandana(u, 'suit-smiths')}</>} />
-        <Raise u={u} side="left" x={35} y={64} cloth="suit-enchanters" skin="skin-3">
+        <Raise u={u} side="left" x={37} y={58} cloth="suit-enchanters" skin="skin-3">
           <g transform="rotate(35)">
             <path d="M-2.2 8 V-15 L0 -21 L2.2 -15 V8 Z" style={solid('silver', DETAIL)} />
             <path d="M-3 2 H3" style={stroke('ink', 1)} />
           </g>
         </Raise>
-        <Raise u={u} x={79} y={68} cloth="suit-enchanters" skin="skin-3">
+        <Raise u={u} x={79} y={60} cloth="suit-enchanters" skin="skin-3">
           <Glow id={`${u}-glow`} x={0} y={-19} r={17} color="lantern-glow" />
           {cel(u, 'tablet', 'M-11 -30 Q0 -37 11 -30 V-3 H-11 Z', 'portrait-cloth-neutral', { rim: true, depth: 2 })}
           <path d="M-4 -28 L4 -22 L-4 -16 L4 -10 M0 -25 V-7" style={stroke('lantern-glow', 1.8)} />
@@ -161,7 +161,7 @@ export const ENCHANTERS: Record<string, Draw> = {
           <path d="M5 -29 L5 27" style={stroke('specular', 1)} />
           <Haft d="M5 -29 Q-13 -1 5 27" color="suit-hunters" width={2.6} />
         </Raise>
-        <Raise u={u} x={83} y={68} cloth="suit-enchanters" skin="skin-4">
+        <Raise u={u} x={83} y={60} cloth="suit-enchanters" skin="skin-4">
           <Haft d="M0 12 L0 -20" color="hair-brown" width={2} />
           <Glow id={`${u}-glow`} x={0} y={-25} r={11} color="lantern-glow" />
           <path d={crescent(0, -25, 6)} transform="rotate(90 0 -25)" style={solid('lantern-glow', DETAIL)} />
@@ -248,7 +248,7 @@ export const ENCHANTERS: Record<string, Draw> = {
           garment={garb.pad(u, 'silver')}
           front={<>{hair.moustache('hair-brown', true)}{wear.plume(u, 'suit-mercenaries')}{wear.helm(u, 'silver')}</>}
         />
-        <Raise u={u} x={83} y={68} cloth="suit-enchanters" skin="skin-3">
+        <Raise u={u} x={83} y={60} cloth="suit-enchanters" skin="skin-3">
           <Glow id={`${u}-glow`} x={0} y={-22} r={17} color="lantern-glow" />
           <path d="M-3.4 -5 V-33 L0 -40 L3.4 -33 V-5 Z" style={solid('lantern-glow', DETAIL)} />
           <path d="M0 -36 V-6" style={stroke('specular', 1.4)} />
@@ -256,8 +256,8 @@ export const ENCHANTERS: Record<string, Draw> = {
           <Haft d="M0 -2 V9" color="hair-brown" />
         </Raise>
         <g style={fill('specular', 0.9)}>
-          <path d={sparkle(72, 34, 2.4)} />
-          <path d={sparkle(91, 54, 1.8)} />
+          <path d={sparkle(73, 28, 2.4)} />
+          <path d={sparkle(92, 46, 1.8)} />
         </g>
       </Scene>
     );
@@ -269,13 +269,13 @@ export const ENCHANTERS: Record<string, Draw> = {
     return (
       <Scene p={p} suit="enchanters">
         <Figure u={u} cloth="suit-enchanters" skin="skin-1" face="grin" tilt={4} lean={-3} broad={1.06} garment={garb.apron(u, 'portrait-cloth-mid')} front={<>{hair.shaved()}{hair.knot(u, 'hair-brown')}{hair.moustache('hair-brown', true)}</>} />
-        <Raise u={u} side="left" x={36} y={47} cloth="suit-enchanters" skin="skin-1">
+        <Raise u={u} side="left" x={37} y={41} cloth="suit-enchanters" skin="skin-1">
           {cel(u, 'bell', 'M-2.5 3 C-3 9 -10 13 -11.5 23 H11.5 C10 13 3 9 2.5 3 Z', 'gold', { rim: true, depth: 2 })}
           <circle cx="0" cy="25.5" r="2.4" style={solid('gold', 1)} />
           <path d="M-8 19.5 H8" style={stroke('ink', 1)} />
         </Raise>
-        <path d="M27 77 q4 4 0 8 M47 77 q-4 4 0 8" style={stroke('specular', 1.5)} />
-        <Raise u={u} x={84} y={66} cloth="suit-enchanters" skin="skin-1">
+        <path d="M24 56 q-3 4 0 8 M50 56 q3 4 0 8" style={stroke('specular', 1.5)} />
+        <Raise u={u} x={84} y={59} cloth="suit-enchanters" skin="skin-1">
           <Haft d="M1 9 L-4 -15" color="hair-brown" width={2.4} />
           <path d="M-12 -18 L3 -21.5 L4.6 -13.5 L-10.4 -10 Z" style={solid('silver', DETAIL)} />
         </Raise>
@@ -289,7 +289,7 @@ export const ENCHANTERS: Record<string, Draw> = {
     return (
       <Scene p={p} suit="enchanters">
         <Figure u={u} cloth="suit-enchanters" skin="skin-3" face="smile" tilt={-4} lean={3} garment={garb.lapels(u, 'moonlit-mid')} back={hair.bob(u, 'hair-black')} front={<>{hair.fringe(u, 'hair-black')}{wear.glasses()}{hair.knot(u, 'hair-black')}</>} />
-        <Raise u={u} side="left" x={37} y={62} cloth="suit-enchanters" skin="skin-3">
+        <Raise u={u} side="left" x={38} y={57} cloth="suit-enchanters" skin="skin-3">
           <Haft d="M-2 8 L2 -15" color="hair-brown" width={2} />
           <path d={sparkle(2.5, -19, 4.6)} style={solid('gold', 0.8)} />
         </Raise>
