@@ -184,6 +184,55 @@ describe('Bottled curse', () => {
   });
 });
 
+describe('Guild placement', () => {
+  const spots = (state: GameState, seat: number) =>
+    hires(state, seat)
+      .filter((a) => a.adventurerId === state.markets.daylight.faceUp[0])
+      .map((a) => `${a.row},${a.col}`)
+      .sort();
+  const withGuild = (cells: [number, number][]) => {
+    const { state, seat } = tableWith(cards('daylight', 3), cards('moonlit', 12));
+    cells.forEach(([row, col], i) => state.seats[seat].guild.push({ adventurerId: `moonlit-${i + 1}`, row, col }));
+    return { state, seat };
+  };
+
+  it('lets the first adventurer go on any spot', () => {
+    const { state, seat } = withGuild([]);
+    expect(spots(state, seat)).toEqual(['0,0', '0,1', '0,2', '1,0', '1,1', '1,2', '2,0', '2,1', '2,2']);
+  });
+
+  it('then offers only spots orthogonally adjacent to the Guild, growing in any direction', () => {
+    const { state, seat } = withGuild([[0, 2]]);
+    expect(spots(state, seat)).toEqual(['-1,2', '0,1', '0,3', '1,2']);
+    const adventurerId = state.markets.daylight.faceUp[0];
+    expect(applyAction(state, seat, { type: 'hire', adventurerId, row: 2, col: 2 })).toEqual({ ok: false, error: 'illegal-action' });
+    expect(applyAction(state, seat, { type: 'bottle', adventurerId, row: 1, col: 1 })).toEqual({ ok: false, error: 'illegal-action' });
+  });
+
+  it('never offers a spot that would make a fourth column or row', () => {
+    const row = withGuild([[0, 0], [0, 1], [0, 2]]);
+    expect(spots(row.state, row.seat)).toEqual(['-1,0', '-1,1', '-1,2', '1,0', '1,1', '1,2']);
+    const corner = withGuild([[0, 0], [0, 1], [0, 2], [1, 0], [2, 0]]);
+    expect(spots(corner.state, corner.seat)).toEqual(['1,1', '1,2', '2,1']);
+  });
+
+  it('ends every game with each Guild a full 3×3 grid', () => {
+    for (const seed of [1, 2, 3]) {
+      let state = createGame(config, seed);
+      for (let turn = 0; state.phase === 'playing'; turn++) {
+        const actions = legalActions(state, state.activeSeat);
+        // step through different spots each turn so Guilds grow in varied shapes
+        state = play(state, state.activeSeat, actions[(turn * 7) % actions.length]);
+      }
+      for (const { guild } of state.seats) {
+        const rows = new Set(guild.map((p) => p.row));
+        const cols = new Set(guild.map((p) => p.col));
+        expect([guild.length, rows.size, cols.size, new Set(guild.map((p) => `${p.row},${p.col}`)).size]).toEqual([9, 3, 3, 9]);
+      }
+    }
+  });
+});
+
 describe('game end', () => {
   it('ends once every seat has 9 adventurers, with no legal actions left', () => {
     let state = createGame(config, 42);

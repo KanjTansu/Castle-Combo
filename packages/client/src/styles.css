@@ -21,7 +21,7 @@ main { max-width: 1100px; margin: 0 auto; padding: 16px; }
 .card.daylight { background: #a86a1d; }
 .card.picked { outline: 3px solid #e8c66a; }
 button.card:disabled { opacity: 0.6; }
-.grid { display: grid; grid-template-columns: repeat(3, 110px); gap: 6px; }
+.grid { display: grid; grid-template-columns: repeat(3, 110px); grid-auto-rows: 80px; gap: 6px; }
 .spot { height: 80px; border: 2px dashed #5b567f; border-radius: 6px; background: transparent; }
 .spot:enabled { border-color: #e8c66a; cursor: pointer; }
 .offer { display: flex; flex-direction: column; gap: 4px; width: 110px; }

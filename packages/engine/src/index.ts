@@ -103,18 +103,34 @@ export function hireCost(adventurers: AdventurerDef[], guild: Placement[], adven
   return Math.max(0, cost - discount);
 }
 
+// Where the next adventurer may go: anywhere in the starting 3×3 window for the first one, then orthogonally
+// next to the Guild, as long as the Guild stays at most 3 wide and 3 tall (it may grow in any direction).
+export function legalSpots(guild: Placement[]): { row: number; col: number }[] {
+  if (guild.length === 0)
+    return Array.from({ length: GUILD_SIZE * GUILD_SIZE }, (_, i) => ({ row: Math.floor(i / GUILD_SIZE), col: i % GUILD_SIZE }));
+  const taken = new Set(guild.map((p) => `${p.row},${p.col}`));
+  const fits = (values: number[]) => Math.max(...values) - Math.min(...values) < GUILD_SIZE;
+  const spots = new Map<string, { row: number; col: number }>();
+  for (const p of guild)
+    for (const [dr, dc] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+      const spot = { row: p.row + dr, col: p.col + dc };
+      const key = `${spot.row},${spot.col}`;
+      if (taken.has(key) || !fits([...guild.map((g) => g.row), spot.row]) || !fits([...guild.map((g) => g.col), spot.col])) continue;
+      spots.set(key, spot);
+    }
+  return [...spots.values()];
+}
+
 export function legalActions(state: GameState, seat: number): Action[] {
   if (state.phase !== 'playing' || seat !== state.activeSeat) return [];
   const { guild, silver } = state.seats[seat];
   const actions: Action[] = [];
   for (const adventurerId of state.markets[state.moon].faceUp) {
     const affordable = hireCost(state.adventurers, guild, adventurerId) <= silver;
-    for (let row = 0; row < GUILD_SIZE; row++)
-      for (let col = 0; col < GUILD_SIZE; col++) {
-        if (guild.some((p) => p.row === row && p.col === col)) continue;
-        if (affordable) actions.push({ type: 'hire', adventurerId, row, col });
-        actions.push({ type: 'bottle', adventurerId, row, col });
-      }
+    for (const { row, col } of legalSpots(guild)) {
+      if (affordable) actions.push({ type: 'hire', adventurerId, row, col });
+      actions.push({ type: 'bottle', adventurerId, row, col });
+    }
   }
   return actions;
 }

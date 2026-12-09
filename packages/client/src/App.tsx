@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Client, type Room } from '@colyseus/sdk';
-import { ADVENTURERS, GUILD_SIZE, hireCost, type Action, type Market } from '@night-bazaar/engine';
+import { ADVENTURERS, hireCost, legalSpots, type Action, type Market } from '@night-bazaar/engine';
 import type { TableView } from '../../server/src/view.ts';
 import { th } from './th.ts';
 
@@ -152,45 +152,54 @@ function Table({ view, notice, onAction }: { view: TableView; notice: string; on
         ))}
       </section>
       <section className="guilds">
-        {game.seats.map((seat, i) => (
-          <div key={i} className={`guild ${i === game.activeSeat ? 'active' : ''}`}>
-            <h2>
-              {th.table.guild} {view.seats[i].name} {i === you && `(${th.table.you})`}
-            </h2>
-            <p className="resources">{th.table.resources(seat.silver, seat.charms)}</p>
-            <div className="grid">
-              {Array.from({ length: GUILD_SIZE * GUILD_SIZE }, (_, cell) => {
-                const row = Math.floor(cell / GUILD_SIZE);
-                const col = cell % GUILD_SIZE;
-                const placed = seat.guild.find((p) => p.row === row && p.col === col);
-                if (placed?.bottled)
+        {game.seats.map((seat, i) => {
+          // Show the Guild's placed cards plus, on your turn (or while empty), the spots it may grow into.
+          const spots = i === you && myTurn ? legalSpots(seat.guild) : [];
+          const cells = [...seat.guild, ...(seat.guild.length ? spots : legalSpots([]))];
+          const rows = cells.map((c) => c.row);
+          const cols = cells.map((c) => c.col);
+          const [top, left] = [Math.min(...rows), Math.min(...cols)];
+          const [height, width] = [Math.max(...rows) - top + 1, Math.max(...cols) - left + 1];
+          return (
+            <div key={i} className={`guild ${i === game.activeSeat ? 'active' : ''}`}>
+              <h2>
+                {th.table.guild} {view.seats[i].name} {i === you && `(${th.table.you})`}
+              </h2>
+              <p className="resources">{th.table.resources(seat.silver, seat.charms)}</p>
+              <div className="grid" style={{ gridTemplateColumns: `repeat(${width}, 110px)` }}>
+                {Array.from({ length: width * height }, (_, cell) => {
+                  const row = top + Math.floor(cell / width);
+                  const col = left + (cell % width);
+                  const placed = seat.guild.find((p) => p.row === row && p.col === col);
+                  if (placed?.bottled)
+                    return (
+                      <div key={cell} className="card bottled">
+                        <strong>{th.table.bottledCurse}</strong>
+                      </div>
+                    );
+                  if (placed)
+                    return (
+                      <div key={cell} className={`card ${byId[placed.adventurerId].market}`}>
+                        <strong>{th.adventurers[placed.adventurerId]}</strong>
+                      </div>
+                    );
+                  if (!spots.some((s) => s.row === row && s.col === col)) return <div key={cell} className="gap" />;
                   return (
-                    <div key={cell} className="card bottled">
-                      <strong>{th.table.bottledCurse}</strong>
-                    </div>
+                    <button
+                      key={cell}
+                      className="spot"
+                      disabled={picked === null}
+                      onClick={() => {
+                        onAction({ ...picked!, row, col });
+                        setPicked(null);
+                      }}
+                    />
                   );
-                if (placed)
-                  return (
-                    <div key={cell} className={`card ${byId[placed.adventurerId].market}`}>
-                      <strong>{th.adventurers[placed.adventurerId]}</strong>
-                    </div>
-                  );
-                const canPlace = i === you && myTurn && picked !== null;
-                return (
-                  <button
-                    key={cell}
-                    className="spot"
-                    disabled={!canPlace}
-                    onClick={() => {
-                      onAction({ ...picked!, row, col });
-                      setPicked(null);
-                    }}
-                  />
-                );
-              })}
+                })}
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </section>
     </main>
   );
