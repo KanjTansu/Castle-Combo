@@ -1,4 +1,4 @@
-import { BOTTLED_CHARMS, BOTTLED_SILVER, STARTING_CHARMS, STARTING_SILVER } from './data/rules.ts';
+import { BOTTLED_CHARMS, BOTTLED_SILVER, MARKET_SIZE, STARTING_CHARMS, STARTING_SILVER } from './data/rules.ts';
 
 export type Market = 'moonlit' | 'daylight';
 
@@ -8,6 +8,8 @@ export interface AdventurerDef {
   cost: number;
   // Lowers the cost of later hires from that market while this adventurer is in the Guild.
   discount?: { market: Market; amount: number };
+  // Moon icon: when hired face up, the Moon moves to this market.
+  moon?: Market;
 }
 
 export interface GameConfig {
@@ -42,10 +44,16 @@ export interface GameState {
   moon: Market;
   seats: SeatState[];
   activeSeat: number;
+  // Whether the active seat has spent its one Charm this turn.
+  charmSpent: boolean;
   phase: 'playing' | 'ended';
 }
 
-export type Action = { type: 'hire' | 'bottle'; adventurerId: string; row: number; col: number };
+// Hire an adventurer (or take it as a Bottled curse) and place it in the Guild; this ends the turn.
+export type PlaceAction = { type: 'hire' | 'bottle'; adventurerId: string; row: number; col: number };
+// Spend a Charm: move the Moon to the other market, or discard the Open market and reveal 3 new adventurers.
+export type CharmAction = { type: 'moveMoon' | 'refreshMarket' };
+export type Action = PlaceAction | CharmAction;
 
 export const GUILD_SIZE = 3;
 
@@ -77,7 +85,7 @@ export function createGame(config: GameConfig, seed: number): GameState {
   for (const market of MARKETS) {
     let deck: string[];
     [deck, rng] = shuffle(config.adventurers.filter((a) => a.market === market).map((a) => a.id), rng);
-    markets[market] = { faceUp: deck.slice(0, 3), deck: deck.slice(3), discard: [] };
+    markets[market] = { faceUp: deck.slice(0, MARKET_SIZE), deck: deck.slice(MARKET_SIZE), discard: [] };
   }
   let r: number;
   [r, rng] = nextRandom(rng);
@@ -88,6 +96,7 @@ export function createGame(config: GameConfig, seed: number): GameState {
     moon: 'daylight',
     seats: Array.from({ length: config.seatCount }, () => ({ guild: [], silver: STARTING_SILVER, charms: STARTING_CHARMS })),
     activeSeat: Math.floor(r * config.seatCount),
+    charmSpent: false,
     phase: 'playing',
   };
 }
@@ -132,19 +141,51 @@ export function legalActions(state: GameState, seat: number): Action[] {
       actions.push({ type: 'bottle', adventurerId, row, col });
     }
   }
+  if (state.seats[seat].charms > 0 && !state.charmSpent) {
+    if (state.markets[otherMarket(state.moon)].faceUp.length > 0) actions.push({ type: 'moveMoon' });
+    actions.push({ type: 'refreshMarket' });
+  }
   return actions;
 }
 
 export type RuleError = 'illegal-action';
 export type ActionResult = { ok: true; state: GameState } | { ok: false; error: RuleError };
 
-const sameAction = (a: Action, b: Action) =>
-  a.type === b.type && a.adventurerId === b.adventurerId && a.row === b.row && a.col === b.col;
+export const otherMarket = (market: Market): Market => (market === 'moonlit' ? 'daylight' : 'moonlit');
 
-export function applyAction(state: GameState, seat: number, action: Action): ActionResult {
-  if (!legalActions(state, seat).some((legal) => sameAction(legal, action))) return { ok: false, error: 'illegal-action' };
+const actionKey = (a: Action) => ('adventurerId' in a ? `${a.type}:${a.adventurerId}:${a.row}:${a.col}` : a.type);
+
+// Reveals adventurers until the market shows 3, shuffling its discard pile into a new deck when the deck runs out.
+function refill(state: GameState, market: Market) {
+  const m = state.markets[market];
+  while (m.faceUp.length < MARKET_SIZE) {
+    if (m.deck.length === 0) {
+      if (m.discard.length === 0) return;
+      [m.deck, state.rng] = shuffle(m.discard, state.rng);
+      m.discard = [];
+    }
+    m.faceUp.push(m.deck.shift()!);
+  }
+}
+
+export function applyAction(state: GameState, seat: number, requested: Action): ActionResult {
+  // Run the matching legal action, never the requested object itself (it may come from a client).
+  const action = legalActions(state, seat).find((legal) => actionKey(legal) === actionKey(requested));
+  if (!action) return { ok: false, error: 'illegal-action' };
   const next = structuredClone(state);
   const me = next.seats[seat];
+  if (!('adventurerId' in action)) {
+    me.charms -= 1;
+    next.charmSpent = true;
+    if (action.type === 'moveMoon') next.moon = otherMarket(next.moon);
+    else {
+      const open = next.markets[next.moon];
+      open.discard.push(...open.faceUp);
+      open.faceUp = [];
+      refill(next, next.moon);
+    }
+    return { ok: true, state: next };
+  }
   const open = next.markets[next.moon];
   open.faceUp = open.faceUp.filter((id) => id !== action.adventurerId);
   const placement: Placement = { adventurerId: action.adventurerId, row: action.row, col: action.col };
@@ -155,13 +196,13 @@ export function applyAction(state: GameState, seat: number, action: Action): Act
   } else {
     me.silver -= hireCost(state.adventurers, me.guild, action.adventurerId);
     me.guild.push(placement);
+    next.moon = next.adventurers.find((a) => a.id === action.adventurerId)!.moon ?? next.moon;
   }
-  // shortcut: refill stops when the deck is empty, ticket 04 adds the reshuffle and market closing
-  for (const market of MARKETS) {
-    const m = next.markets[market];
-    while (m.faceUp.length < 3 && m.deck.length > 0) m.faceUp.push(m.deck.shift()!);
-  }
+  for (const market of MARKETS) refill(next, market);
+  // A market that cannot reveal anything more is closed: the Moon stays at the other one for the rest of the game.
+  if (next.markets[next.moon].faceUp.length === 0) next.moon = otherMarket(next.moon);
   next.activeSeat = (seat + 1) % next.seats.length;
+  next.charmSpent = false;
   if (next.seats.every((s) => s.guild.length === GUILD_SIZE * GUILD_SIZE)) next.phase = 'ended';
   return { ok: true, state: next };
 }

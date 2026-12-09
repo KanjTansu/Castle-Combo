@@ -11,6 +11,7 @@ export interface GameView {
   moon: Market;
   seats: { guild: Placement[]; silver: number; charms: number }[];
   activeSeat: number;
+  charmSpent: boolean;
   phase: GameState['phase'];
 }
 
@@ -33,6 +34,7 @@ export function toGameView(state: GameState): GameView {
     moon: state.moon,
     seats: state.seats,
     activeSeat: state.activeSeat,
+    charmSpent: state.charmSpent,
     phase: state.phase,
   };
 }

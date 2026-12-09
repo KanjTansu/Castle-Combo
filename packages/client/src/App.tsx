@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Client, type Room } from '@colyseus/sdk';
-import { ADVENTURERS, hireCost, legalSpots, type Action, type Market } from '@night-bazaar/engine';
+import { ADVENTURERS, hireCost, legalSpots, otherMarket, type Action, type Market, type PlaceAction } from '@night-bazaar/engine';
 import type { TableView } from '../../server/src/view.ts';
 import { th } from './th.ts';
 
@@ -83,7 +83,7 @@ function Home(props: { notice: string; busy: boolean; onCreate: (name: string) =
 }
 
 function Table({ view, notice, onAction }: { view: TableView; notice: string; onAction: (a: Action) => void }) {
-  const [picked, setPicked] = useState<{ adventurerId: string; type: Action['type'] } | null>(null);
+  const [picked, setPicked] = useState<{ adventurerId: string; type: PlaceAction['type'] } | null>(null);
   const { game, you } = view;
 
   if (!game)
@@ -117,6 +117,14 @@ function Table({ view, notice, onAction }: { view: TableView; notice: string; on
       <p className="notice" role="alert">
         {notice}
       </p>
+      {myTurn && game.seats[you].charms > 0 && !game.charmSpent && (
+        <div className="charms">
+          {game.markets[otherMarket(game.moon)].faceUp.length > 0 && (
+            <button onClick={() => onAction({ type: 'moveMoon' })}>{th.table.moveMoon}</button>
+          )}
+          <button onClick={() => onAction({ type: 'refreshMarket' })}>{th.table.refreshMarket}</button>
+        </div>
+      )}
       <section className="markets">
         {(['moonlit', 'daylight'] as Market[]).map((market) => (
           <div key={market} className={`market ${market} ${game.moon === market ? 'open' : ''}`}>
@@ -148,6 +156,9 @@ function Table({ view, notice, onAction }: { view: TableView; notice: string; on
               })}
             </div>
             <small>{th.table.deckCount(game.markets[market].deckCount)}</small>
+            <small className="discard">
+              {th.table.discard(game.markets[market].discard.length)} {game.markets[market].discard.map((id) => th.adventurers[id]).join(', ')}
+            </small>
           </div>
         ))}
       </section>

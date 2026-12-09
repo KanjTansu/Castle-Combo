@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyAction, createGame, finalScores, legalActions, type AdventurerDef, type GameState } from './index.ts';
+import { applyAction, createGame, finalScores, legalActions, type AdventurerDef, type GameState, type PlaceAction } from './index.ts';
 
 const cards = (market: 'moonlit' | 'daylight', n: number): AdventurerDef[] =>
   Array.from({ length: n }, (_, i) => ({ id: `${market}-${i + 1}`, market, cost: 0 }));
@@ -36,7 +36,7 @@ describe('legalActions', () => {
     const state = createGame(config, 42);
     const active = state.activeSeat;
     const other = 1 - active;
-    const actions = legalActions(state, active).filter((a) => a.type === 'hire');
+    const actions = legalActions(state, active).filter((a): a is PlaceAction => a.type === 'hire');
 
     expect(legalActions(state, other)).toEqual([]);
     expect(actions).toHaveLength(3 * 9);
@@ -88,7 +88,7 @@ const tableWith = (daylight: AdventurerDef[], moonlit: AdventurerDef[] = cards('
   const state = createGame({ seatCount: 2, adventurers: [...moonlit, ...daylight] }, 42);
   return { state, seat: state.activeSeat };
 };
-const hires = (state: GameState, seat: number) => legalActions(state, seat).filter((a) => a.type === 'hire');
+const hires = (state: GameState, seat: number) => legalActions(state, seat).filter((a): a is PlaceAction => a.type === 'hire');
 
 describe('Silver and costs', () => {
   it('hiring an adventurer pays its cost in Silver', () => {
@@ -230,6 +230,113 @@ describe('Guild placement', () => {
         expect([guild.length, rows.size, cols.size, new Set(guild.map((p) => `${p.row},${p.col}`)).size]).toEqual([9, 3, 3, 9]);
       }
     }
+  });
+});
+
+describe('Charms', () => {
+  const charmActions = (state: GameState, seat: number) => legalActions(state, seat).filter((a) => a.type === 'moveMoon' || a.type === 'refreshMarket');
+
+  it('spends one Charm to move the Moon to the other market, and the same seat then hires from it', () => {
+    const { state, seat } = tableWith(cards('daylight', 6));
+    const next = play(state, seat, { type: 'moveMoon' });
+    expect(next.moon).toBe('moonlit');
+    expect(next.seats[seat].charms).toBe(1);
+    expect(next.activeSeat).toBe(seat);
+    expect(new Set(hires(next, seat).map((a) => a.adventurerId))).toEqual(new Set(next.markets.moonlit.faceUp));
+  });
+
+  it('allows at most one Charm per turn, and again on the next turn', () => {
+    const { state, seat } = tableWith(cards('daylight', 6));
+    expect(charmActions(state, seat)).toEqual([{ type: 'moveMoon' }, { type: 'refreshMarket' }]);
+    const spent = play(state, seat, { type: 'refreshMarket' });
+    expect(charmActions(spent, seat)).toEqual([]);
+    expect(applyAction(spent, seat, { type: 'moveMoon' })).toEqual({ ok: false, error: 'illegal-action' });
+    const nextTurn = play(spent, seat, hires(spent, seat)[0]);
+    expect(charmActions(nextTurn, 1 - seat)).toHaveLength(2);
+  });
+
+  it('needs a Charm to spend', () => {
+    const { state, seat } = tableWith(cards('daylight', 6));
+    state.seats[seat].charms = 0;
+    expect(charmActions(state, seat)).toEqual([]);
+  });
+
+  it('refreshes the Open market: its 3 adventurers go to the discard pile and 3 new ones are revealed', () => {
+    const { state, seat } = tableWith(cards('daylight', 6));
+    const old = state.markets.daylight.faceUp;
+    const next = play(state, seat, { type: 'refreshMarket' });
+    expect(next.markets.daylight.discard).toEqual(old);
+    expect(next.markets.daylight.faceUp).toEqual(state.markets.daylight.deck);
+    expect(next.markets.daylight.deck).toEqual([]);
+    expect(next.seats[seat].charms).toBe(1);
+    expect(next.markets.moonlit).toEqual(state.markets.moonlit);
+  });
+});
+
+describe('Moon icons', () => {
+  const iconCards: AdventurerDef[] = [
+    { id: 'to-moon', market: 'daylight', cost: 0, moon: 'moonlit' },
+    { id: 'plain', market: 'daylight', cost: 0 },
+    ...cards('daylight', 1),
+  ];
+
+  it('moves the Moon to the market on the hired adventurer\'s Moon icon', () => {
+    const { state, seat } = tableWith(iconCards);
+    expect(play(state, seat, { type: 'hire', adventurerId: 'to-moon', row: 0, col: 0 }).moon).toBe('moonlit');
+  });
+
+  it('does not move the Moon for a card without an icon or for a Bottled curse', () => {
+    const { state, seat } = tableWith(iconCards);
+    expect(play(state, seat, { type: 'hire', adventurerId: 'plain', row: 0, col: 0 }).moon).toBe('daylight');
+    expect(play(state, seat, { type: 'bottle', adventurerId: 'to-moon', row: 0, col: 0 }).moon).toBe('daylight');
+  });
+});
+
+describe('market refill', () => {
+  it('refills both markets to 3 after each turn', () => {
+    const { state, seat } = tableWith(cards('daylight', 6));
+    state.markets.moonlit.faceUp.pop();
+    state.markets.moonlit.deck.push('moonlit-3');
+    const next = play(state, seat, hires(state, seat)[0]);
+    expect(next.markets.daylight.faceUp).toHaveLength(3);
+    expect(next.markets.moonlit.faceUp).toHaveLength(3);
+  });
+
+  it('shuffles the discard pile into a new deck when the deck is empty', () => {
+    const { state, seat } = tableWith(cards('daylight', 6));
+    const daylight = state.markets.daylight;
+    daylight.discard = daylight.deck;
+    daylight.deck = [];
+    const next = play(state, seat, { type: 'hire', adventurerId: daylight.faceUp[0], row: 0, col: 0 });
+    expect(next.markets.daylight.faceUp).toHaveLength(3);
+    expect(next.markets.daylight.deck.length + next.markets.daylight.discard.length).toBe(2);
+    expect(next.markets.daylight.discard).toEqual([]);
+  });
+
+  it('lets a short market play on with what it has, then closes it and keeps the Moon at the remaining market', () => {
+    const { state } = tableWith(cards('daylight', 3), [
+      { id: 'to-day', market: 'moonlit', cost: 0, moon: 'daylight' },
+      ...cards('moonlit', 9),
+    ]);
+    let game = state;
+    const hireFirst = () => {
+      const seat = game.activeSeat;
+      game = play(game, seat, hires(game, seat)[0]);
+    };
+    hireFirst();
+    expect(game.markets.daylight.faceUp).toHaveLength(2);
+    expect(game.moon).toBe('daylight');
+    hireFirst();
+    hireFirst();
+    expect(game.markets.daylight.faceUp).toEqual([]);
+    expect(game.moon).toBe('moonlit');
+    expect(legalActions(game, game.activeSeat).some((a) => a.type === 'moveMoon')).toBe(false);
+    expect(legalActions(game, game.activeSeat).some((a) => a.type === 'refreshMarket')).toBe(true);
+    // A Moon icon pointing at the closed market no longer moves the Moon.
+    const seat = game.activeSeat;
+    if (!game.markets.moonlit.faceUp.includes('to-day')) game.markets.moonlit.faceUp[0] = 'to-day';
+    game = play(game, seat, { type: 'hire', adventurerId: 'to-day', row: 0, col: 1 });
+    expect(game.moon).toBe('moonlit');
   });
 });
 

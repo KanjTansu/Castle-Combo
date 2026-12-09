@@ -29,3 +29,5 @@ button.card:disabled { opacity: 0.6; }
 .bottle.picked { outline: 2px solid #e8c66a; }
 .card.bottled { background: #3b2d3f; border: 2px solid #7a5a86; }
 .resources { margin: 0 0 8px; }
+.charms { display: flex; gap: 8px; margin-bottom: 8px; }
+.discard { display: block; max-width: 360px; }
