@@ -86,6 +86,10 @@ _Avoid_: Face-down card, flipped card
 One of six trades an adventurer belongs to: Seers (โหราจารย์), Alchemists (นักปรุงธาตุ) and Enchanters (นักร่ายมนตร์), mostly in the Moonlit Stalls; Hunters (นักล่า), Mercenaries (ทหารรับจ้าง) and Smiths (ช่างตีเหล็ก), mostly in the Daylight Stalls.
 _Avoid_: Shield, type, faction, profession
 
+**Cross**:
+An adventurer's row and column in its Guild taken together, with the adventurer itself counted once.
+_Avoid_: Plus, row-and-column
+
 **Vial**:
-A scoring condition that stores leftover Silver on an adventurer at game end, up to its printed capacity. Shown in Thai as ขวดยา.
+A scoring condition that stores leftover Silver on an adventurer at game end, up to its printed capacity; stored Silver still counts for the tie-break. Shown in Thai as ขวดยา.
 _Avoid_: Purse
