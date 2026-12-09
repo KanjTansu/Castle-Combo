@@ -13,7 +13,7 @@ import {
   type Market,
   type PlaceAction,
 } from '@night-bazaar/engine';
-import type { TableView } from '../../server/src/view.ts';
+import { isAi, type TableView } from '../../server/src/view.ts';
 import { indexById } from './catalog.ts';
 import { AdventurerCard, nameOf } from './components/AdventurerCard.tsx';
 import { BottleGlyph, MoonGlyph } from './components/CardText.tsx';
@@ -49,7 +49,8 @@ export function App() {
     try {
       const joined = await open();
       joined.onMessage('state', (v: TableView) => {
-        setView(v);
+        // an AI Seat has no name of its own: it is shown by its level and Seat number
+        setView({ ...v, seats: v.seats.map((s, i) => (isAi(s.status) ? { ...s, name: th.waiting.aiName(s.status, i + 1) } : s)) });
         setNotice('');
       });
       joined.onMessage('rejected', () => setNotice(th.table.rejected));

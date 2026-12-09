@@ -90,7 +90,7 @@ export const GUILD_SIZE = 3;
 const MARKETS: Market[] = ['moonlit', 'daylight'];
 
 // mulberry32: returns [value in [0,1), next rng state]
-function nextRandom(rng: number): [number, number] {
+export function nextRandom(rng: number): [number, number] {
   const next = (rng + 0x6d2b79f5) | 0;
   let t = next;
   t = Math.imul(t ^ (t >>> 15), t | 1);
@@ -383,4 +383,5 @@ export function previewPlacement(state: Pick<GameState, 'adventurers' | 'seats'>
     scoreChange: projectedScore - projectedScores(state)[seat],
   };
 }
+export { aiAction, type AiLevel } from './ai.ts';
 export { ADVENTURERS } from './data/adventurers.ts';

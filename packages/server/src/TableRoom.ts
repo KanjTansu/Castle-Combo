@@ -1,7 +1,7 @@
 import { randomInt } from 'node:crypto';
 import { Room, type Client } from '@colyseus/core';
-import { ADVENTURERS, applyAction, createGame, type Action, type GameState } from '@night-bazaar/engine';
-import { MIN_SEATS_TO_START, TURN_TIMERS, toGameView, type SeatStatus, type TableView, type TurnTimer } from './view.ts';
+import { ADVENTURERS, aiAction, applyAction, createGame, type Action, type GameState } from '@night-bazaar/engine';
+import { MIN_SEATS_TO_START, SEAT_SETTINGS, TURN_TIMERS, isAi, isFilled, toGameView, type SeatStatus, type TableView, type TurnTimer } from './view.ts';
 
 const MAX_SEATS = 5;
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -22,6 +22,9 @@ interface Seat {
 }
 
 export class TableRoom extends Room {
+  // The pause before each AI action, so humans can follow what the AI did.
+  static aiPauseMs = 1200;
+  aiThinking = false;
   // One spare client so a join beyond the last free Seat reaches onJoin and gets 'table-full' or 'table-started'.
   maxClients = MAX_SEATS + 1;
   seats: Seat[] = Array.from({ length: MAX_SEATS }, () => ({ status: 'open', name: '' }));
@@ -35,8 +38,8 @@ export class TableRoom extends Room {
       this.hostSetting(client, () => {
         const seat = Number.isInteger(message?.seat) ? this.seats[message.seat as number] : undefined;
         const status = message?.status;
-        if (!seat || seat.status === 'human' || (status !== 'open' && status !== 'closed')) return false;
-        seat.status = status;
+        if (!seat || seat.status === 'human' || !SEAT_SETTINGS.includes(status as (typeof SEAT_SETTINGS)[number])) return false;
+        seat.status = status as SeatStatus;
         return true;
       }),
     setTurnTimer: (client: Client, message: { seconds?: unknown }) =>
@@ -48,7 +51,7 @@ export class TableRoom extends Room {
     start: (client: Client) => {
       if (client.sessionId !== this.hostId) return client.send('rejected', { error: 'not-host' });
       if (this.game) return client.send('rejected', { error: 'illegal-setting' });
-      const filled = this.seats.filter((s) => s.status === 'human');
+      const filled = this.seats.filter((s) => isFilled(s.status));
       if (filled.length < MIN_SEATS_TO_START) return client.send('rejected', { error: 'not-enough-seats' });
       this.seats = filled;
       this.game = createGame({ seatCount: filled.length, adventurers: ADVENTURERS }, randomInt(2 ** 31));
@@ -116,5 +119,24 @@ export class TableRoom extends Room {
 
   broadcastState() {
     for (const client of this.clients) this.sendState(client);
+    this.playAi();
+  }
+
+  // When the active Seat is an AI, plays one action for it after the pause. A Charm action keeps the turn, so the
+  // broadcast that follows schedules the next one.
+  playAi() {
+    if (this.aiThinking || this.game?.phase !== 'playing') return;
+    const seat = this.game.activeSeat;
+    const level = this.seats[seat].status;
+    if (!isAi(level)) return;
+    this.aiThinking = true;
+    this.clock.setTimeout(() => {
+      this.aiThinking = false;
+      const action = this.game && aiAction(level, this.game, seat);
+      const result = action && applyAction(this.game!, seat, action);
+      if (!result || !result.ok) return;
+      this.game = result.state;
+      this.broadcastState();
+    }, TableRoom.aiPauseMs);
   }
 }

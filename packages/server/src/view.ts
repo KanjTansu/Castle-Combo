@@ -1,4 +1,4 @@
-import type { GameState, Market, Placement } from '@night-bazaar/engine';
+import type { AiLevel, GameState, Market, Placement } from '@night-bazaar/engine';
 
 export interface MarketView {
   faceUp: string[];
@@ -16,8 +16,13 @@ export interface GameView {
   phase: GameState['phase'];
 }
 
-// shortcut: a Seat is open, closed or a human, ticket 10 adds the Apprentice and Veteran AI statuses
-export type SeatStatus = 'open' | 'closed' | 'human';
+// A Seat is open for a player to join, closed, taken by a human, or filled by an AI of that level.
+export type SeatStatus = 'open' | 'closed' | 'human' | AiLevel;
+/** What the Host may set a Seat without a human to. */
+export const SEAT_SETTINGS: Exclude<SeatStatus, 'human'>[] = ['open', 'closed', 'apprentice', 'veteran'];
+export const isAi = (status: SeatStatus): status is AiLevel => status === 'apprentice' || status === 'veteran';
+/** A Seat that will play: a human or an AI. */
+export const isFilled = (status: SeatStatus) => status === 'human' || isAi(status);
 
 /** Turn timer in seconds; 0 means off. */
 export type TurnTimer = 0 | 60 | 120;
