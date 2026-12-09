@@ -53,6 +53,8 @@ export const th = {
     moveMoon: 'ใช้เครื่องราง: ย้ายพระจันทร์ไปอีกแผง',
     refreshMarket: 'ใช้เครื่องราง: ทิ้งการ์ดแผงที่เปิดแล้วเปิดใหม่ 3 ใบ',
     discard: (n: number) => `กองทิ้ง ${n} ใบ`,
+    moonfallIn: (n: number) => `เดือนลับในอีก ${n} ตา`,
+    moonfall: (market: string) => `เดือนลับ! พระจันทร์ย้ายไปที่${market}`,
   },
   markets: {
     moonlit: 'แผงจันทรา',

@@ -44,6 +44,8 @@ export interface GameState {
   moon: Market;
   seats: SeatState[];
   activeSeat: number;
+  // The Seat that opens every Round; the Seat before it ends the Round.
+  firstSeat: number;
   // Whether the active seat has spent its one Charm this turn.
   charmSpent: boolean;
   phase: 'playing' | 'ended';
@@ -89,13 +91,15 @@ export function createGame(config: GameConfig, seed: number): GameState {
   }
   let r: number;
   [r, rng] = nextRandom(rng);
+  const firstSeat = Math.floor(r * config.seatCount);
   return {
     rng,
     adventurers: config.adventurers,
     markets,
     moon: 'daylight',
     seats: Array.from({ length: config.seatCount }, () => ({ guild: [], silver: STARTING_SILVER, charms: STARTING_CHARMS })),
-    activeSeat: Math.floor(r * config.seatCount),
+    activeSeat: firstSeat,
+    firstSeat,
     charmSpent: false,
     phase: 'playing',
   };
@@ -201,10 +205,18 @@ export function applyAction(state: GameState, seat: number, requested: Action): 
   for (const market of MARKETS) refill(next, market);
   // A market that cannot reveal anything more is closed: the Moon stays at the other one for the rest of the game.
   if (next.markets[next.moon].faceUp.length === 0) next.moon = otherMarket(next.moon);
+  else if (turnsUntilMoonfall(next) === 1) next.moon = otherMarket(next.moon); // Moonfall ends the Round
   next.activeSeat = (seat + 1) % next.seats.length;
   next.charmSpent = false;
   if (next.seats.every((s) => s.guild.length === GUILD_SIZE * GUILD_SIZE)) next.phase = 'ended';
   return { ok: true, state: next };
+}
+
+// How many turns are left until the next Moonfall, the current one included; null once a market has closed.
+export function turnsUntilMoonfall(state: { markets: Record<Market, { faceUp: string[] }>; activeSeat: number; firstSeat: number; seats: unknown[] }): number | null {
+  if (MARKETS.some((m) => state.markets[m].faceUp.length === 0)) return null;
+  const n = state.seats.length;
+  return ((state.firstSeat - state.activeSeat + n - 1) % n) + 1;
 }
 
 export interface SeatScore {

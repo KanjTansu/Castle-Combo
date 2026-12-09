@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Client, CloseCode, type Room } from '@colyseus/sdk';
-import { ADVENTURERS, hireCost, legalSpots, otherMarket, type Action, type Market, type PlaceAction } from '@night-bazaar/engine';
+import { ADVENTURERS, hireCost, legalSpots, otherMarket, turnsUntilMoonfall, type Action, type Market, type PlaceAction } from '@night-bazaar/engine';
 import type { TableView } from '../../server/src/view.ts';
 import { th } from './th.ts';
 import { WaitingRoom } from './WaitingRoom.tsx';
@@ -96,8 +96,20 @@ function Home(props: { notice: string; busy: boolean; onCreate: (name: string) =
 function Table({ view, notice, onAction }: { view: TableView; notice: string; onAction: (a: Action) => void }) {
   const [picked, setPicked] = useState<{ adventurerId: string; type: PlaceAction['type'] } | null>(null);
   const { game, you } = view;
+  const [moonfall, setMoonfall] = useState(false);
+  const previous = useRef(game);
+  useEffect(() => {
+    const before = previous.current;
+    previous.current = game;
+    // A new Round began with the Moon switched: that was Moonfall (it never fires once a market has closed).
+    if (!before || !game || before.activeSeat === game.activeSeat || game.activeSeat !== game.firstSeat || turnsUntilMoonfall(game) === null) return;
+    setMoonfall(true);
+    // no cleanup: a quick next move must not cancel the hide timer
+    setTimeout(() => setMoonfall(false), 4000);
+  }, [game]);
 
   if (!game) return null;
+  const moonfallIn = game.phase === 'playing' ? turnsUntilMoonfall(game) : null;
 
   const myTurn = game.phase === 'playing' && game.activeSeat === you;
   const status =
@@ -117,7 +129,15 @@ function Table({ view, notice, onAction }: { view: TableView; notice: string; on
           {th.table.roomCode} {view.roomCode}
         </span>
       </header>
-      <p className="status">{status}</p>
+      <p className="status">
+        {status}
+        {moonfallIn !== null && <span className="moonfall-in"> · {th.table.moonfallIn(moonfallIn)}</span>}
+      </p>
+      {moonfall && (
+        <p className="moonfall" role="status">
+          {th.table.moonfall(th.markets[game.moon])}
+        </p>
+      )}
       <p className="notice" role="alert">
         {notice}
       </p>

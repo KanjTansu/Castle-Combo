@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyAction, createGame, finalScores, legalActions, type AdventurerDef, type GameState, type PlaceAction } from './index.ts';
+import { applyAction, createGame, finalScores, legalActions, turnsUntilMoonfall, type AdventurerDef, type GameState, type PlaceAction } from './index.ts';
 
 const cards = (market: 'moonlit' | 'daylight', n: number): AdventurerDef[] =>
   Array.from({ length: n }, (_, i) => ({ id: `${market}-${i + 1}`, market, cost: 0 }));
@@ -84,8 +84,8 @@ describe('applyAction: hire', () => {
 });
 
 // A Table whose Open market is exactly the given Daylight adventurers, all face up.
-const tableWith = (daylight: AdventurerDef[], moonlit: AdventurerDef[] = cards('moonlit', 3)) => {
-  const state = createGame({ seatCount: 2, adventurers: [...moonlit, ...daylight] }, 42);
+const tableWith = (daylight: AdventurerDef[], moonlit: AdventurerDef[] = cards('moonlit', 3), seatCount = 2) => {
+  const state = createGame({ seatCount, adventurers: [...moonlit, ...daylight] }, 42);
   return { state, seat: state.activeSeat };
 };
 const hires = (state: GameState, seat: number) => legalActions(state, seat).filter((a): a is PlaceAction => a.type === 'hire');
@@ -179,7 +179,8 @@ describe('Bottled curse', () => {
     ]);
     const bottled = play(state, seat, { type: 'bottle', adventurerId: 'disc', row: 1, col: 1 });
     const back = play(bottled, 1 - seat, hires(bottled, 1 - seat).find((a) => a.adventurerId !== 'd-4')!);
-    const next = play(back, seat, { type: 'hire', adventurerId: 'd-4', row: 1, col: 0 });
+    // Moonfall moved the Moon to the Moonlit Stalls; a Charm brings it back.
+    const next = play(play(back, seat, { type: 'moveMoon' }), seat, { type: 'hire', adventurerId: 'd-4', row: 1, col: 0 });
     expect(next.seats[seat].silver).toBe(15 + 6 - 4);
   });
 });
@@ -317,7 +318,7 @@ describe('market refill', () => {
     const { state } = tableWith(cards('daylight', 3), [
       { id: 'to-day', market: 'moonlit', cost: 0, moon: 'daylight' },
       ...cards('moonlit', 9),
-    ]);
+    ], 3);
     let game = state;
     const hireFirst = () => {
       const seat = game.activeSeat;
@@ -330,6 +331,7 @@ describe('market refill', () => {
     hireFirst();
     expect(game.markets.daylight.faceUp).toEqual([]);
     expect(game.moon).toBe('moonlit');
+    expect(turnsUntilMoonfall(game)).toBeNull();
     expect(legalActions(game, game.activeSeat).some((a) => a.type === 'moveMoon')).toBe(false);
     expect(legalActions(game, game.activeSeat).some((a) => a.type === 'refreshMarket')).toBe(true);
     // A Moon icon pointing at the closed market no longer moves the Moon.
@@ -337,6 +339,37 @@ describe('market refill', () => {
     if (!game.markets.moonlit.faceUp.includes('to-day')) game.markets.moonlit.faceUp[0] = 'to-day';
     game = play(game, seat, { type: 'hire', adventurerId: 'to-day', row: 0, col: 1 });
     expect(game.moon).toBe('moonlit');
+  });
+});
+
+describe('Moonfall', () => {
+  const plain = cards('daylight', 9);
+  const hireFirst = (game: GameState) => play(game, game.activeSeat, hires(game, game.activeSeat)[0]);
+
+  it('switches the Moon to the other market after the last Seat of every Round, and only then', () => {
+    const { state } = tableWith(plain, cards('moonlit', 9), 3);
+    const afterOne = hireFirst(state);
+    const afterTwo = hireFirst(afterOne);
+    expect([afterOne.moon, afterTwo.moon]).toEqual(['daylight', 'daylight']);
+    const roundTwo = hireFirst(afterTwo);
+    expect(roundTwo.moon).toBe('moonlit');
+    expect(roundTwo.activeSeat).toBe(state.activeSeat);
+    expect(hireFirst(hireFirst(hireFirst(roundTwo))).moon).toBe('daylight');
+  });
+
+  it("fires after the last Seat's Moon icon, so the next Round opens at the other market", () => {
+    const { state } = tableWith([{ id: 'to-moon', market: 'daylight', cost: 0, moon: 'moonlit' }, ...cards('daylight', 8)]);
+    const first = play(state, state.activeSeat, hires(state, state.activeSeat).find((a) => a.adventurerId !== 'to-moon')!);
+    const last = play(first, first.activeSeat, { type: 'hire', adventurerId: 'to-moon', row: 0, col: 0 });
+    expect(last.moon).toBe('daylight');
+  });
+
+  it('counts the turns left until the next Moonfall, the current turn included', () => {
+    const { state } = tableWith(plain, cards('moonlit', 9), 3);
+    const counts = [state];
+    for (let i = 0; i < 4; i++) counts.push(hireFirst(counts[i]));
+    expect(counts.map(turnsUntilMoonfall)).toEqual([3, 2, 1, 3, 2]);
+    expect(turnsUntilMoonfall(play(state, state.activeSeat, { type: 'moveMoon' }))).toBe(3);
   });
 });
 
