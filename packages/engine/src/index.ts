@@ -1,9 +1,13 @@
+import { BOTTLED_CHARMS, BOTTLED_SILVER, STARTING_CHARMS, STARTING_SILVER } from './data/rules.ts';
+
 export type Market = 'moonlit' | 'daylight';
 
 export interface AdventurerDef {
   id: string;
   market: Market;
   cost: number;
+  // Lowers the cost of later hires from that market while this adventurer is in the Guild.
+  discount?: { market: Market; amount: number };
 }
 
 export interface GameConfig {
@@ -21,10 +25,14 @@ export interface Placement {
   adventurerId: string;
   row: number;
   col: number;
+  // A Bottled curse: face down, with no ability, suit, discount or points.
+  bottled?: true;
 }
 
 export interface SeatState {
   guild: Placement[];
+  silver: number;
+  charms: number;
 }
 
 export interface GameState {
@@ -37,7 +45,7 @@ export interface GameState {
   phase: 'playing' | 'ended';
 }
 
-export type Action = { type: 'hire'; adventurerId: string; row: number; col: number };
+export type Action = { type: 'hire' | 'bottle'; adventurerId: string; row: number; col: number };
 
 export const GUILD_SIZE = 3;
 
@@ -78,20 +86,36 @@ export function createGame(config: GameConfig, seed: number): GameState {
     adventurers: config.adventurers,
     markets,
     moon: 'daylight',
-    seats: Array.from({ length: config.seatCount }, () => ({ guild: [] })),
+    seats: Array.from({ length: config.seatCount }, () => ({ guild: [], silver: STARTING_SILVER, charms: STARTING_CHARMS })),
     activeSeat: Math.floor(r * config.seatCount),
     phase: 'playing',
   };
 }
 
+// The Silver paid to hire an adventurer into this Guild: printed cost minus the Guild's discounts for its market.
+export function hireCost(adventurers: AdventurerDef[], guild: Placement[], adventurerId: string): number {
+  const adventurer = (id: string) => adventurers.find((a) => a.id === id)!;
+  const { market, cost } = adventurer(adventurerId);
+  const discount = guild
+    .filter((p) => !p.bottled)
+    .map((p) => adventurer(p.adventurerId).discount)
+    .reduce((sum, d) => sum + (d?.market === market ? d.amount : 0), 0);
+  return Math.max(0, cost - discount);
+}
+
 export function legalActions(state: GameState, seat: number): Action[] {
   if (state.phase !== 'playing' || seat !== state.activeSeat) return [];
-  const { guild } = state.seats[seat];
+  const { guild, silver } = state.seats[seat];
   const actions: Action[] = [];
-  for (const adventurerId of state.markets[state.moon].faceUp)
+  for (const adventurerId of state.markets[state.moon].faceUp) {
+    const affordable = hireCost(state.adventurers, guild, adventurerId) <= silver;
     for (let row = 0; row < GUILD_SIZE; row++)
-      for (let col = 0; col < GUILD_SIZE; col++)
-        if (!guild.some((p) => p.row === row && p.col === col)) actions.push({ type: 'hire', adventurerId, row, col });
+      for (let col = 0; col < GUILD_SIZE; col++) {
+        if (guild.some((p) => p.row === row && p.col === col)) continue;
+        if (affordable) actions.push({ type: 'hire', adventurerId, row, col });
+        actions.push({ type: 'bottle', adventurerId, row, col });
+      }
+  }
   return actions;
 }
 
@@ -104,9 +128,18 @@ const sameAction = (a: Action, b: Action) =>
 export function applyAction(state: GameState, seat: number, action: Action): ActionResult {
   if (!legalActions(state, seat).some((legal) => sameAction(legal, action))) return { ok: false, error: 'illegal-action' };
   const next = structuredClone(state);
+  const me = next.seats[seat];
   const open = next.markets[next.moon];
   open.faceUp = open.faceUp.filter((id) => id !== action.adventurerId);
-  next.seats[seat].guild.push({ adventurerId: action.adventurerId, row: action.row, col: action.col });
+  const placement: Placement = { adventurerId: action.adventurerId, row: action.row, col: action.col };
+  if (action.type === 'bottle') {
+    me.guild.push({ ...placement, bottled: true });
+    me.silver += BOTTLED_SILVER;
+    me.charms += BOTTLED_CHARMS;
+  } else {
+    me.silver -= hireCost(state.adventurers, me.guild, action.adventurerId);
+    me.guild.push(placement);
+  }
   // shortcut: refill stops when the deck is empty, ticket 04 adds the reshuffle and market closing
   for (const market of MARKETS) {
     const m = next.markets[market];

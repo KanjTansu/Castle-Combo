@@ -24,3 +24,8 @@ button.card:disabled { opacity: 0.6; }
 .grid { display: grid; grid-template-columns: repeat(3, 110px); gap: 6px; }
 .spot { height: 80px; border: 2px dashed #5b567f; border-radius: 6px; background: transparent; }
 .spot:enabled { border-color: #e8c66a; cursor: pointer; }
+.offer { display: flex; flex-direction: column; gap: 4px; width: 110px; }
+.bottle { font-size: 0.7rem; padding: 2px; border-radius: 4px; border: 1px solid #5b567f; background: #241f45; color: #f2ecdf; }
+.bottle.picked { outline: 2px solid #e8c66a; }
+.card.bottled { background: #3b2d3f; border: 2px solid #7a5a86; }
+.resources { margin: 0 0 8px; }

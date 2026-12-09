@@ -27,6 +27,9 @@ export const th = {
     deckCount: (n: number) => `เหลือในกอง ${n} ใบ`,
     cost: (n: number) => `ราคา ${n}`,
     rejected: 'การกระทำนี้ไม่ถูกกติกา',
+    resources: (silver: number, charms: number) => `เหรียญเงิน ${silver} · เครื่องราง ${charms}`,
+    bottle: 'รับเป็นขวดต้องสาป',
+    bottledCurse: 'ขวดต้องสาป',
   },
   markets: {
     moonlit: 'แผงจันทรา',

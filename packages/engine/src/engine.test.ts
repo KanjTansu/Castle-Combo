@@ -16,6 +16,15 @@ describe('createGame', () => {
     expect(state.moon).toBe('daylight');
   });
 
+  it('gives every Seat 15 Silver and 2 Charms', () => {
+    const state = createGame({ seatCount: 3, adventurers }, 42);
+    expect(state.seats.map((s) => [s.silver, s.charms])).toEqual([
+      [15, 2],
+      [15, 2],
+      [15, 2],
+    ]);
+  });
+
   it('is deterministic for a seed and shuffles differently for another seed', () => {
     expect(createGame(config, 42)).toEqual(createGame(config, 42));
     expect(createGame(config, 42).markets.daylight.deck).not.toEqual(createGame(config, 7).markets.daylight.deck);
@@ -27,7 +36,7 @@ describe('legalActions', () => {
     const state = createGame(config, 42);
     const active = state.activeSeat;
     const other = 1 - active;
-    const actions = legalActions(state, active);
+    const actions = legalActions(state, active).filter((a) => a.type === 'hire');
 
     expect(legalActions(state, other)).toEqual([]);
     expect(actions).toHaveLength(3 * 9);
@@ -71,6 +80,107 @@ describe('applyAction: hire', () => {
     const notInMarket = state.markets.moonlit.faceUp[0];
     expect(applyAction(state, seat, { type: 'hire', adventurerId: notInMarket, row: 0, col: 0 })).toEqual({ ok: false, error: 'illegal-action' });
     expect(applyAction(state, seat, { type: 'hire', adventurerId: state.markets.daylight.faceUp[0], row: 3, col: 0 })).toEqual({ ok: false, error: 'illegal-action' });
+  });
+});
+
+// A Table whose Open market is exactly the given Daylight adventurers, all face up.
+const tableWith = (daylight: AdventurerDef[], moonlit: AdventurerDef[] = cards('moonlit', 3)) => {
+  const state = createGame({ seatCount: 2, adventurers: [...moonlit, ...daylight] }, 42);
+  return { state, seat: state.activeSeat };
+};
+const hires = (state: GameState, seat: number) => legalActions(state, seat).filter((a) => a.type === 'hire');
+
+describe('Silver and costs', () => {
+  it('hiring an adventurer pays its cost in Silver', () => {
+    const { state, seat } = tableWith([
+      { id: 'd-4', market: 'daylight', cost: 4 },
+      ...cards('daylight', 2),
+    ]);
+    const next = play(state, seat, { type: 'hire', adventurerId: 'd-4', row: 1, col: 1 });
+    expect(next.seats[seat].silver).toBe(11);
+    expect(next.seats[1 - seat].silver).toBe(15);
+  });
+
+  it('does not offer a hire the player cannot afford', () => {
+    const { state, seat } = tableWith([
+      { id: 'd-4', market: 'daylight', cost: 4 },
+      { id: 'd-3', market: 'daylight', cost: 3 },
+      ...cards('daylight', 1),
+    ]);
+    state.seats[seat].silver = 3;
+    const hirable = new Set(hires(state, seat).map((a) => a.adventurerId));
+    expect(hirable).toEqual(new Set(['d-3', 'daylight-1']));
+    expect(applyAction(state, seat, { type: 'hire', adventurerId: 'd-4', row: 1, col: 1 })).toEqual({ ok: false, error: 'illegal-action' });
+  });
+});
+
+describe('discounts', () => {
+  const discounters: AdventurerDef[] = [
+    { id: 'day-1', market: 'moonlit', cost: 0, discount: { market: 'daylight', amount: 1 } },
+    { id: 'day-2', market: 'moonlit', cost: 0, discount: { market: 'daylight', amount: 2 } },
+    { id: 'moon-1', market: 'moonlit', cost: 0, discount: { market: 'moonlit', amount: 1 } },
+  ];
+  const inGuild = (state: GameState, seat: number, ids: string[]) =>
+    ids.forEach((adventurerId, col) => state.seats[seat].guild.push({ adventurerId, row: 0, col }));
+
+  it('stacks the discounts for the hired adventurer\'s market only', () => {
+    const { state, seat } = tableWith([{ id: 'd-5', market: 'daylight', cost: 5 }, ...cards('daylight', 2)], [...discounters, ...cards('moonlit', 3)]);
+    inGuild(state, seat, ['day-1', 'day-2', 'moon-1']);
+    expect(play(state, seat, { type: 'hire', adventurerId: 'd-5', row: 1, col: 0 }).seats[seat].silver).toBe(15 - 2);
+  });
+
+  it('never lowers a cost below 0', () => {
+    const { state, seat } = tableWith([{ id: 'd-1', market: 'daylight', cost: 1 }, ...cards('daylight', 2)], [...discounters, ...cards('moonlit', 3)]);
+    inGuild(state, seat, ['day-1', 'day-2']);
+    expect(play(state, seat, { type: 'hire', adventurerId: 'd-1', row: 1, col: 0 }).seats[seat].silver).toBe(15);
+  });
+
+  it('lets a cheaper hire become affordable', () => {
+    const { state, seat } = tableWith([{ id: 'd-5', market: 'daylight', cost: 5 }, ...cards('daylight', 2)], [...discounters, ...cards('moonlit', 3)]);
+    inGuild(state, seat, ['day-2']);
+    state.seats[seat].silver = 3;
+    expect(hires(state, seat).some((a) => a.adventurerId === 'd-5')).toBe(true);
+  });
+
+  it('does not apply the discount of the adventurer being hired', () => {
+    const { state, seat } = tableWith([
+      { id: 'self', market: 'daylight', cost: 3, discount: { market: 'daylight', amount: 2 } },
+      ...cards('daylight', 2),
+    ]);
+    const next = play(state, seat, { type: 'hire', adventurerId: 'self', row: 1, col: 1 });
+    expect(next.seats[seat].silver).toBe(12);
+  });
+});
+
+describe('Bottled curse', () => {
+  it('takes any Open market adventurer face down, even one the player cannot afford, for 6 Silver and 2 Charms', () => {
+    const { state, seat } = tableWith([{ id: 'd-7', market: 'daylight', cost: 7 }, ...cards('daylight', 3)]);
+    state.seats[seat].silver = 0;
+    expect(hires(state, seat).some((a) => a.adventurerId === 'd-7')).toBe(false);
+
+    const next = play(state, seat, { type: 'bottle', adventurerId: 'd-7', row: 1, col: 1 });
+
+    expect(next.seats[seat]).toMatchObject({ silver: 6, charms: 4, guild: [{ adventurerId: 'd-7', row: 1, col: 1, bottled: true }] });
+    expect(next.markets.daylight.faceUp).not.toContain('d-7');
+    expect(next.markets.daylight.faceUp).toHaveLength(3);
+    expect(next.activeSeat).toBe(1 - seat);
+  });
+
+  it('is offered for every Open market adventurer into every empty spot', () => {
+    const { state, seat } = tableWith(cards('daylight', 3));
+    expect(legalActions(state, seat).filter((a) => a.type === 'bottle')).toHaveLength(3 * 9);
+  });
+
+  it('gives no discount', () => {
+    const { state, seat } = tableWith([
+      { id: 'disc', market: 'daylight', cost: 0, discount: { market: 'daylight', amount: 3 } },
+      { id: 'd-4', market: 'daylight', cost: 4 },
+      ...cards('daylight', 2),
+    ]);
+    const bottled = play(state, seat, { type: 'bottle', adventurerId: 'disc', row: 1, col: 1 });
+    const back = play(bottled, 1 - seat, hires(bottled, 1 - seat).find((a) => a.adventurerId !== 'd-4')!);
+    const next = play(back, seat, { type: 'hire', adventurerId: 'd-4', row: 1, col: 0 });
+    expect(next.seats[seat].silver).toBe(15 + 6 - 4);
   });
 });
 

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Client, type Room } from '@colyseus/sdk';
-import { ADVENTURERS, GUILD_SIZE, type Market, type Placement } from '@night-bazaar/engine';
+import { ADVENTURERS, GUILD_SIZE, hireCost, type Action, type Market } from '@night-bazaar/engine';
 import type { TableView } from '../../server/src/view.ts';
 import { th } from './th.ts';
 
@@ -46,7 +46,7 @@ export function App() {
         onJoin={(code, name) => enter(() => client.joinById(code, { name }), th.home.joinFailed)}
       />
     );
-  return <Table view={view} notice={notice} onHire={(action) => room.send('action', { type: 'hire', ...action })} />;
+  return <Table view={view} notice={notice} onAction={(action) => room.send('action', action)} />;
 }
 
 function Home(props: { notice: string; busy: boolean; onCreate: (name: string) => void; onJoin: (code: string, name: string) => void }) {
@@ -82,8 +82,8 @@ function Home(props: { notice: string; busy: boolean; onCreate: (name: string) =
   );
 }
 
-function Table({ view, notice, onHire }: { view: TableView; notice: string; onHire: (a: Placement) => void }) {
-  const [picked, setPicked] = useState<string | null>(null);
+function Table({ view, notice, onAction }: { view: TableView; notice: string; onAction: (a: Action) => void }) {
+  const [picked, setPicked] = useState<{ adventurerId: string; type: Action['type'] } | null>(null);
   const { game, you } = view;
 
   if (!game)
@@ -124,17 +124,28 @@ function Table({ view, notice, onHire }: { view: TableView; notice: string; onHi
               {th.markets[market]} {game.moon === market && `(${th.table.moon})`}
             </h2>
             <div className="cards">
-              {game.markets[market].faceUp.map((id) => (
-                <button
-                  key={id}
-                  className={`card ${market} ${picked === id ? 'picked' : ''}`}
-                  disabled={!myTurn || game.moon !== market}
-                  onClick={() => setPicked(id)}
-                >
-                  <strong>{th.adventurers[id]}</strong>
-                  <small>{th.table.cost(byId[id].cost)}</small>
-                </button>
-              ))}
+              {game.markets[market].faceUp.map((id) => {
+                const cost = hireCost(ADVENTURERS, game.seats[you].guild, id);
+                return (
+                  <div key={id} className="offer">
+                    <button
+                      className={`card ${market} ${picked?.adventurerId === id && picked.type === 'hire' ? 'picked' : ''}`}
+                      disabled={!myTurn || game.moon !== market || cost > game.seats[you].silver}
+                      onClick={() => setPicked({ adventurerId: id, type: 'hire' })}
+                    >
+                      <strong>{th.adventurers[id]}</strong>
+                      <small>{th.table.cost(cost)}</small>
+                    </button>
+                    <button
+                      className={`bottle ${picked?.adventurerId === id && picked.type === 'bottle' ? 'picked' : ''}`}
+                      disabled={!myTurn || game.moon !== market}
+                      onClick={() => setPicked({ adventurerId: id, type: 'bottle' })}
+                    >
+                      {th.table.bottle}
+                    </button>
+                  </div>
+                );
+              })}
             </div>
             <small>{th.table.deckCount(game.markets[market].deckCount)}</small>
           </div>
@@ -146,11 +157,18 @@ function Table({ view, notice, onHire }: { view: TableView; notice: string; onHi
             <h2>
               {th.table.guild} {view.seats[i].name} {i === you && `(${th.table.you})`}
             </h2>
+            <p className="resources">{th.table.resources(seat.silver, seat.charms)}</p>
             <div className="grid">
               {Array.from({ length: GUILD_SIZE * GUILD_SIZE }, (_, cell) => {
                 const row = Math.floor(cell / GUILD_SIZE);
                 const col = cell % GUILD_SIZE;
                 const placed = seat.guild.find((p) => p.row === row && p.col === col);
+                if (placed?.bottled)
+                  return (
+                    <div key={cell} className="card bottled">
+                      <strong>{th.table.bottledCurse}</strong>
+                    </div>
+                  );
                 if (placed)
                   return (
                     <div key={cell} className={`card ${byId[placed.adventurerId].market}`}>
@@ -164,7 +182,7 @@ function Table({ view, notice, onHire }: { view: TableView; notice: string; onHi
                     className="spot"
                     disabled={!canPlace}
                     onClick={() => {
-                      onHire({ adventurerId: picked!, row, col });
+                      onAction({ ...picked!, row, col });
                       setPicked(null);
                     }}
                   />

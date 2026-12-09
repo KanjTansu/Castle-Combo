@@ -9,7 +9,7 @@ export interface MarketView {
 export interface GameView {
   markets: Record<Market, MarketView>;
   moon: Market;
-  seats: { guild: Placement[] }[];
+  seats: { guild: Placement[]; silver: number; charms: number }[];
   activeSeat: number;
   phase: GameState['phase'];
 }

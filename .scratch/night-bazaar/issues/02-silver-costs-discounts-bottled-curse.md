@@ -6,8 +6,8 @@
 
 **Status:** ready-for-agent
 
-- [ ] Starting Silver and Charms match the rules
-- [ ] A hire the player cannot afford is not in legalActions
-- [ ] Discounts by market stack, floor at 0, and do not apply to the adventurer that grants them
-- [ ] A Bottled curse is placed face down, grants 6 Silver and 2 Charms, and has no ability, suit or points
-- [ ] Silver and Charms show for every Seat on the Table screen
+- [x] Starting Silver and Charms match the rules
+- [x] A hire the player cannot afford is not in legalActions
+- [x] Discounts by market stack, floor at 0, and do not apply to the adventurer that grants them
+- [x] A Bottled curse is placed face down, grants 6 Silver and 2 Charms, and has no ability, suit or points
+- [x] Silver and Charms show for every Seat on the Table screen
