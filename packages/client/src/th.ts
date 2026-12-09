@@ -1,4 +1,28 @@
-import { ADVENTURERS } from '@night-bazaar/engine';
+import { ADVENTURERS, type AdventurerDef, type Effect } from '@night-bazaar/engine';
+
+const suits = {
+  seers: 'โหราจารย์',
+  alchemists: 'นักปรุงธาตุ',
+  enchanters: 'นักร่ายมนตร์',
+  hunters: 'นักล่า',
+  mercenaries: 'ทหารรับจ้าง',
+  smiths: 'ช่างตีเหล็ก',
+};
+const markets = { moonlit: 'แผงจันทรา', daylight: 'แผงสุริยัน' };
+const targets = { self: 'คุณ', neighbor: 'เพื่อนบ้าน 1 คน', opponents: 'คู่แข่งทุกคน' };
+
+// Card text built from the card data, e.g. "คุณได้ เหรียญเงิน 1 ต่อ นักล่า ในกิลด์".
+const effectText = (e: Effect) => {
+  const gains = [e.silver && `เหรียญเงิน ${e.silver}`, e.charms && `เครื่องราง ${e.charms}`].filter(Boolean).join(' + ');
+  const per = !e.per ? '' : ` ต่อ ${'suit' in e.per ? suits[e.per.suit] : 'market' in e.per ? markets[e.per.market] : 'ขวดต้องสาป'} ในกิลด์`;
+  return `${targets[e.to]}ได้ ${gains}${per}`;
+};
+const cardText = (a: AdventurerDef) =>
+  [
+    a.suits?.map((s) => suits[s]).join(' · '),
+    ...(a.ability ?? []).map(effectText),
+    a.discount && `ลดราคา${markets[a.discount.market]} ${a.discount.amount}`,
+  ].filter(Boolean) as string[];
 
 // Every Thai string shown in the game. No UI text is written anywhere else.
 export const th = {
@@ -53,13 +77,14 @@ export const th = {
     moveMoon: 'ใช้เครื่องราง: ย้ายพระจันทร์ไปอีกแผง',
     refreshMarket: 'ใช้เครื่องราง: ทิ้งการ์ดแผงที่เปิดแล้วเปิดใหม่ 3 ใบ',
     discard: (n: number) => `กองทิ้ง ${n} ใบ`,
+    neighborBefore: (name: string) => `ให้เพื่อนบ้านก่อนหน้า (${name})`,
+    neighborAfter: (name: string) => `ให้เพื่อนบ้านถัดไป (${name})`,
     moonfallIn: (n: number) => `เดือนลับในอีก ${n} ตา`,
     moonfall: (market: string) => `เดือนลับ! พระจันทร์ย้ายไปที่${market}`,
   },
-  markets: {
-    moonlit: 'แผงจันทรา',
-    daylight: 'แผงสุริยัน',
-  },
+  markets,
+  suits,
+  cardText: Object.fromEntries(ADVENTURERS.map((a) => [a.id, cardText(a)])) as Record<string, string[]>,
   // shortcut: numbered placeholder names, ticket 13 writes a Thai name for each original adventurer
   adventurers: Object.fromEntries(
     ADVENTURERS.map((a) => [a.id, `${a.market === 'moonlit' ? 'นักผจญภัยจันทรา' : 'นักผจญภัยสุริยัน'} ${Number(a.id.slice(-2))}`]),
