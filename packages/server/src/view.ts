@@ -14,10 +14,21 @@ export interface GameView {
   phase: GameState['phase'];
 }
 
+// shortcut: a Seat is open, closed or a human, ticket 10 adds the Apprentice and Veteran AI statuses
+export type SeatStatus = 'open' | 'closed' | 'human';
+
+/** Turn timer in seconds; 0 means off. */
+export type TurnTimer = 0 | 60 | 120;
+export const TURN_TIMERS: TurnTimer[] = [0, 60, 120];
+export const MIN_SEATS_TO_START = 2;
+
 export interface TableView {
   roomCode: string;
-  seats: { name: string }[];
+  /** Every Seat in the waiting room; once the game starts, only the filled Seats in game Seat order. */
+  seats: { status: SeatStatus; name: string }[];
   you: number;
+  host: number;
+  turnTimer: TurnTimer;
   game: GameView | null;
 }
 
