@@ -4,9 +4,9 @@
 
 **Blocked by:** 10
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] A turn timer expiry makes the AI play that turn
-- [ ] A 30-second disconnect starts Takeover; reconnecting hands the Seat back
-- [ ] Seats under Takeover are visibly marked
-- [ ] Covered by server tests with simulated clients
+- [x] A turn timer expiry makes the AI play that turn
+- [x] A 30-second disconnect starts Takeover; reconnecting hands the Seat back
+- [x] Seats under Takeover are visibly marked
+- [x] Covered by server tests with simulated clients

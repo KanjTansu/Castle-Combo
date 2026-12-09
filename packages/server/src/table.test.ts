@@ -7,9 +7,11 @@ import { TableRoom } from './TableRoom.ts';
 import type { TableView } from './view.ts';
 
 const AI_PAUSE_MS = 80;
+const GRACE_MS = 250;
 let colyseus: ColyseusTestServer;
 beforeAll(async () => {
   TableRoom.aiPauseMs = AI_PAUSE_MS;
+  TableRoom.disconnectGraceMs = GRACE_MS;
   colyseus = await boot(createServer());
 });
 afterAll(() => colyseus.shutdown());
@@ -297,6 +299,115 @@ describe('Table room', () => {
     const fresh = nextState(host, (v) => v.game?.phase === 'playing' && v.seats.length === 2);
     host.send('rematch');
     expect((await fresh).seats.map((s) => s.status)).toEqual(['human', 'apprentice']);
+    await host.leave();
+  }, 20_000);
+
+  it('hands a Seat to the Veteran AI for one turn when its turn timer runs out, then hands it back', async () => {
+    const host = await colyseus.sdk.create('table', { name: 'Ann' });
+    const guest = await colyseus.sdk.joinById(host.roomId, { name: 'Bee' });
+    // a 0.4-second turn timer, set on the server so the test does not wait a minute
+    (colyseus.getRoomById(host.roomId) as unknown as { turnTimer: number }).turnTimer = 0.4;
+    const started = nextState(host, (v) => v.game !== null);
+    const startedAt = Date.now();
+    host.send('start');
+    const first = await started;
+    const seat = first.game!.activeSeat;
+    const slow = seat === 0 ? host : guest;
+    expect(first.turnMsLeft).toBeGreaterThan(200);
+    expect(first.turnMsLeft).toBeLessThanOrEqual(400);
+
+    // nobody acts: the Seat goes under Takeover when the timer runs out, not before
+    const taken = await nextState(host, (v) => v.seats[seat].takeover === true);
+    expect(Date.now() - startedAt).toBeGreaterThanOrEqual(380);
+    expect(taken.game!.activeSeat).toBe(seat);
+    expect(taken.turnMsLeft).toBeUndefined();
+
+    // the AI is playing this turn: the timed-out player's own action is refused
+    const refused = new Promise((resolve) => slow.onMessage('rejected', resolve));
+    const played = nextState(host, (v) => v.game!.activeSeat !== seat);
+    slow.send('action', { type: 'bottle', adventurerId: taken.game!.markets[taken.game!.moon].faceUp[0], row: 0, col: 0 });
+    expect(await refused).toEqual({ error: 'illegal-action' });
+
+    const next = await played;
+    expect(next.game!.seats[seat].guild).toHaveLength(1);
+    expect(next.seats.map((s) => s.takeover)).toEqual([undefined, undefined]);
+    expect(next.turnMsLeft).toBeGreaterThan(200);
+    await host.leave();
+    await guest.leave();
+  });
+
+  it('starts Takeover after the disconnect grace and hands the Seat back when the player reconnects', async () => {
+    const { host, guest, hostView } = await openTable();
+    const seat = hostView.game!.activeSeat;
+    const [gone, stays] = seat === 0 ? [host, guest] : [guest, host];
+    const room = colyseus.getRoomById(host.roomId) as unknown as { game: GameState };
+    const token = gone.reconnectionToken;
+
+    const taken = nextState(stays, (v) => v.seats[seat].takeover === true);
+    const aiPlayed = nextState(stays, (v) => v.game!.activeSeat !== seat);
+    const droppedAt = Date.now();
+    gone.reconnection.enabled = false;
+    await gone.leave(false);
+    await taken;
+    expect(Date.now() - droppedAt).toBeGreaterThanOrEqual(GRACE_MS - 20);
+    const after = await aiPlayed;
+    expect(after.game!.seats[seat].guild).toHaveLength(1);
+    expect(after.seats[seat]).toEqual({ status: 'human', name: seat === 0 ? 'Ann' : 'Bee', takeover: true });
+
+    const back = await colyseus.sdk.reconnect(token);
+    const handedBack = nextState(back, (v) => !v.seats[seat].takeover);
+    back.send('sync');
+    expect((await handedBack).you).toBe(seat);
+
+    // the returned player plays their own next turn
+    const theirTurn = nextState(back, (v) => v.game!.activeSeat === seat);
+    stays.send('action', legalActions(room.game, 1 - seat)[0]);
+    await theirTurn;
+    const own = nextState(back, (v) => v.game!.seats[seat].guild.length === 2);
+    back.send('action', legalActions(room.game, seat)[0]);
+    expect((await own).seats[seat].takeover).toBeUndefined();
+    await stays.leave();
+    await back.leave();
+  });
+
+  it('keeps no Takeover for a player who reconnects within the disconnect grace', async () => {
+    const { host, guest, hostView } = await openTable();
+    const seat = hostView.game!.activeSeat;
+    const [gone, stays] = seat === 0 ? [host, guest] : [guest, host];
+    const seen: TableView[] = [];
+    stays.onMessage('state', (v: TableView) => seen.push(v));
+    const token = gone.reconnectionToken;
+    gone.reconnection.enabled = false;
+    await gone.leave(false);
+    const back = await colyseus.sdk.reconnect(token);
+    await new Promise((resolve) => setTimeout(resolve, GRACE_MS + AI_PAUSE_MS * 2));
+
+    expect(seen.some((v) => v.seats[seat].takeover)).toBe(false);
+    const room = colyseus.getRoomById(host.roomId) as unknown as { game: GameState };
+    expect(room.game.seats[seat].guild).toHaveLength(0);
+    await stays.leave();
+    await back.leave();
+  });
+
+  it('plays a disconnected Seat to the end of the game and keeps it, under Takeover, in a Rematch', async () => {
+    const { host, guest } = await openTable();
+    const room = colyseus.getRoomById(host.roomId) as unknown as { game: GameState };
+    const ended = nextState(host, (v) => v.game?.phase === 'ended');
+    host.onMessage('state', (view: TableView) => {
+      if (view.game?.phase === 'playing' && view.game.activeSeat === 0) host.send('action', legalActions(room.game, 0)[0]);
+    });
+    guest.reconnection.enabled = false;
+    await guest.leave(false);
+    host.send('sync');
+    const final = await ended;
+    expect(final.game!.seats.map((s) => s.guild.length)).toEqual([9, 9]);
+
+    const fresh = nextState(host, (v) => v.game?.phase === 'playing');
+    host.send('rematch');
+    expect((await fresh).seats).toEqual([
+      { status: 'human', name: 'Ann' },
+      { status: 'human', name: 'Bee', takeover: true },
+    ]);
     await host.leave();
   }, 20_000);
 });

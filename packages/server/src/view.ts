@@ -32,10 +32,13 @@ export const MIN_SEATS_TO_START = 2;
 export interface TableView {
   roomCode: string;
   /** Every Seat in the waiting room; once the game starts, only the filled Seats in game Seat order. */
-  seats: { status: SeatStatus; name: string }[];
+  /** `takeover` is set while the Veteran AI plays a human's Seat (Takeover). */
+  seats: { status: SeatStatus; name: string; takeover?: boolean }[];
   you: number;
   host: number;
   turnTimer: TurnTimer;
+  /** Milliseconds left on the active Seat's turn timer when this view was sent; absent when no timer is running. */
+  turnMsLeft?: number;
   game: GameView | null;
 }
 
