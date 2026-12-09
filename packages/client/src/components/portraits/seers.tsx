@@ -1,0 +1,297 @@
+import type { Draw } from '../SuitPortrait.tsx';
+import { DETAIL, Figure, Glow, Haft, Hand, Orb, Raise, Scene, cel, circle, crescent, fill, garb, hair, solid, sparkle, star, stroke, wear } from './kit.tsx';
+
+// Adventurers whose first Suit is Seers: head wraps, stars, crescents and things to read the night with.
+export const SEERS: Record<string, Draw> = {
+  /** Star-lantern keeper: a hooded elder carrying a star lantern on a hooked pole. */
+  'moonlit-01': (p) => {
+    const u = p.uid;
+    return (
+      <Scene p={p} suit="seers">
+        <Figure u={u} cloth="suit-seers" skin="skin-2" face="calm" tilt={-4} lean={3} garment={garb.stars()} back={wear.hoodBack(u, 'moonlit-mid', true)} front={<>{hair.parted(u, 'hair-silver')}{wear.hoodFront(u, 'moonlit-mid')}</>} />
+        <Raise u={u} cloth="suit-seers" skin="skin-2">
+          <Haft d="M0 16 L0 -40 Q0 -47 -7 -47" color="hair-brown" width={2.4} />
+          <path d="M-8 -47 V-42" style={stroke('ink', DETAIL)} />
+          <Glow id={`${u}-glow`} x={-8} y={-33} r={15} color="lantern-glow" />
+          <path d={star(-8, -33, 9.5)} style={solid('gold', DETAIL)} />
+          <path d={star(-8, -33, 4)} style={fill('specular', 0.9)} />
+        </Raise>
+      </Scene>
+    );
+  },
+
+  /** Moon-card reader: the tall Seers wrap, fanning three crescent cards in the left hand. */
+  'moonlit-04': (p) => {
+    const u = p.uid;
+    return (
+      <Scene p={p} suit="seers">
+        <Figure
+          u={u}
+          cloth="suit-seers"
+          skin="skin-3"
+          face="smirk"
+          tilt={5}
+          lean={-4}
+          garment={<>{garb.open(u, 'skin-3')}{<path d={crescent(59, 73, 3.4)} style={solid('gold', 1)} />}</>}
+          back={hair.long(u, 'hair-black')}
+          front={<>{wear.twist(u, 'moonlit-mid')}{wear.dome(u, 'moonlit-mid')}{wear.crescent(54, 28)}{wear.earring('suit-seers')}</>}
+        />
+        <Raise u={u} side="left" cloth="suit-seers" skin="skin-3">
+          {[-34, 0, 34].map((a) => (
+            <g key={a} transform={`rotate(${a})`}>
+              <rect x="-6" y="-27" width="12" height="18" rx="1.8" style={solid('card-box', DETAIL)} />
+              <path d={crescent(-0.6, -18, 3.8)} style={fill('suit-seers')} />
+            </g>
+          ))}
+        </Raise>
+      </Scene>
+    );
+  },
+
+  /** Palm reader: a bald, bearded reader in spectacles, holding up an open palm with its lines marked. */
+  'moonlit-07': (p) => {
+    const u = p.uid;
+    return (
+      <Scene p={p} suit="seers">
+        <Figure u={u} cloth="suit-seers" skin="skin-1" face="smile" tilt={-5} lean={4} garment={garb.scarf(u, 'moonlit-mid')} back={hair.tufts(u, 'hair-silver')} front={<>{hair.beard(u, 'hair-silver')}{wear.glasses()}</>} />
+        <Raise u={u} x={86} y={54} cloth="suit-seers" skin="skin-1" open />
+        <path d="M82 54 Q86 51 90.5 53.5 M82.5 58 Q86.5 55 90 58.5 M86 52 Q84.5 57 87 60.5" style={stroke('danger-on-card', 1)} />
+        <path d={sparkle(97, 40, 2.4)} style={fill('gold')} />
+      </Scene>
+    );
+  },
+
+  /** Shooting-star tracker: a reed hat with a Seers band and a brass spyglass trained on a falling star. */
+  'moonlit-10': (p) => {
+    const u = p.uid;
+    return (
+      <Scene p={p} suit="seers">
+        <path d="M24 34 L40 22 M22 29 L33 21" style={stroke('gold', DETAIL, { strokeOpacity: 0.7 })} />
+        <path d={star(42, 20, 4.5)} style={solid('gold', 1)} />
+        <Figure u={u} cloth="suit-seers" skin="skin-2" face="grin" tilt={6} lean={-4} garment={garb.strap('hair-brown')} back={hair.locks('hair-black')} front={wear.cone(u, 'daylight-awning-b', 'suit-seers')} />
+        <Raise u={u} y={62} cloth="suit-seers" skin="skin-2">
+          <g transform="rotate(-78)">
+            {cel(u, 'tube', 'M-6 -4.5 H16 V4.5 H-6 Z', 'gold', { depth: 1.5 })}
+            {cel(u, 'tube2', 'M16 -3.4 H30 V3.4 H16 Z', 'daylight-awning-b', { depth: 1.2 })}
+            <path d="M30 -4.4 V4.4" style={stroke('ink', 2.6)} />
+          </g>
+        </Raise>
+      </Scene>
+    );
+  },
+
+  /** Exiled royal astrologer: a tall court hat, a long white beard and a brass ring of the heavens. */
+  'moonlit-11': (p) => {
+    const u = p.uid;
+    return (
+      <Scene p={p} suit="seers">
+        <Figure u={u} cloth="suit-seers" skin="skin-1" face="calm" tilt={-3} lean={3} garment={garb.high(u, 'moonlit-mid')} back={hair.cap(u, 'hair-silver')} front={<>{hair.longBeard(u, 'hair-silver')}{hair.moustache('hair-silver', true)}{wear.tall(u, 'moonlit-mid')}</>} />
+        <Raise u={u} side="left" x={31} cloth="suit-seers" skin="skin-1">
+          <circle cx="0" cy="-15" r="9.5" style={stroke('ink', 4.4)} />
+          <circle cx="0" cy="-15" r="9.5" style={stroke('gold', 2.4)} />
+          <ellipse cx="0" cy="-15" rx="9.5" ry="3.6" transform="rotate(-28 0 -15)" style={stroke('ink', DETAIL)} />
+          <path d={star(0, -15, 3.2)} style={solid('specular', 0.8)} />
+          <path d="M0 -5 V0" style={stroke('ink', 2.4)} />
+        </Raise>
+      </Scene>
+    );
+  },
+
+  /** Old mother of the true sight: a headscarf with a painted eye, eyes closed over a glowing glass ball. */
+  'moonlit-15': (p) => {
+    const u = p.uid;
+    return (
+      <Scene p={p} suit="seers">
+        <Figure
+          u={u}
+          cloth="suit-seers"
+          skin="skin-4"
+          face="calm"
+          tilt={3}
+          lean={-2}
+          back={wear.scarfBack(u, 'moonlit-mid')}
+          front={
+            <>
+              {hair.parted(u, 'hair-silver')}
+              {wear.dome(u, 'moonlit-mid')}
+              {wear.chinKnot('moonlit-mid')}
+              <path d="M55 29.5 Q60 25 65 29.5 Q60 34 55 29.5 Z" style={solid('gold', 1)} />
+              <circle cx="60" cy="29.5" r="1.5" style={fill('ink')} />
+            </>
+          }
+        />
+        <Orb u={u} x={60} y={77} r={9.5} color="suit-seers-tint" />
+        <path d={sparkle(61, 78, 3.4)} style={fill('suit-seers')} />
+        <Hand id={`${u}-hl`} x={46} y={85} skin="skin-4" />
+        <Hand id={`${u}-hr`} x={74} y={85} skin="skin-4" />
+      </Scene>
+    );
+  },
+
+  /** Guard whose dreams come true: dozing under a kettle hat with a star nightcap, spear at the shoulder. */
+  'moonlit-19': (p) => {
+    const u = p.uid;
+    return (
+      <Scene p={p} suit="seers">
+        <Haft d="M95 92 L87 17" color="hair-brown" />
+        <path d="M82.5 18.5 L86 3 L91 17.5 Z" style={solid('silver')} />
+        <Figure
+          u={u}
+          cloth="suit-seers"
+          skin="skin-2"
+          face="calm"
+          tilt={8}
+          lean={-5}
+          broad={1.06}
+          garment={garb.pad(u, 'portrait-cloth-mid')}
+          front={
+            <>
+              {hair.moustache('hair-brown')}
+              {cel(u, 'nightcap', 'M55 27 C49 13 37 14 32 27 C31 31 32 35 34 38 C38 30 45 28 53 32 Z', 'suit-seers', { rim: true })}
+              {wear.helm(u, 'silver', true)}
+              <path d={star(33.5, 40, 4.6)} style={solid('gold', 1)} />
+            </>
+          }
+        />
+        <g style={fill('specular', 0.9)}>
+          <path d={sparkle(84, 34, 2.6)} />
+          <path d={sparkle(92, 44, 1.8)} />
+        </g>
+      </Scene>
+    );
+  },
+
+  /** Star-map seller: a soft cap and a big folded chart of the constellations held open in both hands. */
+  'moonlit-21': (p) => {
+    const u = p.uid;
+    return (
+      <Scene p={p} suit="seers">
+        <Figure u={u} cloth="suit-seers" skin="skin-1" face="grin" tilt={-4} lean={2} back={hair.cap(u, 'hair-auburn')} front={<>{hair.fringe(u, 'hair-auburn')}{wear.visor(u, 'moonlit-mid')}</>} />
+        {cel(u, 'map', 'M37 67 L83 63 L85 87 L39 91 Z', 'card-body-daylight', { rim: true, depth: 2 })}
+        <path d="M52 65.6 L54 89.6 M68 64.3 L70 88.3" style={stroke('card-box-edge-daylight', DETAIL)} />
+        <path d="M45 78 L59 72 L62 82 L77 74" style={stroke('suit-seers', 1, { strokeDasharray: '1.5 2.5' })} />
+        <g style={fill('suit-seers')}>
+          <path d={star(45, 78, 3.4)} />
+          <path d={star(77, 74, 2.8)} />
+          <circle cx="59" cy="72" r="1.5" />
+          <circle cx="62" cy="82" r="1.5" />
+        </g>
+        <Hand id={`${u}-hl`} x={37} y={78} skin="skin-1" />
+        <Hand id={`${u}-hr`} x={85} y={76} skin="skin-1" />
+      </Scene>
+    );
+  },
+
+  /** Fortune-mirror maker: a smith's bandana and apron, holding up a round mirror that shows a star. */
+  'moonlit-24': (p) => {
+    const u = p.uid;
+    return (
+      <Scene p={p} suit="seers">
+        <Figure u={u} cloth="suit-seers" skin="skin-3" face="smirk" tilt={4} lean={-3} garment={garb.apron(u, 'hair-brown')} back={hair.bob(u, 'hair-brown')} front={wear.bandana(u, 'portrait-cloth-dark')} />
+        <Raise u={u} cloth="suit-seers" skin="skin-3">
+          <Haft d="M0 6 L0 -9" color="gold" />
+          {cel(u, 'mirror', circle(0, -20, 10.5), 'gold', { depth: 2 })}
+          <circle cx="0" cy="-20" r="7.4" style={solid('suit-seers-tint', DETAIL)} />
+          <path d={sparkle(0.5, -19.5, 4.4)} style={fill('suit-seers')} />
+          <path d="M-5 -22.5 Q-4 -25.5 -1 -26.4" style={stroke('specular', 1.2)} />
+        </Raise>
+      </Scene>
+    );
+  },
+
+  /** Rain-telling child: twin buns under a paper umbrella, the first drops already falling. */
+  'moonlit-25': (p) => {
+    const u = p.uid;
+    return (
+      <Scene p={p} suit="seers">
+        <path d="M100 34 l-2 5 M92 50 l-2 5 M27 40 l-2 5 M104 60 l-2 5" style={stroke('suit-seers', 1.6)} />
+        <Haft d="M36 72 L58 12" color="hair-brown" width={2.2} />
+        {cel(u, 'umbrella', 'M25 24 Q59 -9 93 24 Q85 19.5 76.5 24 Q68 19.5 59 24 Q50.5 19.5 42 24 Q33.5 19.5 25 24 Z', 'suit-seers', { rim: true })}
+        <path d="M59 8 L42 24 M59 8 L59 24 M59 8 L76.5 24" style={stroke('ink', 1)} />
+        <Figure u={u} cloth="suit-seers" skin="skin-2" face="grin" tilt={-6} lean={4} broad={0.86} garment={garb.scarf(u, 'daylight-glow')} back={hair.buns(u, 'hair-black')} front={hair.bowl(u, 'hair-black')} />
+        <Raise u={u} side="left" x={36} y={68} cloth="suit-seers" skin="skin-2" />
+      </Scene>
+    );
+  },
+
+  /** Stargazer of the leaning tower: a bent pointed hat, spectacles and a brass sextant, the tower behind. */
+  'moonlit-28': (p) => {
+    const u = p.uid;
+    return (
+      <Scene p={p} suit="seers">
+        <g transform="rotate(-9 34 90)">
+          {cel(u, 'tower', 'M26 92 V34 H24 V28 H28 V31 H32 V28 H36 V31 H40 V28 H44 V34 H42 V92 Z', 'portrait-cloth-neutral', { rim: true })}
+          <path d="M34 42 a2.5 2.5 0 0 1 2.5 2.5 V50 H31.5 V44.5 A2.5 2.5 0 0 1 34 42 Z" style={solid('lantern-glow', 1)} />
+        </g>
+        <Figure
+          u={u}
+          cloth="suit-seers"
+          skin="skin-1"
+          face="grin"
+          tilt={7}
+          lean={-4}
+          garment={garb.stars()}
+          back={hair.curls(u, 'hair-silver')}
+          front={<>{wear.glasses()}{wear.pointed(u, 'moonlit-mid')}{<path d={star(60, 21, 3.4)} style={solid('gold', 0.8)} />}</>}
+        />
+        <Raise u={u} cloth="suit-seers" skin="skin-1">
+          <path d="M-9 -7 L0 -23 L9 -7 A12 12 0 0 1 -9 -7 Z" style={solid('gold')} />
+          <path d="M0 -23 L3 -5" style={stroke('ink', DETAIL)} />
+          <path d="M-5 -6.5 A8 8 0 0 0 5 -6.5" style={stroke('ink', 1)} />
+          <circle cx="0" cy="-23" r="2" style={solid('specular', 1)} />
+        </Raise>
+      </Scene>
+    );
+  },
+
+  /** Hunter who listens to the wind: long hair blown sideways, a feathered band, a hand cupped to the ear. */
+  'moonlit-34': (p) => {
+    const u = p.uid;
+    return (
+      <Scene p={p} suit="seers">
+        <path d="M78 26 q9 -5 13 1 q2 5 -3 5.5 M84 40 q8 -3 11 2 q1 4 -3 4" style={stroke('specular', 1.6)} />
+        <Figure
+          u={u}
+          cloth="suit-seers"
+          skin="skin-3"
+          face="smile"
+          tilt={-7}
+          lean={4}
+          garment={garb.strap('suit-hunters')}
+          back={<>{cel(u, 'blown', 'M70 27 C82 22 96 26 100 38 C94 35 88 37 86 42 C92 43 96 47 97 53 C90 49 82 50 76 55 C79 47 77 39 72 34 Z', 'hair-brown', { depth: 2 })}{hair.cap(u, 'hair-brown')}</>}
+          front={<>{hair.sweep(u, 'hair-brown')}{wear.band('suit-seers')}{wear.feather('suit-hunters', 50, 36, -18)}</>}
+        />
+        <Raise u={u} side="left" x={39} y={47} cloth="suit-seers" skin="skin-3" />
+      </Scene>
+    );
+  },
+
+  /** Full-moon prophet: a jewelled turban before the full moon, both palms raised to it. */
+  'moonlit-39': (p) => {
+    const u = p.uid;
+    return (
+      <Scene p={p} suit="seers">
+        <Glow id={`${u}-glow`} x={60} y={36} r={40} color="lantern-glow" />
+        {cel(u, 'moon', circle(60, 36, 27), 'lantern-glow', { depth: 3, outline: DETAIL })}
+        <g style={fill('shade')}>
+          <circle cx="42" cy="26" r="3" />
+          <circle cx="80" cy="22" r="2.2" />
+          <circle cx="82" cy="44" r="3.4" />
+        </g>
+        <Figure
+          u={u}
+          cloth="suit-seers"
+          skin="skin-4"
+          face="calm"
+          tilt={0}
+          lean={0}
+          garment={<>{garb.open(u, 'skin-4')}{garb.beads('suit-seers-tint')}</>}
+          back={hair.locks('hair-black')}
+          front={<>{wear.turban(u, 'moonlit-mid')}{wear.crescent(57.5, 22)}{wear.earring('suit-seers')}</>}
+        />
+        <Raise u={u} side="left" x={29} y={60} cloth="suit-seers" skin="skin-4" open />
+        <Raise u={u} x={91} y={60} cloth="suit-seers" skin="skin-4" open />
+      </Scene>
+    );
+  },
+};
