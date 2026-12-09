@@ -4,7 +4,9 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** ready-for-human
+
+**Assigned:** another contributor, outside these agent sessions. Agents don't start this ticket; review their pull request only when the user asks.
 
 - [ ] Market colors and the six Suit icons are applied
 - [ ] Opponent Guilds, Silver and Charms show small and can be enlarged
