@@ -2,10 +2,37 @@ import { BOTTLED_CHARMS, BOTTLED_SILVER, MARKET_SIZE, STARTING_CHARMS, STARTING_
 
 export type Market = 'moonlit' | 'daylight';
 
+export type Suit = 'seers' | 'alchemists' | 'enchanters' | 'hunters' | 'mercenaries' | 'smiths';
+
+// What an ability counts in the hiring player's Guild; the placed adventurer counts itself, Bottled curses only as Bottled curses.
+export type Count = { suit: Suit } | { market: Market } | { bottled: true };
+
+// One part of an adventurer's ability, applied right after placement: who gains, how much, and optionally per what.
+export interface Effect {
+  to: 'self' | 'neighbor' | 'opponents';
+  silver?: number;
+  charms?: number;
+  per?: Count;
+}
+
+// An adventurer's end-game scoring condition, evaluated against its owner's Guild.
+// per: points per adventurer (of a Suit, if given) in the Guild, or in its row, column or both (cross); it counts itself.
+// distinct: points per distinct Suit. missing: points if the Suit is missing, or per missing Suit when none is given.
+// sets: points per complete set of the listed Suits (a Suit listed twice is a pair). vial: stores leftover Silver, 1 point each.
+export type Scoring =
+  | { type: 'per'; points: number; suit?: Suit; area?: 'row' | 'column' | 'cross' }
+  | { type: 'distinct'; points: number }
+  | { type: 'missing'; points: number; suit?: Suit }
+  | { type: 'sets'; points: number; suits: Suit[] }
+  | { type: 'vial'; capacity: number };
+
 export interface AdventurerDef {
   id: string;
   market: Market;
   cost: number;
+  suits?: Suit[];
+  ability?: Effect[];
+  scoring?: Scoring;
   // Lowers the cost of later hires from that market while this adventurer is in the Guild.
   discount?: { market: Market; amount: number };
   // Moon icon: when hired face up, the Moon moves to this market.
@@ -44,13 +71,16 @@ export interface GameState {
   moon: Market;
   seats: SeatState[];
   activeSeat: number;
+  // The Seat that opens every Round; the Seat before it ends the Round.
+  firstSeat: number;
   // Whether the active seat has spent its one Charm this turn.
   charmSpent: boolean;
   phase: 'playing' | 'ended';
 }
 
 // Hire an adventurer (or take it as a Bottled curse) and place it in the Guild; this ends the turn.
-export type PlaceAction = { type: 'hire' | 'bottle'; adventurerId: string; row: number; col: number };
+// An ability that names one neighbor needs the choice of the Seat before or after the hiring player.
+export type PlaceAction = { type: 'hire' | 'bottle'; adventurerId: string; row: number; col: number; neighbor?: 'before' | 'after' };
 // Spend a Charm: move the Moon to the other market, or discard the Open market and reveal 3 new adventurers.
 export type CharmAction = { type: 'moveMoon' | 'refreshMarket' };
 export type Action = PlaceAction | CharmAction;
@@ -89,13 +119,15 @@ export function createGame(config: GameConfig, seed: number): GameState {
   }
   let r: number;
   [r, rng] = nextRandom(rng);
+  const firstSeat = Math.floor(r * config.seatCount);
   return {
     rng,
     adventurers: config.adventurers,
     markets,
     moon: 'daylight',
     seats: Array.from({ length: config.seatCount }, () => ({ guild: [], silver: STARTING_SILVER, charms: STARTING_CHARMS })),
-    activeSeat: Math.floor(r * config.seatCount),
+    activeSeat: firstSeat,
+    firstSeat,
     charmSpent: false,
     phase: 'playing',
   };
@@ -137,7 +169,9 @@ export function legalActions(state: GameState, seat: number): Action[] {
   for (const adventurerId of state.markets[state.moon].faceUp) {
     const affordable = hireCost(state.adventurers, guild, adventurerId) <= silver;
     for (const { row, col } of legalSpots(guild)) {
-      if (affordable) actions.push({ type: 'hire', adventurerId, row, col });
+      if (affordable && hasNeighborEffect(state.adventurers, adventurerId))
+        for (const neighbor of ['before', 'after'] as const) actions.push({ type: 'hire', adventurerId, row, col, neighbor });
+      else if (affordable) actions.push({ type: 'hire', adventurerId, row, col });
       actions.push({ type: 'bottle', adventurerId, row, col });
     }
   }
@@ -153,7 +187,35 @@ export type ActionResult = { ok: true; state: GameState } | { ok: false; error: 
 
 export const otherMarket = (market: Market): Market => (market === 'moonlit' ? 'daylight' : 'moonlit');
 
-const actionKey = (a: Action) => ('adventurerId' in a ? `${a.type}:${a.adventurerId}:${a.row}:${a.col}` : a.type);
+const actionKey = (a: Action) => ('adventurerId' in a ? `${a.type}:${a.adventurerId}:${a.row}:${a.col}:${a.neighbor}` : a.type);
+
+const hasNeighborEffect = (adventurers: AdventurerDef[], id: string) =>
+  adventurers.find((a) => a.id === id)!.ability?.some((e) => e.to === 'neighbor') ?? false;
+
+function counts(adventurers: AdventurerDef[], p: Placement, per: Count): boolean {
+  if ('bottled' in per) return !!p.bottled;
+  if (p.bottled) return false;
+  const def = adventurers.find((a) => a.id === p.adventurerId)!;
+  return 'suit' in per ? !!def.suits?.includes(per.suit) : def.market === per.market;
+}
+
+// Applies the just-placed adventurer's ability to the seats; counts come from the hiring player's Guild.
+function applyAbility(state: GameState, seat: number, action: PlaceAction) {
+  const n = state.seats.length;
+  for (const effect of state.adventurers.find((a) => a.id === action.adventurerId)!.ability ?? []) {
+    const times = effect.per ? state.seats[seat].guild.filter((p) => counts(state.adventurers, p, effect.per!)).length : 1;
+    const targets =
+      effect.to === 'self'
+        ? [seat]
+        : effect.to === 'neighbor'
+          ? [(seat + (action.neighbor === 'before' ? n - 1 : 1)) % n]
+          : state.seats.map((_, i) => i).filter((i) => i !== seat);
+    for (const t of targets) {
+      state.seats[t].silver += (effect.silver ?? 0) * times;
+      state.seats[t].charms += (effect.charms ?? 0) * times;
+    }
+  }
+}
 
 // Reveals adventurers until the market shows 3, shuffling its discard pile into a new deck when the deck runs out.
 function refill(state: GameState, market: Market) {
@@ -196,24 +258,94 @@ export function applyAction(state: GameState, seat: number, requested: Action): 
   } else {
     me.silver -= hireCost(state.adventurers, me.guild, action.adventurerId);
     me.guild.push(placement);
+    applyAbility(next, seat, action);
     next.moon = next.adventurers.find((a) => a.id === action.adventurerId)!.moon ?? next.moon;
   }
   for (const market of MARKETS) refill(next, market);
   // A market that cannot reveal anything more is closed: the Moon stays at the other one for the rest of the game.
   if (next.markets[next.moon].faceUp.length === 0) next.moon = otherMarket(next.moon);
+  else if (turnsUntilMoonfall(next) === 1) next.moon = otherMarket(next.moon); // Moonfall ends the Round
   next.activeSeat = (seat + 1) % next.seats.length;
   next.charmSpent = false;
   if (next.seats.every((s) => s.guild.length === GUILD_SIZE * GUILD_SIZE)) next.phase = 'ended';
   return { ok: true, state: next };
 }
 
+// How many turns are left until the next Moonfall, the current one included; null once a market has closed.
+export function turnsUntilMoonfall(state: { markets: Record<Market, { faceUp: string[] }>; activeSeat: number; firstSeat: number; seats: unknown[] }): number | null {
+  if (MARKETS.some((m) => state.markets[m].faceUp.length === 0)) return null;
+  const n = state.seats.length;
+  return ((state.firstSeat - state.activeSeat + n - 1) % n) + 1;
+}
+
+export const SUITS: Suit[] = ['seers', 'alchemists', 'enchanters', 'hunters', 'mercenaries', 'smiths'];
+
+export interface AdventurerScore {
+  adventurerId: string;
+  points: number;
+  // Silver stored on this Vial at game end.
+  vialSilver?: number;
+}
+
 export interface SeatScore {
   seat: number;
   total: number;
+  adventurers: AdventurerScore[];
+  // Charms left, 1 point each.
+  charms: number;
+  // Silver left at game end, the tie-break.
+  silver: number;
+  winner: boolean;
 }
 
-// shortcut: every seat scores 0 until ticket 07 adds scoring
-export function finalScores(state: GameState): SeatScore[] {
-  return state.seats.map((_, seat) => ({ seat, total: 0 }));
+// Scores every seat: each adventurer against its owner's Guild, Silver stored on Vials, 1 point per Charm.
+// Highest total wins; ties go to the most leftover Silver, then are shared.
+export function finalScores(state: Pick<GameState, 'adventurers' | 'seats'>): SeatScore[] {
+  const def = (id: string) => state.adventurers.find((a) => a.id === id)!;
+  const scores = state.seats.map((seat, i): Omit<SeatScore, 'winner'> => {
+    const faceUp = seat.guild.filter((p) => !p.bottled);
+    const suitsOf = (p: Placement) => def(p.adventurerId).suits ?? [];
+    const count = (suit: Suit, among = faceUp) => among.filter((p) => suitsOf(p).includes(suit)).length;
+    const present = SUITS.filter((suit) => count(suit) > 0);
+    let silverLeft = seat.silver;
+    const adventurers = seat.guild.map((p): AdventurerScore => {
+      const scoring = p.bottled ? undefined : def(p.adventurerId).scoring;
+      if (!scoring) return { adventurerId: p.adventurerId, points: 0 };
+      switch (scoring.type) {
+        case 'per': {
+          const { area, suit } = scoring;
+          const among = faceUp.filter(
+            (q) =>
+              !area ||
+              (area !== 'column' && q.row === p.row) ||
+              (area !== 'row' && q.col === p.col),
+          );
+          return { adventurerId: p.adventurerId, points: scoring.points * (suit ? count(suit, among) : among.length) };
+        }
+        case 'distinct':
+          return { adventurerId: p.adventurerId, points: scoring.points * present.length };
+        case 'missing': {
+          const missing = scoring.suit ? Number(!present.includes(scoring.suit)) : SUITS.length - present.length;
+          return { adventurerId: p.adventurerId, points: scoring.points * missing };
+        }
+        case 'sets': {
+          const needed = new Map<Suit, number>();
+          for (const suit of scoring.suits) needed.set(suit, (needed.get(suit) ?? 0) + 1);
+          const sets = Math.min(...[...needed].map(([suit, n]) => Math.floor(count(suit) / n)));
+          return { adventurerId: p.adventurerId, points: scoring.points * sets };
+        }
+        case 'vial': {
+          const stored = Math.min(scoring.capacity, silverLeft);
+          silverLeft -= stored;
+          return { adventurerId: p.adventurerId, points: stored, vialSilver: stored };
+        }
+      }
+    });
+    const total = adventurers.reduce((sum, a) => sum + a.points, 0) + seat.charms;
+    return { seat: i, total, adventurers, charms: seat.charms, silver: seat.silver };
+  });
+  const best = (key: (s: (typeof scores)[number]) => number, among: typeof scores) => among.filter((s) => key(s) === Math.max(...among.map(key)));
+  const winners = best((s) => s.silver, best((s) => s.total, scores));
+  return scores.map((s) => ({ ...s, winner: winners.includes(s) }));
 }
 export { ADVENTURERS } from './data/adventurers.ts';

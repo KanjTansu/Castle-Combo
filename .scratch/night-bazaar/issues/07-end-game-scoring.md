@@ -6,8 +6,8 @@
 
 **Status:** ready-for-agent
 
-- [ ] The game ends exactly when every Seat has 9 adventurers
-- [ ] Every scoring family in the spec (per suit, distinct suits, row, column, cross, missing suit, sets and pairs, Vials) scores correctly through finalScores
-- [ ] Bottled curses score nothing and provide no suit
-- [ ] Charms score 1 each; ties break on leftover Silver, then are shared
-- [ ] The Final scores screen shows the per-adventurer breakdown and the winner
+- [x] The game ends exactly when every Seat has 9 adventurers
+- [x] Every scoring family in the spec (per suit, distinct suits, row, column, cross, missing suit, sets and pairs, Vials) scores correctly through finalScores
+- [x] Bottled curses score nothing and provide no suit
+- [x] Charms score 1 each; ties break on leftover Silver, then are shared
+- [x] The Final scores screen shows the per-adventurer breakdown and the winner

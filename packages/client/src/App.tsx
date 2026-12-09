@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Client, CloseCode, type Room } from '@colyseus/sdk';
-import { ADVENTURERS, hireCost, legalSpots, otherMarket, type Action, type Market, type PlaceAction } from '@night-bazaar/engine';
+import { ADVENTURERS, finalScores, hireCost, legalSpots, otherMarket, turnsUntilMoonfall, type Action, type Market, type PlaceAction } from '@night-bazaar/engine';
 import type { TableView } from '../../server/src/view.ts';
 import { th } from './th.ts';
 import { WaitingRoom } from './WaitingRoom.tsx';
@@ -57,6 +57,7 @@ export function App() {
       />
     );
   if (!view.game) return <WaitingRoom view={view} room={room} notice={notice} />;
+  if (view.game.phase === 'ended') return <FinalScores view={view} />;
   return <Table view={view} notice={notice} onAction={(action) => room.send('action', action)} />;
 }
 
@@ -93,11 +94,54 @@ function Home(props: { notice: string; busy: boolean; onCreate: (name: string) =
   );
 }
 
+function FinalScores({ view }: { view: TableView }) {
+  const game = view.game!;
+  const scores = finalScores({ adventurers: ADVENTURERS, seats: game.seats });
+  return (
+    <main className="final">
+      <h1>{th.final.title}</h1>
+      <p className="winner">{th.final.winner(scores.filter((s) => s.winner).map((s) => view.seats[s.seat].name))}</p>
+      <section className="final-seats">
+        {scores.map((s) => (
+          <div key={s.seat} className={`final-seat ${s.winner ? 'winner' : ''}`}>
+            <h2>
+              {view.seats[s.seat].name}
+              {s.seat === view.you && ` (${th.table.you})`}: {th.final.points(s.total)}
+            </h2>
+            <ul>
+              {s.adventurers.map((a, i) => (
+                <li key={i}>
+                  {game.seats[s.seat].guild[i].bottled ? th.table.bottledCurse : th.adventurers[a.adventurerId]}: {th.final.points(a.points)}
+                  {a.vialSilver !== undefined && ` ${th.final.vial(a.vialSilver)}`}
+                </li>
+              ))}
+              <li>{th.final.charms(s.charms)}</li>
+              <li>{th.final.silverLeft(s.silver)}</li>
+            </ul>
+          </div>
+        ))}
+      </section>
+    </main>
+  );
+}
+
 function Table({ view, notice, onAction }: { view: TableView; notice: string; onAction: (a: Action) => void }) {
-  const [picked, setPicked] = useState<{ adventurerId: string; type: PlaceAction['type'] } | null>(null);
+  const [picked, setPicked] = useState<Pick<PlaceAction, 'adventurerId' | 'type' | 'neighbor'> | null>(null);
   const { game, you } = view;
+  const [moonfall, setMoonfall] = useState(false);
+  const previous = useRef(game);
+  useEffect(() => {
+    const before = previous.current;
+    previous.current = game;
+    // A new Round began with the Moon switched: that was Moonfall (it never fires once a market has closed).
+    if (!before || !game || before.activeSeat === game.activeSeat || game.activeSeat !== game.firstSeat || turnsUntilMoonfall(game) === null) return;
+    setMoonfall(true);
+    // no cleanup: a quick next move must not cancel the hide timer
+    setTimeout(() => setMoonfall(false), 4000);
+  }, [game]);
 
   if (!game) return null;
+  const moonfallIn = game.phase === 'playing' ? turnsUntilMoonfall(game) : null;
 
   const myTurn = game.phase === 'playing' && game.activeSeat === you;
   const status =
@@ -117,7 +161,15 @@ function Table({ view, notice, onAction }: { view: TableView; notice: string; on
           {th.table.roomCode} {view.roomCode}
         </span>
       </header>
-      <p className="status">{status}</p>
+      <p className="status">
+        {status}
+        {moonfallIn !== null && <span className="moonfall-in"> · {th.table.moonfallIn(moonfallIn)}</span>}
+      </p>
+      {moonfall && (
+        <p className="moonfall" role="status">
+          {th.table.moonfall(th.markets[game.moon])}
+        </p>
+      )}
       <p className="notice" role="alert">
         {notice}
       </p>
@@ -127,6 +179,19 @@ function Table({ view, notice, onAction }: { view: TableView; notice: string; on
             <button onClick={() => onAction({ type: 'moveMoon' })}>{th.table.moveMoon}</button>
           )}
           <button onClick={() => onAction({ type: 'refreshMarket' })}>{th.table.refreshMarket}</button>
+        </div>
+      )}
+      {picked?.neighbor && (
+        <div className="neighbor">
+          {(['before', 'after'] as const).map((side) => {
+            const n = game.seats.length;
+            const seat = (you + (side === 'before' ? n - 1 : 1)) % n;
+            return (
+              <button key={side} className={picked.neighbor === side ? 'picked' : ''} onClick={() => setPicked({ ...picked, neighbor: side })}>
+                {(side === 'before' ? th.table.neighborBefore : th.table.neighborAfter)(view.seats[seat].name)}
+              </button>
+            );
+          })}
         </div>
       )}
       <section className="markets">
@@ -143,10 +208,15 @@ function Table({ view, notice, onAction }: { view: TableView; notice: string; on
                     <button
                       className={`card ${market} ${picked?.adventurerId === id && picked.type === 'hire' ? 'picked' : ''}`}
                       disabled={!myTurn || game.moon !== market || cost > game.seats[you].silver}
-                      onClick={() => setPicked({ adventurerId: id, type: 'hire' })}
+                      onClick={() =>
+                        setPicked({ adventurerId: id, type: 'hire', ...(byId[id].ability?.some((e) => e.to === 'neighbor') && { neighbor: 'after' as const }) })
+                      }
                     >
                       <strong>{th.adventurers[id]}</strong>
                       <small>{th.table.cost(cost)}</small>
+                      {th.cardText[id].map((line) => (
+                        <small key={line}>{line}</small>
+                      ))}
                     </button>
                     <button
                       className={`bottle ${picked?.adventurerId === id && picked.type === 'bottle' ? 'picked' : ''}`}
@@ -196,6 +266,9 @@ function Table({ view, notice, onAction }: { view: TableView; notice: string; on
                     return (
                       <div key={cell} className={`card ${byId[placed.adventurerId].market}`}>
                         <strong>{th.adventurers[placed.adventurerId]}</strong>
+                        {th.cardText[placed.adventurerId].map((line) => (
+                          <small key={line}>{line}</small>
+                        ))}
                       </div>
                     );
                   if (!spots.some((s) => s.row === row && s.col === col)) return <div key={cell} className="gap" />;
