@@ -35,11 +35,11 @@ export const HUNTERS: Record<string, Draw> = {
         <g transform="translate(17 0)">
           <Figure u={`${u}b`} cloth="daylight-mid" skin="skin-1" face="grin" tilt={5} lean={-3} broad={0.8} back={hair.cap(`${u}b`, 'hair-auburn')} front={<>{hair.fringe(`${u}b`, 'hair-auburn')}{wear.band('suit-hunters')}{wear.feather('suit-hunters-tint', 69, 36, 18)}</>} />
         </g>
-        <path d="M60 76 V82" style={stroke('ink', 4.4)} />
-        <circle cx="60" cy="68" r="7.5" style={stroke('ink', 4.4)} />
-        <circle cx="60" cy="68" r="7.5" style={stroke('daylight-awning-b', 2.4)} />
-        <path d="M60 76 V82" style={stroke('daylight-awning-b', 2.4)} />
-        <Hand id={`${u}-hand`} x={60} y={80} skin="skin-3" />
+        <path d="M60 52 V58" style={stroke('ink', 4.4)} />
+        <circle cx="60.5" cy="47.5" r="4.6" style={stroke('ink', 4.4)} />
+        <circle cx="60.5" cy="47.5" r="4.6" style={stroke('daylight-awning-b', 2.4)} />
+        <path d="M60 52 V58" style={stroke('daylight-awning-b', 2.4)} />
+        <Hand id={`${u}-hand`} x={60} y={59} skin="skin-3" />
       </Scene>
     );
   },
@@ -211,7 +211,7 @@ export const HUNTERS: Record<string, Draw> = {
         <path d="M82 31 L87 35 L93 31" style={stroke('ink', DETAIL)} />
         <path d="M83 41 h5 v5 h-5 Z" style={solid('suit-mercenaries-tint', 1)} />
         <Figure u={u} cloth="suit-hunters" skin="skin-3" face="calm" tilt={-3} lean={2} broad={1.04} back={wear.hoodBack(u, 'portrait-cloth-dark')} front={<>{hair.bigBeard(u, 'hair-brown')}{wear.hoodFront(u, 'portrait-cloth-dark')}</>} />
-        <Hand id={`${u}-hand`} x={74.5} y={76} skin="skin-3" />
+        <Hand id={`${u}-hand`} x={81.5} y={59} skin="skin-3" />
       </Scene>
     );
   },
