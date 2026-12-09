@@ -23,6 +23,7 @@ import { GuildView } from './components/GuildView.tsx';
 import { OpponentPanel } from './components/OpponentPanel.tsx';
 import { ProjectedScore, ResourceBadge, ResourcePip } from './components/ResourceBadge.tsx';
 import { FinalScores } from './FinalScores.tsx';
+import { isMuted, setMuted, turnChime } from './sound.ts';
 import { th } from './th.ts';
 import { WaitingRoom } from './WaitingRoom.tsx';
 
@@ -162,6 +163,7 @@ export function Table({ view, notice, onAction, adventurers = ADVENTURERS }: Tab
   const neighborLabel = useId();
   const { game, you } = view;
   const [moonfall, setMoonfall] = useState(false);
+  const [muted, setMutedState] = useState(isMuted);
   const previous = useRef(game);
   useEffect(() => {
     const before = previous.current;
@@ -173,6 +175,10 @@ export function Table({ view, notice, onAction, adventurers = ADVENTURERS }: Tab
     setTimeout(() => setMoonfall(false), 4000);
   }, [game]);
   const defs = useMemo(() => indexById(adventurers), [adventurers]);
+  const yourTurnNow = !!game && game.phase === 'playing' && game.activeSeat === you && !view.seats[you].takeover;
+  useEffect(() => {
+    if (yourTurnNow) turnChime();
+  }, [yourTurnNow]);
 
   if (!game) return null;
   const moonfallIn = game.phase === 'playing' ? turnsUntilMoonfall(game) : null;
@@ -210,6 +216,19 @@ export function Table({ view, notice, onAction, adventurers = ADVENTURERS }: Tab
             {status}
           </p>
           <TurnCountdown view={view} />
+          <button
+            type="button"
+            className="chip-btn"
+            aria-pressed={muted}
+            title={muted ? th.table.soundOff : th.table.soundOn}
+            aria-label={th.table.turnSound}
+            onClick={() => {
+              setMuted(!muted);
+              setMutedState(!muted);
+            }}
+          >
+            {muted ? '🔕' : '🔔'}
+          </button>
           {moonfallIn !== null && (
             <span className="moonfall-in">
               <MoonGlyph />

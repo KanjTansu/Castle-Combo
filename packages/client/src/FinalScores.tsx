@@ -2,6 +2,7 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { finalScores, type AdventurerDef, type SeatState } from '@night-bazaar/engine';
 import { indexById } from './catalog.ts';
 import { AdventurerCard, nameOf } from './components/AdventurerCard.tsx';
+import { CardZoomProvider } from './components/CardZoom.tsx';
 import { th } from './th.ts';
 
 interface Props {
@@ -32,50 +33,52 @@ export function FinalScores({ names, you, seats, adventurers, banner, onPlayAgai
 
   return (
     <main className="final">
-      {banner}
-      <h1 ref={heading} tabIndex={-1}>
-        {th.final.title}
-      </h1>
-      <p className="final-winner">{th.final.winner(scores.filter((s) => s.winner).map((s) => names[s.seat]))}</p>
-      <ol className="final-ranking" aria-label={th.final.ranking}>
+      <CardZoomProvider>
+        {banner}
+        <h1 ref={heading} tabIndex={-1}>
+          {th.final.title}
+        </h1>
+        <p className="final-winner">{th.final.winner(scores.filter((s) => s.winner).map((s) => names[s.seat]))}</p>
+        <ol className="final-ranking" aria-label={th.final.ranking}>
+          {ranked.map((s) => (
+            <li key={s.seat} className={`final-rank${s.winner ? ' winner' : ''}`}>
+              <span className="final-rank-no">{th.final.rank(rankOf(s))}</span>
+              <span className="final-rank-name">{nameOfSeat(s.seat)}</span>
+              {s.winner && <span className="final-winner-badge">{th.final.winnerBadge}</span>}
+              <span className="final-rank-total">{th.final.points(s.total)}</span>
+            </li>
+          ))}
+        </ol>
         {ranked.map((s) => (
-          <li key={s.seat} className={`final-rank${s.winner ? ' winner' : ''}`}>
-            <span className="final-rank-no">{th.final.rank(rankOf(s))}</span>
-            <span className="final-rank-name">{nameOfSeat(s.seat)}</span>
-            {s.winner && <span className="final-winner-badge">{th.final.winnerBadge}</span>}
-            <span className="final-rank-total">{th.final.points(s.total)}</span>
-          </li>
+          <section key={s.seat} className={`final-breakdown${s.winner ? ' winner' : ''}`} aria-label={th.final.breakdown(names[s.seat])}>
+            <h2>
+              {nameOfSeat(s.seat)} · {th.final.total} {th.final.points(s.total)}
+            </h2>
+            <ul className="final-cards">
+              {s.adventurers.map((a, i) => {
+                const placement = seats[s.seat].guild[i];
+                const def = defs[a.adventurerId];
+                return (
+                  <li key={i} className="final-card-row">
+                    <AdventurerCard def={def} bottled={placement.bottled} size="mini" />
+                    <span className="final-card-name">
+                      {placement.bottled ? th.table.bottledCurse : nameOf(def)}
+                      {a.vialSilver !== undefined && <span className="final-vial"> {th.final.vial(a.vialSilver)}</span>}
+                    </span>
+                    <span className="final-card-points">{th.final.points(a.points)}</span>
+                  </li>
+                );
+              })}
+              <li className="final-card-row final-extra">
+                <span className="final-card-name">{th.final.charms(s.charms)}</span>
+              </li>
+              <li className="final-card-row final-extra">
+                <span className="final-card-name">{th.final.silverLeft(s.silver)}</span>
+              </li>
+            </ul>
+          </section>
         ))}
-      </ol>
-      {ranked.map((s) => (
-        <section key={s.seat} className={`final-breakdown${s.winner ? ' winner' : ''}`} aria-label={th.final.breakdown(names[s.seat])}>
-          <h2>
-            {nameOfSeat(s.seat)} · {th.final.total} {th.final.points(s.total)}
-          </h2>
-          <ul className="final-cards">
-            {s.adventurers.map((a, i) => {
-              const placement = seats[s.seat].guild[i];
-              const def = defs[a.adventurerId];
-              return (
-                <li key={i} className="final-card-row">
-                  <AdventurerCard def={def} bottled={placement.bottled} size="mini" />
-                  <span className="final-card-name">
-                    {placement.bottled ? th.table.bottledCurse : nameOf(def)}
-                    {a.vialSilver !== undefined && <span className="final-vial"> {th.final.vial(a.vialSilver)}</span>}
-                  </span>
-                  <span className="final-card-points">{th.final.points(a.points)}</span>
-                </li>
-              );
-            })}
-            <li className="final-card-row final-extra">
-              <span className="final-card-name">{th.final.charms(s.charms)}</span>
-            </li>
-            <li className="final-card-row final-extra">
-              <span className="final-card-name">{th.final.silverLeft(s.silver)}</span>
-            </li>
-          </ul>
-        </section>
-      ))}
+      </CardZoomProvider>
       {(onPlayAgain || onHome || note) && (
         <div className="final-actions">
           {note && <p className="final-note">{note}</p>}
