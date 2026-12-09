@@ -3,7 +3,8 @@ import type { Draw } from '../SuitPortrait.tsx';
 import { Bottle, DETAIL, Figure, Glow, Haft, Hand, Raise, Scene, cel, circle, crescent, fill, garb, hair, solid, sparkle, star, stroke, wear } from './kit.tsx';
 
 // Adventurers whose first Suit is Smiths: aprons, bandanas, hammers and the things they make.
-// Props stay below the cost coin (top left) and the Suit badges (top right) that the card lays over the portrait.
+// Props stay below the cost coin (top left) and the Suit badges (top right) that the card lays over the portrait,
+// and on an adventurer with a discount the face, hand and prop stay above y 65, where the discount ribbon starts.
 
 /** A line drawn twice, ink under colour, for thin metal parts. */
 const wire = (d: string, color: string, width = 1.3) => (
@@ -13,7 +14,7 @@ const wire = (d: string, color: string, width = 1.3) => (
   </>
 );
 
-/** One of a pair: a figure at four fifths of its size, `dx` to the side of the centre, raised so the face clears a discount band. */
+/** One of a pair: a figure at four fifths of its size, `dx` to the side of the centre, raised so the face clears the discount ribbon. */
 const half = (dx: number, node: ReactNode) => <g transform={`translate(${12 + dx} 4) scale(0.8)`}>{node}</g>;
 
 /** The bellows' pear-shaped board, nozzle end to the right. */
@@ -145,8 +146,8 @@ export const SMITHS: Record<string, Draw> = {
             {cel(u, 'furnace', 'M22 72 H98 V92 H22 Z', 'portrait-cloth-dark', { rim: true })}
             <path d="M49 91 V83 a11 8 0 0 1 22 0 V91 Z" style={solid('daylight-glow', DETAIL)} />
             <path d="M55 91 Q55 84 60 80 Q65 84 65 91 Z" style={fill('gold')} />
-            <Hand id={`${a}-hand`} x={53} y={70} skin="skin-2" r={5} />
-            <Hand id={`${b}-hand`} x={67} y={70} skin="skin-4" r={5} />
+            <Hand id={`${a}-hand`} x={54} y={59} skin="skin-2" r={5} />
+            <Hand id={`${b}-hand`} x={66} y={59} skin="skin-4" r={5} />
           </>
         }
       >
@@ -259,16 +260,16 @@ export const SMITHS: Record<string, Draw> = {
           </>
         }
       >
-        {/* raised 10 so the whole face shows above the discount band; the bench hides where the shoulders end */}
+        {/* raised 10 so the whole face shows above the discount ribbon (below y 65); the bench hides where the shoulders end */}
         <g transform="translate(0 -10)">
           <Figure u={u} cloth="suit-smiths" skin="skin-3" face="calm" tilt={5} lean={-3} garment={<>{garb.apron(u, 'hair-brown')}{garb.beads('suit-enchanters')}</>} back={hair.braids(u, 'hair-black')} front={<>{hair.parted(u, 'hair-black')}{wear.band('suit-enchanters')}</>} />
         </g>
-        <Raise u={u} side="left" x={35} cloth="suit-smiths" skin="skin-3">
-          <Glow id={`${u}-glow`} x={5.5} y={-49} r={14} color="charm" />
-          <Haft d="M-2 24 L4.6 -41" color="hair-brown" />
-          <path d="M-0.5 -38 Q-1 -47 5.5 -41 Q12 -47 11 -37" style={stroke('ink', 2.4)} />
-          <path d="M5.5 -58 L10 -49.5 L5.5 -41 L1 -49.5 Z" style={solid('charm', DETAIL)} />
-          <path d="M4 -52 L3 -49" style={stroke('specular', 1)} />
+        <Raise u={u} side="left" x={35} y={58} cloth="suit-smiths" skin="skin-3">
+          <Glow id={`${u}-glow`} x={5.5} y={-41} r={14} color="charm" />
+          <Haft d="M-2.8 32 L4.6 -33" color="hair-brown" />
+          <path d="M-0.5 -30 Q-1 -39 5.5 -33 Q12 -39 11 -29" style={stroke('ink', 2.4)} />
+          <path d="M5.5 -50 L10 -41.5 L5.5 -33 L1 -41.5 Z" style={solid('charm', DETAIL)} />
+          <path d="M4 -44 L3 -41" style={stroke('specular', 1)} />
         </Raise>
         <path d={sparkle(28, 46, 2)} style={fill('charm')} />
       </Scene>
