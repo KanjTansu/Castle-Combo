@@ -15,12 +15,24 @@ export interface Effect {
   per?: Count;
 }
 
+// An adventurer's end-game scoring condition, evaluated against its owner's Guild.
+// per: points per adventurer (of a Suit, if given) in the Guild, or in its row, column or both (cross); it counts itself.
+// distinct: points per distinct Suit. missing: points if the Suit is missing, or per missing Suit when none is given.
+// sets: points per complete set of the listed Suits (a Suit listed twice is a pair). vial: stores leftover Silver, 1 point each.
+export type Scoring =
+  | { type: 'per'; points: number; suit?: Suit; area?: 'row' | 'column' | 'cross' }
+  | { type: 'distinct'; points: number }
+  | { type: 'missing'; points: number; suit?: Suit }
+  | { type: 'sets'; points: number; suits: Suit[] }
+  | { type: 'vial'; capacity: number };
+
 export interface AdventurerDef {
   id: string;
   market: Market;
   cost: number;
   suits?: Suit[];
   ability?: Effect[];
+  scoring?: Scoring;
   // Lowers the cost of later hires from that market while this adventurer is in the Guild.
   discount?: { market: Market; amount: number };
   // Moon icon: when hired face up, the Moon moves to this market.
@@ -266,13 +278,74 @@ export function turnsUntilMoonfall(state: { markets: Record<Market, { faceUp: st
   return ((state.firstSeat - state.activeSeat + n - 1) % n) + 1;
 }
 
+export const SUITS: Suit[] = ['seers', 'alchemists', 'enchanters', 'hunters', 'mercenaries', 'smiths'];
+
+export interface AdventurerScore {
+  adventurerId: string;
+  points: number;
+  // Silver stored on this Vial at game end.
+  vialSilver?: number;
+}
+
 export interface SeatScore {
   seat: number;
   total: number;
+  adventurers: AdventurerScore[];
+  // Charms left, 1 point each.
+  charms: number;
+  // Silver left at game end, the tie-break.
+  silver: number;
+  winner: boolean;
 }
 
-// shortcut: every seat scores 0 until ticket 07 adds scoring
-export function finalScores(state: GameState): SeatScore[] {
-  return state.seats.map((_, seat) => ({ seat, total: 0 }));
+// Scores every seat: each adventurer against its owner's Guild, Silver stored on Vials, 1 point per Charm.
+// Highest total wins; ties go to the most leftover Silver, then are shared.
+export function finalScores(state: Pick<GameState, 'adventurers' | 'seats'>): SeatScore[] {
+  const def = (id: string) => state.adventurers.find((a) => a.id === id)!;
+  const scores = state.seats.map((seat, i): Omit<SeatScore, 'winner'> => {
+    const faceUp = seat.guild.filter((p) => !p.bottled);
+    const suitsOf = (p: Placement) => def(p.adventurerId).suits ?? [];
+    const count = (suit: Suit, among = faceUp) => among.filter((p) => suitsOf(p).includes(suit)).length;
+    const present = SUITS.filter((suit) => count(suit) > 0);
+    let silverLeft = seat.silver;
+    const adventurers = seat.guild.map((p): AdventurerScore => {
+      const scoring = p.bottled ? undefined : def(p.adventurerId).scoring;
+      if (!scoring) return { adventurerId: p.adventurerId, points: 0 };
+      switch (scoring.type) {
+        case 'per': {
+          const { area, suit } = scoring;
+          const among = faceUp.filter(
+            (q) =>
+              !area ||
+              (area !== 'column' && q.row === p.row) ||
+              (area !== 'row' && q.col === p.col),
+          );
+          return { adventurerId: p.adventurerId, points: scoring.points * (suit ? count(suit, among) : among.length) };
+        }
+        case 'distinct':
+          return { adventurerId: p.adventurerId, points: scoring.points * present.length };
+        case 'missing': {
+          const missing = scoring.suit ? Number(!present.includes(scoring.suit)) : SUITS.length - present.length;
+          return { adventurerId: p.adventurerId, points: scoring.points * missing };
+        }
+        case 'sets': {
+          const needed = new Map<Suit, number>();
+          for (const suit of scoring.suits) needed.set(suit, (needed.get(suit) ?? 0) + 1);
+          const sets = Math.min(...[...needed].map(([suit, n]) => Math.floor(count(suit) / n)));
+          return { adventurerId: p.adventurerId, points: scoring.points * sets };
+        }
+        case 'vial': {
+          const stored = Math.min(scoring.capacity, silverLeft);
+          silverLeft -= stored;
+          return { adventurerId: p.adventurerId, points: stored, vialSilver: stored };
+        }
+      }
+    });
+    const total = adventurers.reduce((sum, a) => sum + a.points, 0) + seat.charms;
+    return { seat: i, total, adventurers, charms: seat.charms, silver: seat.silver };
+  });
+  const best = (key: (s: (typeof scores)[number]) => number, among: typeof scores) => among.filter((s) => key(s) === Math.max(...among.map(key)));
+  const winners = best((s) => s.silver, best((s) => s.total, scores));
+  return scores.map((s) => ({ ...s, winner: winners.includes(s) }));
 }
 export { ADVENTURERS } from './data/adventurers.ts';

@@ -1,4 +1,4 @@
-import { ADVENTURERS, type AdventurerDef, type Effect } from '@night-bazaar/engine';
+import { ADVENTURERS, type AdventurerDef, type Effect, type Scoring } from '@night-bazaar/engine';
 
 const suits = {
   seers: 'โหราจารย์',
@@ -17,11 +17,27 @@ const effectText = (e: Effect) => {
   const per = !e.per ? '' : ` ต่อ ${'suit' in e.per ? suits[e.per.suit] : 'market' in e.per ? markets[e.per.market] : 'ขวดต้องสาป'} ในกิลด์`;
   return `${targets[e.to]}ได้ ${gains}${per}`;
 };
+const areas = { row: 'ในแถวนี้', column: 'ในคอลัมน์นี้', cross: 'ในแถวและคอลัมน์นี้' };
+const scoringText = (s: Scoring) => {
+  switch (s.type) {
+    case 'per':
+      return `${s.points} แต้ม ต่อ${s.suit ? suits[s.suit] : 'นักผจญภัย'} ${s.area ? areas[s.area] : 'ในกิลด์'}`;
+    case 'distinct':
+      return `${s.points} แต้ม ต่ออาชีพที่ต่างกัน`;
+    case 'missing':
+      return s.suit ? `${s.points} แต้ม ถ้าไม่มี${suits[s.suit]}` : `${s.points} แต้ม ต่ออาชีพที่ไม่มีในกิลด์`;
+    case 'sets':
+      return `${s.points} แต้ม ต่อชุด ${s.suits.map((x) => suits[x]).join(' + ')}`;
+    case 'vial':
+      return `ขวดยา: เก็บเหรียญเงินได้ ${s.capacity} (เหรียญละ 1 แต้ม)`;
+  }
+};
 const cardText = (a: AdventurerDef) =>
   [
     a.suits?.map((s) => suits[s]).join(' · '),
     ...(a.ability ?? []).map(effectText),
     a.discount && `ลดราคา${markets[a.discount.market]} ${a.discount.amount}`,
+    a.scoring && `★ ${scoringText(a.scoring)}`,
   ].filter(Boolean) as string[];
 
 // Every Thai string shown in the game. No UI text is written anywhere else.
@@ -81,6 +97,14 @@ export const th = {
     neighborAfter: (name: string) => `ให้เพื่อนบ้านถัดไป (${name})`,
     moonfallIn: (n: number) => `เดือนลับในอีก ${n} ตา`,
     moonfall: (market: string) => `เดือนลับ! พระจันทร์ย้ายไปที่${market}`,
+  },
+  final: {
+    title: 'คะแนนสุดท้าย',
+    winner: (names: string[]) => (names.length > 1 ? `เสมอ! ผู้ชนะร่วม: ${names.join(', ')}` : `ผู้ชนะ: ${names[0]}`),
+    points: (n: number) => `${n} แต้ม`,
+    vial: (n: number) => `(เก็บเหรียญเงิน ${n})`,
+    charms: (n: number) => `เครื่องราง ${n}: ${n} แต้ม`,
+    silverLeft: (n: number) => `เหรียญเงินเหลือ ${n} (ใช้ตัดสินเมื่อคะแนนเท่ากัน)`,
   },
   markets,
   suits,

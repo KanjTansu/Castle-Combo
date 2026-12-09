@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { boot, type ColyseusTestServer } from '@colyseus/testing';
 import type { Room } from '@colyseus/sdk';
+import { ADVENTURERS } from '@night-bazaar/engine';
 import { createServer } from './app.ts';
 import type { TableView } from './view.ts';
 
@@ -49,7 +50,8 @@ describe('Table room', () => {
     const { host, guest, hostView } = await openTable();
     const game = hostView.game!;
     const active = game.activeSeat === 0 ? host : guest;
-    const adventurerId = game.markets.daylight.faceUp[0];
+    // A card whose ability names a neighbor needs a neighbor choice; pick one that does not.
+    const adventurerId = game.markets.daylight.faceUp.find((id) => !ADVENTURERS.find((a) => a.id === id)!.ability?.some((e) => e.to === 'neighbor'))!;
 
     const updated = nextState(host, (v) => v.game!.activeSeat !== game.activeSeat);
     active.send('action', { type: 'hire', adventurerId, row: 0, col: 2 });

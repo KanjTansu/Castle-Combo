@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Client, CloseCode, type Room } from '@colyseus/sdk';
-import { ADVENTURERS, hireCost, legalSpots, otherMarket, turnsUntilMoonfall, type Action, type Market, type PlaceAction } from '@night-bazaar/engine';
+import { ADVENTURERS, finalScores, hireCost, legalSpots, otherMarket, turnsUntilMoonfall, type Action, type Market, type PlaceAction } from '@night-bazaar/engine';
 import type { TableView } from '../../server/src/view.ts';
 import { th } from './th.ts';
 import { WaitingRoom } from './WaitingRoom.tsx';
@@ -57,6 +57,7 @@ export function App() {
       />
     );
   if (!view.game) return <WaitingRoom view={view} room={room} notice={notice} />;
+  if (view.game.phase === 'ended') return <FinalScores view={view} />;
   return <Table view={view} notice={notice} onAction={(action) => room.send('action', action)} />;
 }
 
@@ -89,6 +90,37 @@ function Home(props: { notice: string; busy: boolean; onCreate: (name: string) =
       <p className="notice" role="alert">
         {error || props.notice}
       </p>
+    </main>
+  );
+}
+
+function FinalScores({ view }: { view: TableView }) {
+  const game = view.game!;
+  const scores = finalScores({ adventurers: ADVENTURERS, seats: game.seats });
+  return (
+    <main className="final">
+      <h1>{th.final.title}</h1>
+      <p className="winner">{th.final.winner(scores.filter((s) => s.winner).map((s) => view.seats[s.seat].name))}</p>
+      <section className="final-seats">
+        {scores.map((s) => (
+          <div key={s.seat} className={`final-seat ${s.winner ? 'winner' : ''}`}>
+            <h2>
+              {view.seats[s.seat].name}
+              {s.seat === view.you && ` (${th.table.you})`}: {th.final.points(s.total)}
+            </h2>
+            <ul>
+              {s.adventurers.map((a, i) => (
+                <li key={i}>
+                  {game.seats[s.seat].guild[i].bottled ? th.table.bottledCurse : th.adventurers[a.adventurerId]}: {th.final.points(a.points)}
+                  {a.vialSilver !== undefined && ` ${th.final.vial(a.vialSilver)}`}
+                </li>
+              ))}
+              <li>{th.final.charms(s.charms)}</li>
+              <li>{th.final.silverLeft(s.silver)}</li>
+            </ul>
+          </div>
+        ))}
+      </section>
     </main>
   );
 }

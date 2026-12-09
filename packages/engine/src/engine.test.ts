@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyAction, createGame, finalScores, legalActions, turnsUntilMoonfall, type AdventurerDef, type GameState, type PlaceAction } from './index.ts';
+import { applyAction, createGame, finalScores, legalActions, turnsUntilMoonfall, type AdventurerDef, type GameState, type PlaceAction, type SeatState } from './index.ts';
 
 const cards = (market: 'moonlit' | 'daylight', n: number): AdventurerDef[] =>
   Array.from({ length: n }, (_, i) => ({ id: `${market}-${i + 1}`, market, cost: 0 }));
@@ -384,10 +384,7 @@ describe('game end', () => {
     expect(turns).toBe(18);
     expect(state.seats.map((s) => s.guild.length)).toEqual([9, 9]);
     expect(state.phase).toBe('ended');
-    expect(finalScores(state)).toEqual([
-      { seat: 0, total: 0 },
-      { seat: 1, total: 0 },
-    ]);
+    expect(finalScores(state).map((s) => s.adventurers.length)).toEqual([9, 9]);
   });
 });
 
@@ -454,5 +451,95 @@ describe('abilities', () => {
     const next = play(state, seat, { type: 'bottle', adventurerId: 'gift', row: 1, col: 1 });
     expect(next.seats[1 - seat].silver).toBe(15);
     expect(legalActions(state, seat).filter((a) => a.type === 'bottle' && a.adventurerId === 'gift')).toHaveLength(9);
+  });
+});
+
+describe('finalScores', () => {
+  const card = (id: string, suits: AdventurerDef['suits'], scoring?: AdventurerDef['scoring']): AdventurerDef => ({ id, market: 'daylight', cost: 0, suits, scoring });
+  // Seat 0 holds the given Guild; seat 1 is empty. Each entry is [card, row, col, bottled?].
+  const scoresFor = (guild: [AdventurerDef, number, number, boolean?][], seat0: Partial<SeatState> = {}, seat1: Partial<SeatState> = {}) => {
+    const state = createGame({ seatCount: 2, adventurers: guild.map(([def]) => def) }, 1);
+    state.seats[0] = { guild: guild.map(([def, row, col, bottled]) => ({ adventurerId: def.id, row, col, ...(bottled && { bottled: true as const }) })), silver: 0, charms: 0, ...seat0 };
+    state.seats[1] = { guild: [], silver: 0, charms: 0, ...seat1 };
+    return finalScores(state);
+  };
+  const pointsOf = (guild: Parameters<typeof scoresFor>[0], id: string) => scoresFor(guild)[0].adventurers.find((a) => a.adventurerId === id)!.points;
+
+  it('scores per Suit in the Guild, counting itself, while Bottled curses score nothing and provide no Suit', () => {
+    const guild: Parameters<typeof scoresFor>[0] = [
+      [card('scorer', ['hunters'], { type: 'per', points: 2, suit: 'hunters' }), 0, 0],
+      [card('both', ['hunters', 'smiths']), 0, 1],
+      [card('hidden', ['hunters'], { type: 'per', points: 9 }), 0, 2, true],
+    ];
+    expect(pointsOf(guild, 'scorer')).toBe(4);
+    expect(pointsOf(guild, 'hidden')).toBe(0);
+  });
+
+  it('scores per adventurer in its row, its column, or both (the cross)', () => {
+    const hunter = (id: string, row: number, col: number): [AdventurerDef, number, number] => [card(id, ['hunters']), row, col];
+    const others = [hunter('w', 1, 0), hunter('e', 1, 2), hunter('n', 0, 1), hunter('far', 2, 2), [card('plain', ['smiths']), 2, 1] as [AdventurerDef, number, number]];
+    const at = (area: 'row' | 'column' | 'cross') => pointsOf([[card('s', ['hunters'], { type: 'per', points: 1, suit: 'hunters', area }), 1, 1], ...others], 's');
+    expect([at('row'), at('column'), at('cross')]).toEqual([3, 2, 4]);
+    expect(pointsOf([[card('any', [], { type: 'per', points: 1, area: 'column' }), 1, 1], ...others], 'any')).toBe(3);
+  });
+
+  it('scores per distinct Suit in the Guild', () => {
+    expect(
+      pointsOf(
+        [
+          [card('d', ['hunters'], { type: 'distinct', points: 1 }), 0, 0],
+          [card('a', ['hunters', 'alchemists']), 0, 1],
+          [card('b', ['smiths']), 0, 2],
+          [card('c', ['seers']), 1, 0],
+        ],
+        'd',
+      ),
+    ).toBe(4);
+  });
+
+  it('scores when a Suit is missing, or per missing Suit', () => {
+    const base: Parameters<typeof scoresFor>[0] = [[card('h', ['hunters']), 0, 1], [card('m', ['smiths']), 0, 2]];
+    expect(pointsOf([[card('x', [], { type: 'missing', points: 5, suit: 'seers' }), 0, 0], ...base], 'x')).toBe(5);
+    expect(pointsOf([[card('x', [], { type: 'missing', points: 5, suit: 'hunters' }), 0, 0], ...base], 'x')).toBe(0);
+    expect(pointsOf([[card('x', [], { type: 'missing', points: 2 }), 0, 0], ...base], 'x')).toBe(8);
+  });
+
+  it('scores per complete set of Suits, and per pair', () => {
+    const guild: Parameters<typeof scoresFor>[0] = [
+      [card('set', ['hunters'], { type: 'sets', points: 5, suits: ['hunters', 'smiths'] }), 0, 0],
+      [card('pair', ['seers'], { type: 'sets', points: 3, suits: ['seers', 'seers'] }), 0, 1],
+      [card('h2', ['hunters', 'seers']), 0, 2],
+      [card('h3', ['hunters', 'seers']), 1, 0],
+      [card('s1', ['smiths', 'seers']), 1, 1],
+      [card('s2', ['smiths']), 1, 2],
+    ];
+    expect(pointsOf(guild, 'set')).toBe(10);
+    expect(pointsOf(guild, 'pair')).toBe(6);
+  });
+
+  it('stores leftover Silver on Vials up to their capacity, 1 point each', () => {
+    const [score] = scoresFor(
+      [
+        [card('big', [], { type: 'vial', capacity: 3 }), 0, 0],
+        [card('small', [], { type: 'vial', capacity: 2 }), 0, 1],
+      ],
+      { silver: 7 },
+    );
+    expect(score.adventurers).toEqual([
+      { adventurerId: 'big', points: 3, vialSilver: 3 },
+      { adventurerId: 'small', points: 2, vialSilver: 2 },
+    ]);
+    expect(scoresFor([[card('big', [], { type: 'vial', capacity: 3 }), 0, 0]], { silver: 1 })[0].total).toBe(1);
+  });
+
+  it('adds 1 point per Charm to the adventurers\' points', () => {
+    const [score] = scoresFor([[card('d', ['hunters'], { type: 'distinct', points: 2 }), 0, 0]], { charms: 3 });
+    expect(score).toMatchObject({ total: 5, charms: 3 });
+  });
+
+  it('breaks ties on leftover Silver, then shares the victory', () => {
+    expect(scoresFor([], { charms: 2, silver: 4 }, { charms: 2, silver: 5 }).map((s) => s.winner)).toEqual([false, true]);
+    expect(scoresFor([], { charms: 2, silver: 5 }, { charms: 2, silver: 5 }).map((s) => s.winner)).toEqual([true, true]);
+    expect(scoresFor([], { charms: 3 }, { charms: 2, silver: 9 }).map((s) => s.winner)).toEqual([true, false]);
   });
 });
