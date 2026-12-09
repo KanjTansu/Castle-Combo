@@ -328,7 +328,7 @@ export const ALCHEMISTS: Record<string, Draw> = {
     );
   },
 
-  /** Cursed-bottle collector: a dark hood and a monocle, small bottles on a strap, one sealed curse held high. */
+  /** Cursed-bottle collector: a dark hood and a monocle, two small bottles in one hand, one sealed curse held high. */
   'moonlit-37': (p) => {
     const u = p.uid;
     return (
@@ -340,13 +340,7 @@ export const ALCHEMISTS: Record<string, Draw> = {
           face="smirk"
           tilt={-6}
           lean={4}
-          garment={
-            <>
-              {garb.strap('hair-brown')}
-              <Bottle u={u} k="b1" x={45} y={77.5} r={3.4} glass="bottle-glass" liquid="bottle-brew" cork="bottle-cork" />
-              <Bottle u={u} k="b2" x={55} y={82} r={3.4} glass="bottle-glass" liquid="bottle-brew" cork="bottle-cork" />
-            </>
-          }
+          garment={garb.strap('hair-brown')}
           back={wear.hoodBack(u, 'portrait-cloth-dark')}
           front={
             <>
@@ -357,6 +351,10 @@ export const ALCHEMISTS: Record<string, Draw> = {
             </>
           }
         />
+        <Raise u={u} side="left" x={33} y={62} cloth="suit-alchemists" skin="skin-1">
+          <Bottle u={u} k="b1" x={-4.5} y={-3} r={4.4} glass="bottle-glass" liquid="bottle-brew" cork="bottle-cork" />
+          <Bottle u={u} k="b2" x={4.5} y={-4} r={3.8} glass="bottle-glass" liquid="bottle-brew" cork="bottle-cork" />
+        </Raise>
         <Raise u={u} x={87} cloth="suit-alchemists" skin="skin-1">
           <Glow id={`${u}-glow`} x={0} y={-12} r={17} color="charm" />
           <Bottle u={u} y={-3} r={8} glass="bottle-glass" liquid="bottle-brew" cork="bottle-cork" />
