@@ -1,11 +1,12 @@
 import type { AdventurerDef } from '@night-bazaar/engine';
 import { ALCHEMISTS } from './portraits/alchemists.tsx';
 import { ENCHANTERS } from './portraits/enchanters.tsx';
+import { HUNTERS } from './portraits/hunters.tsx';
 import { SEERS } from './portraits/seers.tsx';
 import { PortraitFrame, SuitPortrait, type Draw } from './SuitPortrait.tsx';
 
 // One portrait per adventurer id, drawn one Suit at a time in ./portraits.
-const PORTRAITS: Record<string, Draw> = { ...ALCHEMISTS, ...ENCHANTERS, ...SEERS };
+const PORTRAITS: Record<string, Draw> = { ...ALCHEMISTS, ...ENCHANTERS, ...HUNTERS, ...SEERS };
 export const hasPortrait = (id: string) => id in PORTRAITS;
 
 /** An adventurer's own portrait, or the portrait of its first Suit while it has none. */
