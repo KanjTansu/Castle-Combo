@@ -29,8 +29,16 @@ The easier AI level, which plays legal moves while avoiding obvious blunders. Sh
 _Avoid_: Easy bot
 
 **Veteran**:
-The stronger AI level, which picks the move with the best projected final score; it also plays every Takeover. Shown in Thai as ทหารผ่านศึก.
+The stronger AI level, which picks the move with the best projected score; it also plays every Takeover. Shown in Thai as ทหารผ่านศึก.
 _Avoid_: Merchant, hard bot
+
+**Projected score**:
+The score a seat would have if the game ended now. Shown in Thai as คะแนนคาดการณ์.
+_Avoid_: Expected score, estimate, forecast
+
+**Rematch**:
+A new game at the same table with the same seats, AI levels and turn timer, started by the host from the final scores. Shown in Thai as เล่นอีกครั้ง.
+_Avoid_: Replay, restart, new round
 
 **Round**:
 One turn taken by every seat, in seat order.
