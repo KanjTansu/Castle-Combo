@@ -374,6 +374,7 @@ button.secondary:disabled { opacity: 0.5; cursor: not-allowed; }
 .resource svg { flex: none; width: 16px; height: 16px; }
 .resource-silver { color: var(--silver); }
 .resource-charm { color: var(--charm); }
+.resource.projected { color: var(--gold); white-space: nowrap; }
 
 /* ---------- Guild grid, spots and gaps ---------- */
 .guild-grid { display: grid; grid-template-columns: repeat(var(--cols, 3), var(--card-w)); grid-auto-rows: var(--card-h); gap: var(--card-gap); }
@@ -390,6 +391,26 @@ button.secondary:disabled { opacity: 0.5; cursor: not-allowed; }
 }
 button.spot:enabled { border-color: var(--gold); cursor: pointer; transition: background-color var(--ease); }
 button.spot:enabled:hover { background: var(--gold-soft); }
+/* the placement preview: drawn inside the spot, so it takes no layout space; shown on hover or focus (always where there is no hover) */
+.spot-preview {
+  visibility: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  height: 100%;
+  overflow: hidden;
+  color: var(--text);
+  font-size: var(--text-xs);
+}
+button.spot:enabled:hover .spot-preview, button.spot:enabled:focus-visible .spot-preview { visibility: visible; }
+@media (hover: none) {
+  button.spot:enabled .spot-preview { visibility: visible; }
+}
+.spot-reward { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-1); }
+.spot-preview strong { color: var(--gold); font-family: var(--font-heading); font-size: var(--text-sm); }
+.spot-total { color: var(--text-muted); }
 /* a gap is not playable: blank in a window, a faint slot in an empty Guild and in the 3x3 mini frame */
 .gap { display: block; }
 .guild-empty.guild-normal .gap { border: 2px dashed var(--line-subtle); border-radius: var(--radius-md); }

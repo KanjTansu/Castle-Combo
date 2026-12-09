@@ -1,4 +1,6 @@
 // The pips live in this file so cards and badges draw the same Silver coin and Charm knot.
+import { th } from '../th.ts';
+
 interface Props {
   kind: 'silver' | 'charm';
   amount: number;
@@ -12,6 +14,16 @@ export function ResourceBadge({ kind, amount, label }: Props) {
   return (
     <span className={`resource resource-${kind}`} role="img" aria-label={`${label} ${text}`} title={label}>
       <ResourcePip kind={kind} />
+      <span aria-hidden="true">{text}</span>
+    </span>
+  );
+}
+
+// A Seat's projected final score: its score if the game ended now.
+export function ProjectedScore({ points }: { points: number }) {
+  const text = th.final.points(points);
+  return (
+    <span className="resource projected" role="img" aria-label={`${th.table.projected} ${text}`} title={th.table.projected}>
       <span aria-hidden="true">{text}</span>
     </span>
   );

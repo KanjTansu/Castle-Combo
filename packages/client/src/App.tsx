@@ -5,6 +5,8 @@ import {
   hireCost,
   legalSpots,
   otherMarket,
+  previewPlacement,
+  projectedScores,
   turnsUntilMoonfall,
   type Action,
   type AdventurerDef,
@@ -19,7 +21,7 @@ import { CardZoomProvider } from './components/CardZoom.tsx';
 import { useZoomTrigger } from './components/cardZoomContext.ts';
 import { GuildView } from './components/GuildView.tsx';
 import { OpponentPanel } from './components/OpponentPanel.tsx';
-import { ResourceBadge, ResourcePip } from './components/ResourceBadge.tsx';
+import { ProjectedScore, ResourceBadge, ResourcePip } from './components/ResourceBadge.tsx';
 import { FinalScores } from './FinalScores.tsx';
 import { th } from './th.ts';
 import { WaitingRoom } from './WaitingRoom.tsx';
@@ -145,6 +147,9 @@ export function Table({ view, notice, onAction, adventurers = ADVENTURERS }: Tab
   if (!game) return null;
   const moonfallIn = game.phase === 'playing' ? turnsUntilMoonfall(game) : null;
   const me = game.seats[you];
+  // the engine's own projection, so the numbers shown match what the server will apply
+  const position = { adventurers, seats: game.seats };
+  const projected = projectedScores(position);
   const myTurn = game.phase === 'playing' && game.activeSeat === you;
   // a pick only stands while the card is still in the open market on your turn (a refreshed market drops it)
   const pick = myTurn && picked && game.markets[game.moon].faceUp.includes(picked.adventurerId) ? picked : null;
@@ -237,6 +242,7 @@ export function Table({ view, notice, onAction, adventurers = ADVENTURERS }: Tab
             </h2>
             <ResourceBadge kind="silver" amount={me.silver} label={th.table.silver} />
             <ResourceBadge kind="charm" amount={me.charms} label={th.table.charms} />
+            <ProjectedScore points={projected[you]} />
           </div>
           <div className="turn-controls">
             {canCharm && (
@@ -288,6 +294,7 @@ export function Table({ view, notice, onAction, adventurers = ADVENTURERS }: Tab
                 layout="own"
                 spots={myTurn ? legalSpots(me.guild) : []}
                 canPlace={pick !== null}
+                preview={pick ? (row, col) => previewPlacement(position, you, { ...pick, row, col }) : undefined}
                 onSpot={(row, col) => {
                   if (!pick) return;
                   onAction({ ...pick, row, col });
@@ -307,6 +314,7 @@ export function Table({ view, notice, onAction, adventurers = ADVENTURERS }: Tab
               placements={game.seats[i].guild}
               silver={game.seats[i].silver}
               charms={game.seats[i].charms}
+              projected={projected[i]}
               defs={defs}
             />
           ))}

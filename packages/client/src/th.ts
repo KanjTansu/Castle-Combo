@@ -112,6 +112,12 @@ export const th = {
     close: 'ปิด',
     emptySpot: (row: number, col: number) => `ช่องว่าง แถว ${row} คอลัมน์ ${col}`,
     opponents: 'คู่แข่ง',
+    projected: 'คะแนนคาดการณ์',
+    signed: (n: number) => (n > 0 ? `+${n}` : `${n}`),
+    scoreChange: (n: number) => `${n > 0 ? '+' : ''}${n} แต้ม`,
+    scoreAfter: (n: number) => `รวม ${n}`,
+    spotPreview: (silver: number, charms: number, change: number, score: number) =>
+      `ได้เหรียญเงิน ${silver} เครื่องราง ${charms} คะแนนคาดการณ์ ${score} แต้ม (${change > 0 ? '+' : ''}${change})`,
   },
   final: {
     title: 'คะแนนสุดท้าย',
