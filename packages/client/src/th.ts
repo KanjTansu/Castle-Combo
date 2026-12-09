@@ -164,7 +164,6 @@ export const th = {
       sets: 'ต่อชุด {set}',
       vial: 'เก็บ {res} ได้ {cap} ละ 1 แต้ม',
     },
-    discount: '{icon}{market} ถูกลง {n}',
   },
   // Development-only ?mock flow: the real rules in the browser, with bot Seats and the sample card catalog.
   mock: {

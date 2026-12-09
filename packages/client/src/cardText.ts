@@ -80,7 +80,3 @@ export function scoringTokens(scoring: Scoring): Token[] {
       return fillTemplate(s.vial, { res: silver, cap: scoring.capacity });
   }
 }
-
-export function discountTokens(discount: { market: Market; amount: number }): Token[] {
-  return fillTemplate(th.card.discount, { icon: { type: 'market', market: discount.market }, market: th.markets[discount.market], n: discount.amount });
-}

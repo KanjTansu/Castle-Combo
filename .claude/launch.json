@@ -6,6 +6,12 @@
       "runtimeExecutable": "node",
       "runtimeArgs": ["packages/server/src/index.ts"],
       "port": 2567
+    },
+    {
+      "name": "client-dev",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev", "-w", "@night-bazaar/client", "--", "--port", "5174", "--strictPort"],
+      "port": 5174
     }
   ]
 }

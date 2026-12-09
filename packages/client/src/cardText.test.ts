@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Effect, Scoring } from '@night-bazaar/engine';
-import { abilityTokens, discountTokens, effectTokens, fillTemplate, scoringTokens, type Token } from './cardText.ts';
+import { abilityTokens, effectTokens, fillTemplate, scoringTokens, type Token } from './cardText.ts';
 
 const text = (t: string) => ({ type: 'text', text: t }) as const;
 const silver = { type: 'resource', resource: 'silver' } as const;
@@ -70,19 +70,12 @@ describe('scoringTokens', () => {
   });
 });
 
-describe('discountTokens', () => {
-  it('names the market and the amount', () => {
-    expect(discountTokens({ market: 'moonlit', amount: 2 })).toEqual([{ type: 'market', market: 'moonlit' }, text('แผงจันทรา ถูกลง 2')]);
-  });
-});
-
 describe('no empty text tokens', () => {
   it('holds for every kind', () => {
     const all = [
       ...effectTokens({ to: 'opponents', charms: 1, per: { market: 'moonlit' } }),
       ...scoringTokens({ type: 'per', points: 1, area: 'cross' }),
       ...scoringTokens({ type: 'sets', points: 1, suits: ['smiths', 'seers', 'smiths'] }),
-      ...discountTokens({ market: 'daylight', amount: 1 }),
     ];
     for (const t of all) if (t.type === 'text') expect(t.text.length).toBeGreaterThan(0);
   });
