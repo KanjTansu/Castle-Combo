@@ -8,11 +8,11 @@ import type { Suit } from '@night-bazaar/engine';
 // fade into the card body along the bottom. Light comes from the upper left.
 // Never put text inside the SVG. Every colour is a CSS variable from theme.css.
 
-type Token = string;
+export type Token = string;
 type Tint = Suit | 'neutral';
 
-const fill = (token: Token, opacity?: number): CSSProperties => ({ fill: `var(--${token})`, fillOpacity: opacity });
-const stroke = (token: Token, width: number, extra?: CSSProperties): CSSProperties => ({
+export const fill = (token: Token, opacity?: number): CSSProperties => ({ fill: `var(--${token})`, fillOpacity: opacity });
+export const stroke = (token: Token, width: number, extra?: CSSProperties): CSSProperties => ({
   fill: 'none',
   stroke: `var(--${token})`,
   strokeWidth: width,
@@ -21,12 +21,12 @@ const stroke = (token: Token, width: number, extra?: CSSProperties): CSSProperti
   ...extra,
 });
 /** Line weights: 2 for outer outlines, 1.25 for inner details. */
-const OUTLINE = 2;
-const DETAIL = 1.25;
+export const OUTLINE = 2;
+export const DETAIL = 1.25;
 /** Filled shape with an ink outline. */
-const solid = (token: Token, width = OUTLINE): CSSProperties => ({ ...stroke('ink', width), fill: `var(--${token})` });
+export const solid = (token: Token, width = OUTLINE): CSSProperties => ({ ...stroke('ink', width), fill: `var(--${token})` });
 
-interface PortraitParts {
+export interface PortraitParts {
   market: Market;
   /** Unique prefix for gradient and clip ids, so many portraits can share a page. */
   uid: string;
@@ -38,7 +38,7 @@ interface PortraitParts {
  * A flat shape with two-tone cel shading: a shade crescent on the lower-right (light from the upper
  * left), an optional thin rim on the lit edge, and a bold outline on top.
  */
-function Cel(props: { id: string; d: string; fill: Token; rim?: boolean; depth?: number; outline?: number; transform?: string; union?: boolean }) {
+export function Cel(props: { id: string; d: string; fill: Token; rim?: boolean; depth?: number; outline?: number; transform?: string; union?: boolean }) {
   const depth = props.depth ?? 3;
   const width = props.outline ?? OUTLINE;
   // `union`: the path is several overlapping subpaths (curls, braid beads). Outline only the merged
@@ -61,7 +61,7 @@ function Cel(props: { id: string; d: string; fill: Token; rim?: boolean; depth?:
 }
 
 /** Four-point sparkle centred on (x, y). */
-function sparkle(x: number, y: number, r: number) {
+export function sparkle(x: number, y: number, r: number) {
   const k = r * 0.28;
   return `M${x} ${y - r} L${x + k} ${y - k} L${x + r} ${y} L${x + k} ${y + k} L${x} ${y + r} L${x - k} ${y + k} L${x - r} ${y} L${x - k} ${y - k} Z`;
 }
@@ -72,7 +72,7 @@ function sparkle(x: number, y: number, r: number) {
 const wireY = (x: number) => 16 + 56 * (x / 120) * (1 - x / 120);
 const LANTERNS = [12, 34, 86, 108];
 
-function Backdrop({ market, uid, tint }: PortraitParts & { tint: Tint }) {
+export function Backdrop({ market, uid, tint }: PortraitParts & { tint: Tint }) {
   const deepen = `${uid}-deepen`;
   const tintVar = tint === 'neutral' ? 'neutral-tint' : `suit-${tint}-tint`;
   const deepVar = tint === 'neutral' ? 'neutral-accent' : `suit-${tint}`;
@@ -142,7 +142,7 @@ function Awning({ market }: { market: Market }) {
 }
 
 /** Soft fade of the bust into the light card body below the portrait. Drawn last. */
-function BottomFade({ market, uid }: PortraitParts) {
+export function BottomFade({ market, uid }: PortraitParts) {
   const id = `${uid}-fade`;
   return (
     <g>
@@ -166,23 +166,23 @@ const SHOULDERS = 'M16 90 C18 72 36 62 60 62 C84 62 102 72 104 90 Z';
 /** Heads are drawn slightly large for a friendly, readable bust at mini size. */
 const HEAD_SCALE = 1.12;
 
-type Expression = 'smile' | 'grin' | 'smirk' | 'calm';
+export type Expression = 'smile' | 'grin' | 'smirk' | 'calm';
 
 /** Ground shadow behind the bust. */
-function GroundShadow() {
+export function GroundShadow() {
   return <ellipse cx="62" cy="90" rx="48" ry="8" style={fill('ground-shadow')} />;
 }
 
 /** Shared shoulders. `tilt` leans them (degrees), `broad` widens them (1 = standard build). */
-function Torso({ uid, cloth, tilt = 0, broad = 1 }: { uid: string; cloth: Token; tilt?: number; broad?: number }) {
+export function Torso({ uid, cloth, tilt = 0, broad = 1 }: { uid: string; cloth: Token; tilt?: number; broad?: number }) {
   return <Cel id={`${uid}-torso`} d={SHOULDERS} fill={cloth} rim transform={`rotate(${tilt} 60 90) translate(60 90) scale(${broad} 1) translate(-60 -90)`} />;
 }
 
 /** Circle as a path, so it can go through Cel or join other subpaths. */
-const circle = (cx: number, cy: number, r: number) => `M${cx - r} ${cy} a${r} ${r} 0 1 0 ${2 * r} 0 a${r} ${r} 0 1 0 ${-2 * r} 0 Z`;
+export const circle = (cx: number, cy: number, r: number) => `M${cx - r} ${cy} a${r} ${r} 0 1 0 ${2 * r} 0 a${r} ${r} 0 1 0 ${-2 * r} 0 Z`;
 
 /** A hand: a cel-shaded oval with one knuckle line. */
-function Hand({ id, x, y, skin, r = 6 }: { id: string; x: number; y: number; skin: Token; r?: number }) {
+export function Hand({ id, x, y, skin, r = 6 }: { id: string; x: number; y: number; skin: Token; r?: number }) {
   return (
     <>
       <Cel id={id} d={`M${x - r} ${y} a${r} ${r * 0.87} 0 1 0 ${2 * r} 0 a${r} ${r * 0.87} 0 1 0 ${-2 * r} 0 Z`} fill={skin} depth={1.8} />
@@ -192,7 +192,7 @@ function Hand({ id, x, y, skin, r = 6 }: { id: string; x: number; y: number; ski
 }
 
 /** A long handle (bow stave, hammer haft): ink core under a coloured stroke, plus a lit edge. */
-function Haft({ d, color, width = 3 }: { d: string; color: Token; width?: number }) {
+export function Haft({ d, color, width = 3 }: { d: string; color: Token; width?: number }) {
   return (
     <>
       <path d={d} style={stroke('ink', width + 2)} />
@@ -203,7 +203,7 @@ function Haft({ d, color, width = 3 }: { d: string; color: Token; width?: number
 }
 
 /** Soft radial glow for magical or hot props. */
-function Glow({ id, x, y, r, color }: { id: string; x: number; y: number; r: number; color: Token }) {
+export function Glow({ id, x, y, r, color }: { id: string; x: number; y: number; r: number; color: Token }) {
   return (
     <>
       <defs>
@@ -267,7 +267,7 @@ function Face({ expression }: { expression: Expression }) {
  * Ears, neck, face and expression. Hair goes in `back` (drawn behind the face) and `front`
  * (drawn over the forehead); headwear is part of `front`. `tilt` rotates the head around the neck.
  */
-function Head(props: { uid: string; skin: Token; expression: Expression; tilt?: number; back?: ReactNode; front?: ReactNode }) {
+export function Head(props: { uid: string; skin: Token; expression: Expression; tilt?: number; back?: ReactNode; front?: ReactNode }) {
   return (
     <g>
       <Cel id={`${props.uid}-neck`} d={NECK} fill={props.skin} depth={2.5} />
@@ -646,7 +646,7 @@ function SmithPortrait(p: PortraitParts) {
  * Torso, Head (skin, hair, expression, tilt), Cel and BottomFade, then register it here.
  * Suits without a portrait fall back to the passer-by.
  */
-const PORTRAITS: Partial<Record<Suit, (p: PortraitParts) => ReactNode>> = {
+const PORTRAITS: Partial<Record<Suit, Draw>> = {
   seers: SeerPortrait,
   alchemists: AlchemistPortrait,
   enchanters: EnchanterPortrait,
@@ -655,8 +655,15 @@ const PORTRAITS: Partial<Record<Suit, (p: PortraitParts) => ReactNode>> = {
   smiths: SmithPortrait,
 };
 
-export function SuitPortrait(props: { suit?: Suit; market: Market }) {
+export type Draw = (p: PortraitParts) => ReactNode;
+
+/** One portrait in the shared 120x90 frame, with its own id prefix for gradients and clips. */
+export function PortraitFrame(props: { draw: Draw; market: Market }) {
   const uid = `nb${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
-  const Draw = (props.suit && PORTRAITS[props.suit]) || PasserbyPortrait;
-  return <Frame>{Draw({ market: props.market, uid })}</Frame>;
+  return <Frame>{props.draw({ market: props.market, uid })}</Frame>;
+}
+
+/** The portrait of a Suit: also the fallback for an adventurer with no portrait of its own. */
+export function SuitPortrait(props: { suit?: Suit; market: Market }) {
+  return <PortraitFrame draw={(props.suit && PORTRAITS[props.suit]) || PasserbyPortrait} market={props.market} />;
 }

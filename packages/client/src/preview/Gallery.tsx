@@ -4,16 +4,31 @@ import { SuitIcon } from '../components/SuitIcon.tsx';
 import { SuitPortrait } from '../components/SuitPortrait.tsx';
 import { sampleCatalog } from './sampleCatalog.ts';
 
-// Development-only art review sheet (open with ?gallery): every portrait on both markets at the normal and the mini
+// Development-only art review sheet (open with ?gallery): every adventurer as a normal and a mini card, grouped by first Suit
+// (?gallery=seers shows one Suit), the Suit portraits that are the fallback, on both markets at the normal and the mini
 // card width, the six Suit badges, and the Bottled curse back on both markets at normal and mini size.
 const WIDTHS = [140, 48];
 const MARKETS: Market[] = ['moonlit', 'daylight'];
 const SUBJECTS: (Suit | undefined)[] = [undefined, ...SUITS];
 const sampleOf = (market: Market) => sampleCatalog.find((a) => a.market === market)!;
 
+const only = new URLSearchParams(location.search).get('gallery');
+
 export function Gallery() {
   return (
     <main style={{ display: 'grid', gap: 16, padding: 16, maxWidth: 'none' }}>
+      {SUITS.filter((suit) => !only || suit === only).map((suit) => (
+        <section key={suit} data-adventurers={suit} style={{ display: 'flex', gap: 12, alignItems: 'flex-end', flexWrap: 'wrap' }}>
+          {sampleCatalog
+            .filter((a) => a.suits?.[0] === suit)
+            .map((a) => (
+              <div key={a.id} data-adventurer={a.id} style={{ display: 'flex', gap: 4, alignItems: 'flex-end' }}>
+                <AdventurerCard def={a} size="normal" />
+                <AdventurerCard def={a} size="mini" />
+              </div>
+            ))}
+        </section>
+      ))}
       {MARKETS.map((market) => (
         <section key={market} style={{ display: 'flex', gap: 12, alignItems: 'flex-end', flexWrap: 'wrap' }}>
           {SUBJECTS.map((suit) => (
