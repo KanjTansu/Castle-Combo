@@ -4,7 +4,7 @@
 
 **Blocked by:** 13, 15
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Every adventurer in the data file has its own portrait, shown in the card's portrait area at normal, mini and enlarged size
 - [ ] Portraits are built from the shared pieces in `packages/client/src/components/SuitPortrait.tsx` (backdrop, head, torso, shading and prop helpers) and follow the art direction brief: same proportions, line weight, light direction and palette roles
