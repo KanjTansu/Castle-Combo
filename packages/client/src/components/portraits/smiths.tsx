@@ -4,7 +4,7 @@ import { Bottle, DETAIL, Figure, Glow, Haft, Hand, Raise, Scene, cel, circle, cr
 
 // Adventurers whose first Suit is Smiths: aprons, bandanas, hammers and the things they make.
 // Props stay below the cost coin (top left) and the Suit badges (top right) that the card lays over the portrait,
-// and on an adventurer with a discount the face, hand and prop stay above y 65, where the discount ribbon starts.
+// and the face, the raised hand and the prop stay above y 65, where a discount ribbon sits.
 
 /** A line drawn twice, ink under colour, for thin metal parts. */
 const wire = (d: string, color: string, width = 1.3) => (
@@ -27,7 +27,7 @@ export const SMITHS: Record<string, Draw> = {
     return (
       <Scene p={p} suit="smiths">
         <Figure u={u} cloth="suit-smiths" skin="skin-1" face="smile" tilt={-5} lean={3} garment={garb.apron(u, 'hair-brown')} back={hair.locks('hair-black')} front={<>{wear.bandana(u, 'daylight-awning-b')}{wear.glasses()}</>} />
-        <Raise u={u} x={86} cloth="suit-smiths" skin="skin-1">
+        <Raise u={u} x={86} y={58} cloth="suit-smiths" skin="skin-1">
           <Bottle u={u} y={-3} r={8.5} glass="suit-seers-tint" liquid="charm" />
           {wire('M-4 -19.5 L1.5 -15.5 L-3 -11.5 L2.5 -7', 'gold')}
         </Raise>
@@ -42,7 +42,7 @@ export const SMITHS: Record<string, Draw> = {
     return (
       <Scene p={p} suit="smiths">
         <Figure u={u} cloth="suit-smiths" skin="skin-2" face="grin" tilt={-6} lean={4} garment={garb.scarf(u, 'daylight-awning-b')} back={hair.curls(u, 'hair-brown')} front={hair.fringe(u, 'hair-brown')} />
-        <Raise u={u} x={86} y={64} cloth="suit-smiths" skin="skin-2">
+        <Raise u={u} x={86} y={58} cloth="suit-smiths" skin="skin-2">
           <path d="M-8 -18 L-9.5 -24.5 L-3.5 -20 Z M8 -18 L9.5 -24.5 L3.5 -20 Z" style={solid('suit-mercenaries-tint', DETAIL)} />
           {cel(u, 'pig', 'M-11 -12 a11 9 0 1 0 22 0 a11 9 0 1 0 -22 0 Z', 'suit-mercenaries-tint', { depth: 2.5 })}
           <ellipse cx="0" cy="-10" rx="4.2" ry="3" style={solid('suit-mercenaries-tint', 1)} />
@@ -53,8 +53,8 @@ export const SMITHS: Record<string, Draw> = {
             <circle cx="5.5" cy="-14.5" r="1" />
           </g>
           <path d="M-3 -20.6 h6" style={stroke('ink', 1.8)} />
-          <circle cx="0" cy="-27.5" r="3.4" style={solid('silver', 1.2)} />
-          <path d="M-1.2 -28.6 a2 2 0 0 1 2 -1" style={stroke('silver-shine', 0.9)} />
+          <circle cx="0" cy="-26.5" r="3.4" style={solid('silver', 1.2)} />
+          <path d="M-1.2 -27.6 a2 2 0 0 1 2 -1" style={stroke('silver-shine', 0.9)} />
         </Raise>
       </Scene>
     );
@@ -71,11 +71,11 @@ export const SMITHS: Record<string, Draw> = {
         <circle cx="31" cy="54" r="2.4" style={solid('hair-brown', DETAIL)} />
         <path d="M38 46 l3 -4 M40.5 50 l4 -1.5" style={stroke('specular', 1.5)} />
         <path d={sparkle(34, 41, 2.2)} style={fill('gold')} />
-        <Raise u={u} x={85} y={61} cloth="suit-smiths" skin="skin-3">
-          <path d="M-3 -5 L-3 -24 Q-2 -29 3.5 -31 L3.5 -5 Z" style={solid('silver', DETAIL)} />
-          <path d="M-1 -8 V-23" style={stroke('silver-shine', 1.2)} />
+        <Raise u={u} x={85} y={58} cloth="suit-smiths" skin="skin-3">
+          <path d="M-3 -5 L-3 -21 Q-2 -26 3.5 -28 L3.5 -5 Z" style={solid('silver', DETAIL)} />
+          <path d="M-1 -8 V-20" style={stroke('silver-shine', 1.2)} />
           <Haft d="M0 6 L0 -4" color="hair-brown" width={4} />
-          <path d={sparkle(4.5, -31, 3.2)} style={fill('specular')} />
+          <path d={sparkle(4.5, -28, 3.2)} style={fill('specular')} />
         </Raise>
       </Scene>
     );
@@ -87,11 +87,11 @@ export const SMITHS: Record<string, Draw> = {
     return (
       <Scene p={p} suit="smiths">
         <Figure u={u} cloth="suit-smiths" skin="skin-4" face="grin" tilt={-4} lean={4} broad={1.1} garment={garb.apron(u, 'portrait-cloth-dark')} front={<>{hair.beard(u, 'hair-black')}{wear.bandana(u, 'suit-mercenaries')}</>} />
-        <Raise u={u} x={85} cloth="suit-smiths" skin="skin-4">
-          <Glow id={`${u}-glow`} x={0} y={-28} r={13} color="daylight-glow" />
-          <path d="M-3 -7 L-3 -31 L0 -36 L3 -31 L3 -7 Z" style={solid('silver', DETAIL)} />
-          <path d="M-3 -20 L-3 -31 L0 -36 L3 -31 L3 -20 Z" style={solid('daylight-glow', DETAIL)} />
-          <path d="M0 -10 V-29" style={stroke('ink', 0.8)} />
+        <Raise u={u} x={85} y={58} cloth="suit-smiths" skin="skin-4">
+          <Glow id={`${u}-glow`} x={0} y={-24} r={13} color="daylight-glow" />
+          <path d="M-3 -7 L-3 -26 L0 -31 L3 -26 L3 -7 Z" style={solid('silver', DETAIL)} />
+          <path d="M-3 -17 L-3 -26 L0 -31 L3 -26 L3 -17 Z" style={solid('daylight-glow', DETAIL)} />
+          <path d="M0 -10 V-24" style={stroke('ink', 0.8)} />
           <Haft d="M0 6 L0 -5" color="hair-brown" />
           {wire('M-6 -6.5 H6', 'gold', 2.6)}
         </Raise>
@@ -104,12 +104,12 @@ export const SMITHS: Record<string, Draw> = {
     const u = p.uid;
     return (
       <Scene p={p} suit="smiths">
-        <Figure u={u} cloth="suit-smiths" skin="skin-4" face="calm" tilt={4} lean={-3} garment={garb.apron(u, 'portrait-cloth-mid')} back={hair.long(u, 'hair-silver')} front={<>{hair.parted(u, 'hair-silver')}{wear.band('suit-enchanters')}</>} />
-        <Raise u={u} side="left" x={38} y={66} cloth="suit-smiths" skin="skin-4">
-          <Glow id={`${u}-glow`} x={0} y={-23} r={16} color="charm" />
-          <Haft d="M0 6 L0 -18" color="hair-brown" />
-          {cel(u, 'hammer', 'M-9 -29 H9 V-18 H-9 Z', 'portrait-cloth-dark', { depth: 2 })}
-          <path d="M-3 -27 L3 -23.5 L-3 -20 M0 -27 V-20" style={stroke('charm', 1.4)} />
+        <Figure u={u} cloth="suit-smiths" skin="skin-4" face="calm" tilt={6} lean={-3} garment={garb.apron(u, 'portrait-cloth-mid')} back={hair.long(u, 'hair-silver')} front={<>{hair.parted(u, 'hair-silver')}{wear.band('suit-enchanters')}</>} />
+        <Raise u={u} side="left" x={39} y={58} cloth="suit-smiths" skin="skin-4">
+          <Glow id={`${u}-glow`} x={0} y={-17} r={16} color="charm" />
+          <Haft d="M0 6 L0 -12" color="hair-brown" />
+          {cel(u, 'hammer', 'M-9 -23 H9 V-12 H-9 Z', 'portrait-cloth-dark', { depth: 2 })}
+          <path d="M-3 -21 L3 -17.5 L-3 -14 M0 -21 V-14" style={stroke('charm', 1.4)} />
         </Raise>
         <path d={sparkle(27, 56, 2.2)} style={fill('charm')} />
       </Scene>
@@ -122,7 +122,7 @@ export const SMITHS: Record<string, Draw> = {
     return (
       <Scene p={p} suit="smiths">
         <Figure u={u} cloth="suit-smiths" skin="skin-1" face="smile" tilt={-5} lean={3} garment={garb.apron(u, 'hair-brown')} back={hair.bob(u, 'hair-black')} front={<>{hair.sweep(u, 'hair-black')}{wear.crescent(62, 28)}</>} />
-        <Raise u={u} x={87} y={68} cloth="suit-smiths" skin="skin-1">
+        <Raise u={u} x={85} y={58} cloth="suit-smiths" skin="skin-1">
           <Glow id={`${u}-glow`} x={0} y={-16} r={18} color="lantern-glow" />
           <circle cx="0" cy="-30.5" r="2.2" style={stroke('ink', DETAIL)} />
           {cel(u, 'lantern', circle(0, -16, 10), 'moonlit-mid', { depth: 2 })}
@@ -212,14 +212,14 @@ export const SMITHS: Record<string, Draw> = {
     return (
       <Scene p={p} suit="smiths">
         <Figure u={u} cloth="suit-smiths" skin="skin-3" face="smirk" tilt={7} lean={-4} garment={garb.lapels(u, 'card-body-daylight')} back={hair.cap(u, 'hair-brown')} front={<>{hair.moustache('hair-brown')}{wear.beret(u, 'suit-seers')}</>} />
-        <Raise u={u} side="left" x={37} y={68} cloth="suit-smiths" skin="skin-3">
-          <ellipse cx="0" cy="-28" rx="9" ry="3.4" style={solid('gold', DETAIL)} />
-          {cel(u, 'compass', circle(0, -17, 9.5), 'gold', { depth: 2 })}
-          <circle cx="0" cy="-17" r="6.8" style={solid('card-body-daylight', DETAIL)} />
-          <path d="M0 -23 L2.2 -17 L-2.2 -17 Z" style={fill('danger-on-card')} />
-          <path d="M0 -11 L2.2 -17 L-2.2 -17 Z" style={fill('suit-seers')} />
-          <circle cx="0" cy="-17" r="1" style={fill('ink')} />
-          <path d={star(0, -37, 4.2)} style={solid('gold', 1)} />
+        <Raise u={u} side="left" x={37} y={58} cloth="suit-smiths" skin="skin-3">
+          <ellipse cx="0" cy="-25" rx="9" ry="3.4" style={solid('gold', DETAIL)} />
+          {cel(u, 'compass', circle(0, -14, 9.5), 'gold', { depth: 2 })}
+          <circle cx="0" cy="-14" r="6.8" style={solid('card-body-daylight', DETAIL)} />
+          <path d="M0 -20 L2.2 -14 L-2.2 -14 Z" style={fill('danger-on-card')} />
+          <path d="M0 -8 L2.2 -14 L-2.2 -14 Z" style={fill('suit-seers')} />
+          <circle cx="0" cy="-14" r="1" style={fill('ink')} />
+          <path d={star(0, -33, 3.6)} style={solid('gold', 1)} />
         </Raise>
       </Scene>
     );
@@ -310,9 +310,9 @@ export const SMITHS: Record<string, Draw> = {
           back={hair.cap(u, 'hair-silver')}
           front={<>{hair.bigBeard(u, 'hair-silver')}{hair.moustache('hair-silver', true)}{wear.dome(u, 'hair-brown')}{<path d={star(60, 29.5, 3.4)} style={solid('gold', 1)} />}</>}
         />
-        <Raise u={u} x={80} y={64} cloth="suit-smiths" skin="skin-2">
-          <Haft d="M-12 30 L6 -15" color="hair-brown" />
-          <g transform="translate(7 -18) rotate(22)">
+        <Raise u={u} x={80} y={58} cloth="suit-smiths" skin="skin-2">
+          <Haft d="M-14 36 L5 -11" color="hair-brown" />
+          <g transform="translate(6 -13) rotate(22)">
             <rect x="-10" y="-6" width="20" height="12" rx="2" style={solid('gold')} />
             <rect x="-9" y="-5" width="18" height="2.6" rx="1.3" style={fill('specular', 0.7)} />
           </g>
@@ -328,11 +328,11 @@ export const SMITHS: Record<string, Draw> = {
       <Scene p={p} suit="smiths">
         <Figure u={u} cloth="suit-smiths" skin="skin-4" face="grin" tilt={4} lean={-3} garment={garb.strap('hair-brown')} back={hair.locks('hair-black')} front={<>{hair.moustache('hair-black')}{wear.disc(u, 'daylight-awning-b')}</>} />
         {wire('M50 71 a3.2 3.2 0 1 0 0.1 0 M49 77 L46 85 M51.5 77 L53 84', 'gold')}
-        <Raise u={u} x={85} cloth="suit-smiths" skin="skin-4">
-          <Haft d="M0 5 L0 -11" color="portrait-cloth-dark" />
-          {cel(u, 'pan', circle(0, -20, 9.5), 'portrait-cloth-neutral', { depth: 2 })}
-          <circle cx="0" cy="-20" r="6.4" style={solid('silver', 1)} />
-          <path d="M-4 -22 Q-3 -25 0 -25.6" style={stroke('specular', 1.2)} />
+        <Raise u={u} x={85} y={58} cloth="suit-smiths" skin="skin-4">
+          <Haft d="M0 5 L0 -7" color="portrait-cloth-dark" />
+          {cel(u, 'pan', circle(0, -16, 9.5), 'portrait-cloth-neutral', { depth: 2 })}
+          <circle cx="0" cy="-16" r="6.4" style={solid('silver', 1)} />
+          <path d="M-4 -18 Q-3 -21 0 -21.6" style={stroke('specular', 1.2)} />
         </Raise>
       </Scene>
     );
