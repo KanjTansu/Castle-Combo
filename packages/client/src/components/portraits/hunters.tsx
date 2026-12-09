@@ -79,7 +79,7 @@ export const HUNTERS: Record<string, Draw> = {
     return (
       <Scene p={p} suit="hunters">
         <Figure u={u} cloth="suit-hunters" skin="skin-2" face="smile" tilt={4} lean={-3} broad={1.06} garment={garb.ruff(u, 'hair-silver')} front={<>{hair.moustache('hair-brown', true)}{wear.fur(u, 'hair-brown')}</>} />
-        <Raise u={u} x={83} y={64} cloth="suit-hunters" skin="skin-2">
+        <Raise u={u} x={82} y={57} cloth="suit-hunters" skin="skin-2">
           {cel(u, 'hide', 'M-3 -33 H3 L5 -28 L12 -31 V-24 L7 -21 V-13 L12 -10 V-4 L5 -7 L0 -2 L-5 -7 L-12 -4 V-10 L-7 -13 V-21 L-12 -24 V-31 L-5 -28 Z', 'hair-auburn', { depth: 2 })}
           <path d="M-3.5 -25 Q0 -23 3.5 -25 M-3.5 -19 Q0 -17 3.5 -19 M-3.5 -13 Q0 -11 3.5 -13" style={stroke('hair-brown', DETAIL)} />
         </Raise>
