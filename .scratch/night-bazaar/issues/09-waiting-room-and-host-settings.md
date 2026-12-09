@@ -4,10 +4,20 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Up to 5 Seats; the host can close Seats and set the turn timer
-- [ ] Start is only possible with 2 or more filled Seats
-- [ ] Settings update live for everyone in the waiting room
-- [ ] Leaving frees the Seat
-- [ ] Missing, full and started Tables give clear Thai errors
+- [x] Up to 5 Seats; the host can close Seats and set the turn timer
+- [x] Start is only possible with 2 or more filled Seats
+- [x] Settings update live for everyone in the waiting room
+- [x] Leaving frees the Seat
+- [x] Missing, full and started Tables give clear Thai errors
+
+## Comments
+
+Built on branch `claude/waiting-room-09-1adbaf`. Notes for later tickets:
+
+- Room messages: host-only `setSeat {seat, status: 'open'|'closed'}`, `setTurnTimer {seconds: 0|60|120}`, `start`; refusals come back as `rejected` with `not-host`, `illegal-setting` or `not-enough-seats`.
+- `TableView` gains `seats[].status`, `host` and `turnTimer`. On `start` the room keeps only the filled Seats, so `seats` matches game Seat order.
+- Joins are refused in `onJoin` with `table-started` or `table-full`; `maxClients` is one more than the Seat count so a late joiner reaches that check. The client maps these errors and Colyseus's `not found`/`is locked` to Thai messages in `joinErrorText` (`App.tsx`).
+- Decision not in the spec: when the host leaves, host passes to the next human Seat in Seat order.
+- Ticket 10 adds the AI statuses to `SeatStatus` (`view.ts`, marked `shortcut:`); ticket 11 uses `turnTimer`.

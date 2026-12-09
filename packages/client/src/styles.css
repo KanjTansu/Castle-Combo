@@ -24,3 +24,8 @@ button.card:disabled { opacity: 0.6; }
 .grid { display: grid; grid-template-columns: repeat(3, 110px); gap: 6px; }
 .spot { height: 80px; border: 2px dashed #5b567f; border-radius: 6px; background: transparent; }
 .spot:enabled { border-color: #e8c66a; cursor: pointer; }
+.waiting { display: flex; flex-direction: column; gap: 12px; max-width: 420px; }
+.seats { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
+.seat { display: flex; gap: 12px; align-items: center; padding: 8px 12px; border-radius: 6px; background: #221f45; }
+.seat strong { flex: 1; }
+.seat.closed { opacity: 0.5; }
