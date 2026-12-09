@@ -16,6 +16,9 @@ const wire = (d: string, color: string, width = 1.3) => (
 /** One of a pair: a figure at four fifths of its size, `dx` to the side of the centre, raised so the face clears a discount band. */
 const half = (dx: number, node: ReactNode) => <g transform={`translate(${12 + dx} 4) scale(0.8)`}>{node}</g>;
 
+/** The bellows' pear-shaped board, nozzle end to the right. */
+const BOARD = 'M40 64 C40 55 54 54 62 58 L78 64 L78 66 L62 70 C54 74 40 73 40 64 Z';
+
 export const SMITHS: Record<string, Draw> = {
   /** Cracked-bottle mender: spectacles and a pale bandana, holding up a bottle whose crack is mended in gold. */
   'daylight-02': (p) => {
@@ -158,25 +161,34 @@ export const SMITHS: Record<string, Draw> = {
     );
   },
 
-  /** Forge apprentice: a small soot-cheeked youngster with spiky hair, pumping a bellows bigger than the job needs. */
+  /** Forge apprentice: a small soot-cheeked youngster with spiky hair, squeezing a pear-shaped bellows by its two handles. */
   'daylight-27': (p) => {
     const u = p.uid;
     return (
-      <Scene p={p} suit="smiths">
+      <Scene
+        p={p}
+        suit="smiths"
+        over={
+          <>
+            <Haft d="M42 62 L31 59" color="hair-brown" width={3.4} />
+            <Haft d="M42 73 L31 76" color="hair-brown" width={3.4} />
+            {wire('M78 69 H90', 'silver', 2.4)}
+            {cel(u, 'board2', BOARD, 'hair-brown', { transform: 'translate(0 8)' })}
+            {cel(u, 'leather', BOARD, 'card-body-daylight', { transform: 'translate(0 4)', outline: DETAIL })}
+            <path d="M45 72.5 v4 M51 73 v4 M57 72.4 v4 M63 70.4 v4 M69 68.8 v4 M75 67 v4" style={stroke('ink', 1)} />
+            {cel(u, 'board', BOARD, 'hair-brown', { rim: true })}
+            <circle cx="53" cy="64" r="2.6" style={fill('ink')} />
+            <g style={solid('specular', 0.8)}>
+              <circle cx="94" cy="66" r="2.4" />
+              <circle cx="95.5" cy="72.5" r="1.6" />
+              <circle cx="92" cy="60.5" r="1.3" />
+            </g>
+            <Hand id={`${u}-hl`} x={31} y={59} skin="skin-2" r={5} />
+            <Hand id={`${u}-hr`} x={31} y={76} skin="skin-2" r={5} />
+          </>
+        }
+      >
         <Figure u={u} cloth="suit-smiths" skin="skin-2" face="grin" tilt={6} lean={-4} broad={0.86} garment={garb.apron(u, 'hair-brown')} front={<>{hair.spikes(u, 'hair-auburn')}{<ellipse cx="51" cy="50.5" rx="3" ry="1.8" style={fill('ink', 0.3)} />}</>} />
-        <Haft d="M43 68 L33 63" color="hair-brown" />
-        <Haft d="M43 75 L33 80" color="hair-brown" />
-        {wire('M77 71 H89', 'silver', 2.4)}
-        {cel(u, 'bellows', 'M42 66 Q56 57 70 66 L78 71 L70 76 Q56 85 42 76 Z', 'card-body-daylight', { rim: true })}
-        <path d="M50 63.5 V78.5 M57 62.5 V79.5 M64 63.5 V78.5" style={stroke('ink', DETAIL)} />
-        <path d="M70 66 L78 71 L70 76 Z" style={solid('hair-brown', DETAIL)} />
-        <g style={solid('specular', 0.8)}>
-          <circle cx="93" cy="68" r="2.4" />
-          <circle cx="95" cy="74.5" r="1.6" />
-          <circle cx="91" cy="62" r="1.3" />
-        </g>
-        <Hand id={`${u}-hl`} x={33} y={63} skin="skin-2" r={5} />
-        <Hand id={`${u}-hr`} x={33} y={80} skin="skin-2" r={5} />
       </Scene>
     );
   },
