@@ -79,7 +79,7 @@ A host opens a Table, shares a Room code, fills empty seats with AI players, and
 44. As a player, I want each remaining Charm to be worth 1 point, so that saving Charms is a real choice.
 45. As a player, I want ties broken by most leftover Silver, counting all the Silver I hold at game end including what goes onto my Vials, and shared victory if still tied, so that the winner is clear.
 46. As a player, I want a final-score screen with a per-adventurer breakdown for every Seat, so that I understand how the scores came about.
-47. As a host, I want a rematch button that starts a new game at the same Table with the same Seats and settings, leaving out any human who has already left the Table and refusing to start with fewer than 2 Seats, so that we can play again quickly.
+47. As a host, I want a rematch button that starts a new game at the same Table with the same Seats and settings, keeping a disconnected human's Seat under Takeover, leaving out any human who has left the Table for good and refusing to start with fewer than 2 Seats, so that we can play again quickly.
 
 ### AI players
 
@@ -90,8 +90,8 @@ A host opens a Table, shares a Room code, fills empty seats with AI players, and
 ### Connection problems
 
 51. As a player, I want my Seat taken over by Veteran AI if I am disconnected for 30 seconds, so that the game continues without me.
-52. As a player, I want my Seat handed back when I reconnect, so that I can keep playing my own game.
-53. As a player, I want the AI to play my turn when the turn timer runs out, so that one slow player does not stall the Table.
+52. As a player, I want my Seat held for 10 minutes after I disconnect and handed back when I reconnect within that time (after it I have left the Table for good), so that I can keep playing my own game.
+53. As a player, I want the AI to play my turn when the turn timer runs out and my Seat handed back for my next turn, so that one slow player does not stall the Table.
 54. As a player, I want to see which Seats are currently under Takeover, so that I know who is really playing.
 55. As a player, I want the server to reject any illegal move I send, so that nobody can cheat by modifying their client.
 56. As a player, I want deck order hidden from every client, so that nobody can see upcoming adventurers.
