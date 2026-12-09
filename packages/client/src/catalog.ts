@@ -1,3 +1,4 @@
-import { ADVENTURERS, type AdventurerDef } from '@night-bazaar/engine';
+import type { AdventurerDef } from '@night-bazaar/engine';
 
-export const adventurerById: Record<string, AdventurerDef> = Object.fromEntries(ADVENTURERS.map((a) => [a.id, a]));
+// Lookup by id for one catalog: the engine's ADVENTURERS in a real game, the sample catalog on the dev pages.
+export const indexById = (adventurers: AdventurerDef[]): Record<string, AdventurerDef> => Object.fromEntries(adventurers.map((a) => [a.id, a]));

@@ -88,6 +88,12 @@
   --danger-on-card: #a3261c; /* on light card bodies, 6.2:1+ */
   --notice: #8fd3ff;
 
+  /* Bottled curse: the face-down back (on --surface-raised) and the small bottle glyph */
+  --bottle-glass: #3d3478;
+  --bottle-cork: #a8743f;
+  --bottle-brew: #5b2a7a;
+  --bottle-glow: rgb(230 163 255 / 0.22);
+
   /* Lantern string across every portrait */
   --lantern-wire: #3a3150;
   --lantern-glow: #ffe6a0;

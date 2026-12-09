@@ -84,12 +84,14 @@ Vary skin and hair across the cast (no two neighbouring Suits share both). Use t
 - **Cost:** a round `--cost-coin` coin, `--silver` face, `--silver-edge` ring, a `--silver-shine` highlight at the upper left, and a Mitr number in `--card-text`. It overlaps the portrait's top-left corner, inset `--space-1`.
 - **Suit badges:** hexagons stacked down the portrait's top-right corner, inset `--space-1`, first Suit on top.
 - **Name:** Mitr 600 in `--card-text`, centred, one line with ellipsis, about 0.17W tall.
-- **Ability line:** two lines of 10 to 11px Noto Sans Thai in `--card-text`, centred, with inline Suit, Silver and Charm icons. Empty until the engine supplies abilities (ticket 06). A one-line discount pill sits on the bottom edge of the portrait.
-- **Scoring box:** two lines tall at the bottom. Empty until the engine supplies scoring (ticket 07).
+- **Card data:** everything on a card comes from the engine's `AdventurerDef` (`suits`, `ability`, `scoring`, `discount`, `moon`); `cardText.ts` turns it into text and inline icon tokens through the templates in `th.card`. The drawn text is decorative; screen readers get `th.cardLines` (the same sentences as `th.cardText`). There is no client-side stand-in model any more.
+- **Ability line:** two lines of 10 to 11px Noto Sans Thai in `--card-text`, centred, one line per Effect (who gains, Silver and/or Charms, optional "per" a Suit badge, a market tile or a bottle glyph). A one-line discount pill (market tile, market name, amount) sits on the bottom edge of the portrait.
+- **Moon icon:** a round crescent badge under the cost coin, indigo with a gold crescent when the Moon moves to the Moonlit Stalls, amber with a pale sun-gold crescent for the Daylight Stalls.
+- **Scoring box:** two lines tall at the bottom.
   - `--card-box` fill with a 1px `--card-box-edge-{market}` edge, `--radius-md`, inset `--space-1`.
-  - A round points coin on the left (`--moonlit-deep` or `--daylight-deep` fill, white Mitr number) and the condition text on the right. Reserved and empty for now.
+  - A round points coin on the left (`--moonlit-deep` or `--daylight-deep` fill, white Mitr number) and the condition text on the right: per (a Suit or any adventurer, in the Guild or its row, column or cross with a 3x3 grid glyph), distinct Suits, missing Suits, a set of Suit badges, or a Vial (a bottle with its capacity instead of the coin).
 - **Mini card:** frame plus portrait only, cropped to fill; one `--suit-chip-mini` badge in the top-right corner; no text; the name goes in `aria-label`/`title`.
-- **Bottled curse:** a card back. Indigo or amber frame, `--surface-raised` body, a stoppered bottle silhouette, no badge, no portrait.
+- **Bottled curse:** the face-down back, the same at normal, mini and enlarged size. The market frame (indigo dots or amber stripes), a `--surface-raised` body with a soft `--bottle-glow`, and a corked round bottle (`--bottle-glass`, `--bottle-cork`) holding a dark `--bottle-brew` with a `--charm` swirl. No cost, badge, portrait or text; its accessible name is "ขวดต้องสาป".
 
 ## Table layout (2-5 Seats, no scrolling)
 
@@ -97,19 +99,20 @@ Vary skin and hair across the cast (no two neighbouring Suits share both). Use t
 
 Three columns sit under a top bar: **Markets** (left) | **Your Guild** (centre) | **Opponent rail** (right).
 
-- **Top bar** (`--topbar-h`): title, room code, turn status and notice, plus your Silver and Charms.
-- **Markets:** Moonlit Stalls above Daylight Stalls, 3 normal cards each, with a deck stack and count. The open market gets a `--gold` ring and the Moon token.
-- **Guild:** 3x3 normal cards. Empty spots use a dashed `--line-subtle` border; legal spots turn `--gold`.
-- **Rail** (`--rail-w`): one panel per opponent, holding the name, Silver and Charm chips, then a 3x3 grid of mini cards.
+- **Top bar** (`--topbar-h`): title, room code, turn status, the Moonfall countdown pill and the notice. Moonfall itself is a toast fixed under the bar: it takes no layout space and never takes the pointer.
+- **Markets:** Moonlit Stalls above Daylight Stalls, 3 normal cards each (the coin shows your price after discounts), each with a compact "Bottled curse" button under it. A footer holds the deck count and the discard pile, whose names open as a popover over the cards. The open market gets a `--gold` ring and the Moon token.
+- **Guild** (centre): a head row (name, Silver, Charms), one reserved 28px row for the Charm actions and the neighbor choice (it wraps on narrow columns), then the Guild window. Guilds grow in any direction, so the window is the bounding box of your cards plus, on your turn (or while empty), the legal spots; cells outside both are blank gaps. The window can reach 4 x 4, so its cards scale down to fit the space left (container query units drive `--card-w`, `--card-h`, frame, coin, badge and text sizes, never above the token size, always 5:7): no overflow, no scrolling. Legal spots use a dashed gold border, bright when a card is picked.
+- **Rail** (`--rail-w`): one panel per opponent, clockwise from you, holding the name, Silver and Charm chips, then their placed cards moved into a fixed 3x3 frame of mini cards.
   - Click or press Enter on a panel to enlarge that Guild in an overlay over the centre column at normal size. Esc closes it.
   - The active Seat gets a gold ring.
 
 **Changed from the first brief:** cards are now 5:7 instead of 5:6. Mini cards keep 5:6.
 
-| Viewport | Card | Mini | Rail | Height check (Guild column) |
-|---|---|---|---|---|
-| 1440x900 | 140x196 | 48x58 | 340px, 2x2 | 48 bar + 28 header + 3x196 + 16 = 680 of 900 |
-| 1280x720 | 125x175 | 40x48 | 290px, 2x2 | 44 + 28 + 3x175 + 16 = 613 of 720 |
-| 1024x768 | 116x162 | 36x43 | 224px, 1x4 | 44 + 28 + 3x162 + 16 = 574 of 768; the rail needs about 690 of 700 |
+| Viewport | Card (market, Guild cap) | Mini | Rail | Market column height | Own Guild 4x4, worst case |
+|---|---|---|---|---|---|
+| 1440x900 | 140x196 | 48x58 | 340px, 2x2 | 2x306 + 16 = 628 of 812 | 552x716 left: 124px cards |
+| 1280x720 | 125x175 | 40x48 | 290px, 2x2 | 2x285 + 16 = 586 of 636 | 487x504 left: 86px cards |
+| 1180x820 | 116x162 | 36x43 | 224px, 1x4 | 2x260 + 8 = 528 of 752 | 528x632 left: 109px cards |
+| 1024x768 | 116x162 | 36x43 | 224px, 1x4 | 2x260 + 8 = 528 of 700 | 372x544 left: 87px cards |
 
-The market column at 1280x720 needs 2x(28 + 175) + 16 = 422px, which fits. Widths are unchanged from the first brief. With 2-3 Seats the rail keeps its width and leaves space empty.
+A market is border 4 + padding + header 32 + card + bottle button 26 + footer 24. "Worst case" is your turn with a card picked, Charm buttons and a neighbor choice showing (two or three control rows). Widths are unchanged from the first brief. With 2-3 Seats the rail keeps its width and leaves space empty.

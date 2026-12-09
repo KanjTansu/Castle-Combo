@@ -6,7 +6,7 @@
 
 **Status:** ready-for-agent
 
-- [ ] Every ability family in the spec resolves correctly through applyAction, counting the placed adventurer
-- [ ] Neighbor abilities ask the active player to choose before or after; with 2 seats both are the same opponent
-- [ ] Opponent abilities reach every other Seat
-- [ ] No ability logic is written per card; all come from data
+- [x] Every ability family in the spec resolves correctly through applyAction, counting the placed adventurer
+- [x] Neighbor abilities ask the active player to choose before or after; with 2 seats both are the same opponent
+- [x] Opponent abilities reach every other Seat
+- [x] No ability logic is written per card; all come from data

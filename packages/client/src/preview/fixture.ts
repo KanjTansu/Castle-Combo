@@ -1,95 +1,68 @@
-import { GUILD_SIZE, type Placement } from '@night-bazaar/engine';
+import type { Market, Placement } from '@night-bazaar/engine';
 import type { TableView } from '../../../server/src/view.ts';
-import type { CardInfo, Resource, ScoringInfo } from '../cardInfo.ts';
-import { adventurerById } from '../catalog.ts';
-import { SUITS, type Suit } from '../suits.ts';
 import { th } from '../th.ts';
+import { sampleCatalog } from './sampleCatalog.ts';
 
-// Development-only table fixture for ?preview=N: N Seats, you are Seat 0 and it is your turn.
-// shortcut: Suits, Silver and Charms are invented here until tickets 02, 06 and 13 put them in the engine and the view.
+// Development-only table fixture for ?preview=N: N Seats over the sample catalog, you are Seat 0 and it is your turn.
+// Your Guild is a 2x2 block with one Bottled curse, so on your turn its window (cards plus legal spots) is 4 x 4, the largest.
+// The open market shows a card whose ability names one neighbor, an affordable card and one you cannot afford.
 
+const MINE: Placement[] = [
+  { adventurerId: 'moonlit-03', row: 0, col: 0 }, // discount: the Moonlit Stalls cost 1 less
+  { adventurerId: 'daylight-02', row: 0, col: 1 },
+  { adventurerId: 'moonlit-05', row: 1, col: 0 },
+  { adventurerId: 'daylight-05', row: 1, col: 1, bottled: true },
+];
+const FACE_UP: Record<Market, string[]> = {
+  moonlit: ['moonlit-09', 'moonlit-02', 'moonlit-11'],
+  daylight: ['daylight-01', 'daylight-03', 'daylight-08'],
+};
+const DISCARD: Record<Market, string[]> = { moonlit: ['moonlit-04', 'moonlit-06'], daylight: ['daylight-06'] };
 const OPPONENT_GUILD_SIZES = [9, 2, 6, 4];
-const MY_GUILD_SIZE = 5;
+// a Guild filled in this order stays connected at every size
+const SNAKE = [
+  [0, 0], [0, 1], [0, 2], [1, 2], [1, 1], [1, 0], [2, 0], [2, 1], [2, 2],
+];
 
-const numberOf = (id: string) => Number(id.slice(-2));
-
-// 1 or 2 Suits per adventurer, from the id alone: deterministic, and every Suit shows up.
-export function previewSuitsOf(id: string): Suit[] {
-  const n = numberOf(id);
-  const shift = id.startsWith('daylight') ? 3 : 0;
-  const suits = [SUITS[(n + shift) % SUITS.length]];
-  if (n % 3 === 0) suits.push(SUITS[(n + shift + 2) % SUITS.length]);
-  return suits;
-}
-
-const ABILITY_KINDS = ['gain', 'gainPerSuit', 'gainPerNeighborSuit', 'opponentsGain'] as const;
-const SCORING_VARIANTS = ['guild', 'row', 'column', 'cross', 'distinct', 'missing', 'ifMissing', 'vial'] as const;
-
-// Sample ability, scoring, discount and Moon icon from the id alone: deterministic, and every kind shows up across the 48 ids.
-// The Suit a card mentions is usually one of its own Suits.
-export function previewInfoOf(id: string): CardInfo {
-  const market = adventurerById[id]?.market ?? (id.startsWith('daylight') ? 'daylight' : 'moonlit');
-  const i = numberOf(id) - 1 + (market === 'daylight' ? 24 : 0);
-  const own = previewSuitsOf(id);
-  const suitFor = (salt: number): Suit => (i % 7 === 6 ? SUITS[(i * 5 + salt) % SUITS.length] : own[(i + salt) % own.length]);
-  const resource = (['silver', 'charm'] as Resource[])[(i >> 1) % 2];
-  const amount = 1 + (i % 3);
-  const info: CardInfo = {};
-
-  if (i % 5 !== 4) {
-    const kind = ABILITY_KINDS[i % ABILITY_KINDS.length];
-    info.ability = kind === 'gain' || kind === 'opponentsGain' ? { kind, resource, amount } : { kind, resource, amount, suit: suitFor(0) };
-  }
-
-  const points = 1 + (i % 4);
-  const variant = SCORING_VARIANTS[(i * 3 + 1) % SCORING_VARIANTS.length];
-  const scoring: ScoringInfo =
-    variant === 'distinct'
-      ? { kind: 'perDistinctSuit', points }
-      : variant === 'missing'
-        ? { kind: 'perMissingSuit', points }
-        : variant === 'ifMissing'
-          ? { kind: 'ifSuitMissing', points: points + 2, suit: suitFor(1) }
-          : variant === 'vial'
-            ? { kind: 'vial', capacity: 4 + (i % 3), pointsPerSilver: 1 + (i % 2) }
-            : { kind: 'perSuit', points, suit: suitFor(1), scope: variant };
-  info.scoring = scoring;
-
-  if (i % 3 === 0) info.discount = { market: Math.floor(i / 3) % 2 === 0 ? 'moonlit' : 'daylight', amount: 1 + (i % 2) };
-  if (i % 7 === 3) info.moonIcon = true;
-  return info;
-}
-
-export function buildFixture(seatCount: number) {
-  // ids 01-03 of each market are face up; everything after them is dealt to Guilds, alternating markets.
-  const pool = Array.from({ length: 21 }, (_, i) => i + 4).flatMap((n) => {
-    const two = String(n).padStart(2, '0');
-    return [`moonlit-${two}`, `daylight-${two}`];
-  });
-  const guildOf = (size: number): Placement[] =>
-    pool.splice(0, size).map((adventurerId, i) => {
-      const cell = (i * 4) % (GUILD_SIZE * GUILD_SIZE); // 4 and 9 are coprime: distinct spots, scattered
-      return { adventurerId, row: Math.floor(cell / GUILD_SIZE), col: cell % GUILD_SIZE };
+export function buildFixture(seatCount: number): { view: TableView } {
+  const used = new Set([...MINE.map((p) => p.adventurerId), ...Object.values(FACE_UP).flat(), ...Object.values(DISCARD).flat()]);
+  const pool = sampleCatalog.map((a) => a.id).filter((id) => !used.has(id));
+  // opponents' Guilds: alternate markets, and every other one sits at negative coordinates (Guilds grow in any direction)
+  const opponentGuild = (size: number, j: number): Placement[] => {
+    const shift = j % 2 ? -1 : 0;
+    return SNAKE.slice(0, size).map(([row, col], i) => {
+      const market: Market = i % 2 ? 'daylight' : 'moonlit';
+      const index = pool.findIndex((id) => id.startsWith(market));
+      const [adventurerId] = pool.splice(index === -1 ? 0 : index, 1);
+      return { adventurerId, row: row + shift, col: col + shift, ...(i === 4 && j === 0 && { bottled: true as const }) };
     });
+  };
+  const seats = Array.from({ length: seatCount }, (_, i) =>
+    i === 0
+      ? { guild: MINE, silver: 4, charms: 2 }
+      : { guild: opponentGuild(OPPONENT_GUILD_SIZES[(i - 1) % OPPONENT_GUILD_SIZES.length], i - 1), silver: 3 + i * 2, charms: i % 3 },
+  );
+  const deckCount = (market: Market) => pool.filter((id) => id.startsWith(market)).length;
 
-  const sizes = Array.from({ length: seatCount }, (_, i) => (i === 0 ? MY_GUILD_SIZE : OPPONENT_GUILD_SIZES[(i - 1) % OPPONENT_GUILD_SIZES.length]));
-  const faceUp = (market: string) => [1, 2, 3].map((n) => `${market}-0${n}`);
-
-  const view: TableView = {
-    roomCode: 'ABC123',
-    seats: Array.from({ length: seatCount }, (_, i) => ({ name: th.preview.seatName(i) })),
-    you: 0,
-    game: {
-      markets: {
-        moonlit: { faceUp: faceUp('moonlit'), deckCount: 15, discard: [] },
-        daylight: { faceUp: faceUp('daylight'), deckCount: 14, discard: [] },
+  return {
+    view: {
+      roomCode: 'ABC123',
+      seats: Array.from({ length: seatCount }, (_, i) => ({ status: 'human' as const, name: th.preview.seatName(i) })),
+      you: 0,
+      host: 0,
+      turnTimer: 60,
+      game: {
+        markets: {
+          moonlit: { faceUp: FACE_UP.moonlit, deckCount: deckCount('moonlit'), discard: DISCARD.moonlit },
+          daylight: { faceUp: FACE_UP.daylight, deckCount: deckCount('daylight'), discard: DISCARD.daylight },
+        },
+        moon: 'moonlit',
+        seats,
+        activeSeat: 0,
+        firstSeat: 0,
+        charmSpent: false,
+        phase: 'playing',
       },
-      moon: 'moonlit',
-      seats: sizes.map((size) => ({ guild: guildOf(size) })),
-      activeSeat: 0,
-      phase: 'playing',
     },
   };
-  const resources = Array.from({ length: seatCount }, (_, i) => ({ silver: 3 + i * 2, charms: i % 3 }));
-  return { view, suitsOf: previewSuitsOf, infoOf: previewInfoOf, resources };
 }

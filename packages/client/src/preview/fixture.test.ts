@@ -1,114 +1,92 @@
 import { describe, expect, it } from 'vitest';
-import { ADVENTURERS, GUILD_SIZE } from '@night-bazaar/engine';
-import { adventurerById } from '../catalog.ts';
-import { SUITS } from '../suits.ts';
-import { buildFixture, previewInfoOf, previewSuitsOf } from './fixture.ts';
+import { GUILD_SIZE, hireCost, legalSpots, turnsUntilMoonfall, type Placement } from '@night-bazaar/engine';
+import { indexById } from '../catalog.ts';
+import { guildWindow } from '../guildCells.ts';
+import { buildFixture } from './fixture.ts';
+import { sampleCatalog } from './sampleCatalog.ts';
+
+const defs = indexById(sampleCatalog);
+
+// every placement after the first touches an earlier one, as the placement rules require
+function connected(guild: Placement[]) {
+  return guild.every((p, i) => i === 0 || guild.slice(0, i).some((q) => Math.abs(q.row - p.row) + Math.abs(q.col - p.col) === 1));
+}
 
 describe.each([2, 3, 4, 5])('preview fixture with %i Seats', (n) => {
-  const { view, suitsOf, resources } = buildFixture(n);
+  const { view } = buildFixture(n);
   const game = view.game!;
+  const ids = [
+    ...game.seats.flatMap((s) => s.guild.map((p) => p.adventurerId)),
+    ...game.markets.moonlit.faceUp,
+    ...game.markets.daylight.faceUp,
+    ...game.markets.moonlit.discard,
+    ...game.markets.daylight.discard,
+  ];
 
-  it('has N named Seats, you are Seat 0 and it is your turn', () => {
+  it('has N filled Seats; you are Seat 0, the host, and it is your turn', () => {
     expect(view.seats).toHaveLength(n);
     expect(game.seats).toHaveLength(n);
-    expect(resources).toHaveLength(n);
-    expect(view.seats.every((s) => s.name.length > 0)).toBe(true);
-    expect(view.you).toBe(0);
-    expect(game.activeSeat).toBe(0);
+    expect(view.seats.every((s) => s.status === 'human' && s.name.length > 0)).toBe(true);
+    expect([view.you, view.host, game.activeSeat]).toEqual([0, 0, 0]);
     expect(game.phase).toBe('playing');
+    expect(game.charmSpent).toBe(false);
+    expect([0, 60, 120]).toContain(view.turnTimer);
+    expect(game.firstSeat).toBeGreaterThanOrEqual(0);
+    expect(game.firstSeat).toBeLessThan(n);
+    expect(turnsUntilMoonfall(game)).not.toBeNull();
   });
 
-  it('gives you 5 placed adventurers and opponents 2 to 9', () => {
-    expect(game.seats[0].guild).toHaveLength(5);
-    for (const seat of game.seats.slice(1)) {
-      expect(seat.guild.length).toBeGreaterThanOrEqual(2);
-      expect(seat.guild.length).toBeLessThanOrEqual(9);
+  it('gives every Seat Silver and Charms, and you a Charm to spend', () => {
+    for (const s of game.seats) {
+      expect(s.silver).toBeGreaterThanOrEqual(0);
+      expect(s.charms).toBeGreaterThanOrEqual(0);
     }
+    expect(game.seats[0].charms).toBeGreaterThan(0);
   });
 
-  it('keeps every placement inside the 3x3 Guild with no spot used twice', () => {
-    for (const seat of game.seats) {
-      const spots = seat.guild.map((p) => `${p.row},${p.col}`);
-      expect(new Set(spots).size).toBe(spots.length);
-      for (const p of seat.guild) {
-        expect(p.row).toBeGreaterThanOrEqual(0);
-        expect(p.row).toBeLessThan(GUILD_SIZE);
-        expect(p.col).toBeGreaterThanOrEqual(0);
-        expect(p.col).toBeLessThan(GUILD_SIZE);
+  it('builds every Guild by the placement rules: distinct spots, connected, at most 3 wide and 3 tall', () => {
+    for (const { guild } of game.seats) {
+      expect(new Set(guild.map((p) => `${p.row},${p.col}`)).size).toBe(guild.length);
+      expect(guild.length).toBeLessThanOrEqual(GUILD_SIZE * GUILD_SIZE);
+      expect(connected(guild)).toBe(true);
+      for (const axis of ['row', 'col'] as const) {
+        const values = guild.map((p) => p[axis]);
+        if (values.length) expect(Math.max(...values) - Math.min(...values)).toBeLessThan(GUILD_SIZE);
       }
     }
   });
 
-  it('uses no adventurer twice across Guilds and face-up Markets', () => {
-    const ids = [...game.seats.flatMap((s) => s.guild.map((p) => p.adventurerId)), ...game.markets.moonlit.faceUp, ...game.markets.daylight.faceUp];
+  it('gives your Guild a Bottled curse and a 4-wide window on your turn', () => {
+    const mine = game.seats[0].guild;
+    expect(mine.some((p) => p.bottled)).toBe(true);
+    expect(guildWindow(mine, legalSpots(mine)).cols).toBe(4);
+  });
+
+  it('uses each adventurer once, all from the sample catalog', () => {
     expect(new Set(ids).size).toBe(ids.length);
+    for (const id of ids) expect(defs[id]).toBeDefined();
     expect(game.markets.moonlit.faceUp).toHaveLength(3);
     expect(game.markets.daylight.faceUp).toHaveLength(3);
+    expect(game.markets.moonlit.discard.length + game.markets.daylight.discard.length).toBeGreaterThan(0);
   });
 
-  it('only uses adventurer ids that exist in the engine catalog', () => {
-    const ids = [...game.seats.flatMap((s) => s.guild.map((p) => p.adventurerId)), ...game.markets.moonlit.faceUp, ...game.markets.daylight.faceUp];
-    for (const id of ids) expect(adventurerById[id]).toBeDefined();
+  it('keeps every adventurer in its own market', () => {
+    for (const market of ['moonlit', 'daylight'] as const)
+      for (const id of [...game.markets[market].faceUp, ...game.markets[market].discard]) expect(defs[id].market).toBe(market);
   });
 
-  it('gives every Seat Silver and Charms', () => {
-    for (const r of resources) {
-      expect(r.silver).toBeGreaterThan(0);
-      expect(r.charms).toBeGreaterThanOrEqual(0);
+  it('opens a market that offers a neighbor card, an affordable card and one you cannot afford', () => {
+    const open = game.markets[game.moon].faceUp;
+    const me = game.seats[0];
+    const cost = (id: string) => hireCost(sampleCatalog, me.guild, id);
+    expect(open.some((id) => defs[id].ability?.some((e) => e.to === 'neighbor') && cost(id) <= me.silver)).toBe(true);
+    expect(open.some((id) => cost(id) > me.silver)).toBe(true);
+  });
+
+  it('counts each deck as the catalog adventurers not shown anywhere', () => {
+    for (const market of ['moonlit', 'daylight'] as const) {
+      const shown = ids.filter((id) => defs[id].market === market).length;
+      expect(game.markets[market].deckCount).toBe(sampleCatalog.filter((a) => a.market === market).length - shown);
     }
-  });
-
-  it('covers all six Suits across the visible adventurers, with 1 or 2 Suits each', () => {
-    const ids = [...game.seats.flatMap((s) => s.guild.map((p) => p.adventurerId)), ...game.markets.moonlit.faceUp, ...game.markets.daylight.faceUp];
-    const seen = new Set(ids.flatMap((id) => suitsOf(id) ?? []));
-    for (const suit of SUITS) expect(seen.has(suit)).toBe(true);
-    for (const id of ids) expect([1, 2]).toContain(suitsOf(id)?.length);
-  });
-});
-
-describe('previewInfoOf over all 48 adventurers', () => {
-  const infos = ADVENTURERS.map((a) => ({ id: a.id, info: previewInfoOf(a.id) }));
-  const abilities = infos.flatMap((x) => (x.info.ability ? [x.info.ability] : []));
-  const scorings = infos.flatMap((x) => (x.info.scoring ? [x.info.scoring] : []));
-
-  it('is deterministic', () => {
-    expect(ADVENTURERS.map((a) => previewInfoOf(a.id))).toEqual(infos.map((x) => x.info));
-  });
-
-  it('shows every ability kind, with both resources', () => {
-    expect(new Set(abilities.map((a) => a.kind))).toEqual(new Set(['gain', 'gainPerSuit', 'gainPerNeighborSuit', 'opponentsGain']));
-    expect(new Set(abilities.map((a) => a.resource))).toEqual(new Set(['silver', 'charm']));
-    expect(infos.some((x) => !x.info.ability)).toBe(true);
-  });
-
-  it('shows every scoring kind and every perSuit scope, and at least two vials', () => {
-    expect(new Set(scorings.map((s) => s.kind))).toEqual(new Set(['perSuit', 'perDistinctSuit', 'perMissingSuit', 'ifSuitMissing', 'vial']));
-    const scopes = scorings.flatMap((s) => (s.kind === 'perSuit' ? [s.scope] : []));
-    expect(new Set(scopes)).toEqual(new Set(['guild', 'row', 'column', 'cross']));
-    expect(scorings.filter((s) => s.kind === 'vial').length).toBeGreaterThanOrEqual(2);
-  });
-
-  it('gives positive amounts and points', () => {
-    for (const a of abilities) expect(a.amount).toBeGreaterThan(0);
-    for (const s of scorings) {
-      if (s.kind === 'vial') {
-        expect(s.capacity).toBeGreaterThan(0);
-        expect(s.pointsPerSilver).toBeGreaterThan(0);
-      } else expect(s.points).toBeGreaterThan(0);
-    }
-  });
-
-  it('has discounts for each market and some Moon icons', () => {
-    const discounts = infos.flatMap((x) => (x.info.discount ? [x.info.discount] : []));
-    expect(new Set(discounts.map((d) => d.market))).toEqual(new Set(['moonlit', 'daylight']));
-    for (const d of discounts) expect(d.amount).toBeGreaterThan(0);
-    expect(infos.filter((x) => x.info.moonIcon).length).toBeGreaterThanOrEqual(2);
-  });
-
-  it('usually mentions one of its own Suits', () => {
-    const mentions = infos.flatMap((x) => [x.info.ability, x.info.scoring].flatMap((e) => (e && 'suit' in e ? [{ id: x.id, suit: e.suit }] : [])));
-    expect(mentions.length).toBeGreaterThan(20);
-    const own = mentions.filter((m) => previewSuitsOf(m.id).includes(m.suit)).length;
-    expect(own / mentions.length).toBeGreaterThan(0.7);
   });
 });

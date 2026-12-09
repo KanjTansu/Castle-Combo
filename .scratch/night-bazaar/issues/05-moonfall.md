@@ -6,7 +6,7 @@
 
 **Status:** ready-for-agent
 
-- [ ] Moonfall fires after the last Seat of every Round, after that Seat's Moon icon move
-- [ ] The next Round always opens at the other market
-- [ ] Moonfall does nothing once a market has closed
-- [ ] A 'Moonfall in N turns' counter and a Moonfall notice are shown
+- [x] Moonfall fires after the last Seat of every Round, after that Seat's Moon icon move
+- [x] The next Round always opens at the other market
+- [x] Moonfall does nothing once a market has closed
+- [x] A 'Moonfall in N turns' counter and a Moonfall notice are shown

@@ -12,29 +12,29 @@ interface Props {
   onLeave: () => void;
 }
 
-// Mock waiting room: Seat 1 is you (the Host); each other Seat cycles closed / Apprentice AI.
+// The mock's own waiting room (the real one needs a server): Seat 1 is you (the Host); each other Seat cycles closed / Apprentice AI bot.
 export function WaitingRoom({ roomCode, hostName, others, onCycle, onStart, onLeave }: Props) {
   const filled = 1 + others.filter((s) => s === 'bot').length;
-  const label = (s: SeatSetting) => (s === 'bot' ? th.mock.seatBot : th.mock.seatClosed);
+  const label = (s: SeatSetting) => (s === 'bot' ? th.mock.seatBot : th.waiting.closed);
   return (
     <main className="mock-screen mock-lobby">
       <p className="mock-banner" role="note">
         {th.mock.banner}
       </p>
-      <h1>{th.mock.waitingTitle}</h1>
+      <h1>{th.waiting.title}</h1>
       <p className="mock-code-label">{th.table.roomCode}</p>
       <p className="room-code">{roomCode}</p>
       <ul className="mock-seats" aria-label={th.mock.seats}>
         <li className="mock-seat mock-seat-you">
-          <span className="mock-seat-no">{th.mock.seatNumber(1)}</span>
+          <span className="mock-seat-no">{th.waiting.seat(1)}</span>
           <span className="mock-seat-name">
             {hostName} ({th.table.you})
           </span>
-          <span className="mock-seat-state">{th.mock.host}</span>
+          <span className="mock-seat-state">{th.waiting.host}</span>
         </li>
         {others.map((setting, i) => (
           <li key={i} className="mock-seat">
-            <span className="mock-seat-no">{th.mock.seatNumber(i + 2)}</span>
+            <span className="mock-seat-no">{th.waiting.seat(i + 2)}</span>
             <button
               type="button"
               className={`mock-seat-toggle mock-seat-${setting}`}
@@ -46,13 +46,13 @@ export function WaitingRoom({ roomCode, hostName, others, onCycle, onStart, onLe
           </li>
         ))}
       </ul>
-      {filled < 2 && <p className="mock-hint">{th.mock.needTwoSeats}</p>}
+      {filled < 2 && <p className="mock-hint">{th.waiting.needPlayers}</p>}
       <div className="mock-actions">
         <button type="button" className="mock-primary" disabled={filled < 2} onClick={onStart}>
-          {th.mock.start}
+          {th.waiting.start}
         </button>
         <button type="button" onClick={onLeave}>
-          {th.mock.leave}
+          {th.waiting.leave}
         </button>
       </div>
     </main>

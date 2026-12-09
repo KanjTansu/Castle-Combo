@@ -1,14 +1,13 @@
 // The pips live in this file so cards and badges draw the same Silver coin and Charm knot.
 interface Props {
   kind: 'silver' | 'charm';
-  amount: number | undefined;
+  amount: number;
   /** accessible name prefix: th.table.silver or th.table.charms */
   label: string;
 }
 
-// A small pip (Silver coin or Charm knot) and the amount. Renders nothing while the amount is unknown.
+// A small pip (Silver coin or Charm knot) and the amount.
 export function ResourceBadge({ kind, amount, label }: Props) {
-  if (amount === undefined) return null;
   const text = String(amount);
   return (
     <span className={`resource resource-${kind}`} role="img" aria-label={`${label} ${text}`} title={label}>

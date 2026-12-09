@@ -1,18 +1,17 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import type { Placement } from '@night-bazaar/engine';
-import { toGameView } from '../../../server/src/view.ts';
-import type { TableView } from '../../../server/src/view.ts';
+import { useEffect, useMemo, useState } from 'react';
+import { applyAction, createGame, type Action, type GameState } from '@night-bazaar/engine';
+import { toGameView, type TableView } from '../../../server/src/view.ts';
 import { Home, Table } from '../App.tsx';
-import { previewInfoOf, previewSuitsOf } from '../preview/fixture.ts';
+import { FinalScores } from '../FinalScores.tsx';
+import { sampleCatalog } from '../preview/sampleCatalog.ts';
 import { th } from '../th.ts';
-import { FinalScores } from './FinalScores.tsx';
-import { botStep, createMockGame, mockHire, mockScores, type MockState } from './mockGame.ts';
+import { botStep } from './mockGame.ts';
 import { WaitingRoom, type SeatSetting } from './WaitingRoom.tsx';
 import './mock.css';
 
 // Development-only (?mock): the whole flow, Home -> waiting room -> Table -> final scores -> play again, with no server.
-// The real engine runs in the browser; Silver, abilities, Moon and scores are the mock-only stand-ins in mockGame.ts.
-type Screen = 'home' | 'lobby' | 'table' | 'scores';
+// The real engine runs in the browser with the sample card catalog; the other Seats are seeded bots.
+type Screen = 'home' | 'lobby' | 'table';
 
 const BOT_DELAY_MS = 700;
 const randomCode = () => Array.from({ length: 6 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.floor(Math.random() * 24)]).join('');
@@ -23,11 +22,14 @@ export function MockApp() {
   const [hostName, setHostName] = useState('');
   const [roomCode, setRoomCode] = useState('');
   const [others, setOthers] = useState<SeatSetting[]>(['bot', 'bot', 'closed', 'closed']);
-  const [mock, setMock] = useState<MockState | null>(null);
+  const [game, setGame] = useState<GameState | null>(null);
+  const [botRng, setBotRng] = useState(1);
   const [notice, setNotice] = useState('');
 
   const botCount = others.filter((s) => s === 'bot').length;
   const names = useMemo(() => [hostName, ...Array.from({ length: botCount }, (_, i) => th.mock.botName(i + 1))], [hostName, botCount]);
+  // one view per engine state, so the Table sees a new game object only when the game changed
+  const gameView = useMemo(() => game && toGameView(game), [game]);
 
   function enterLobby(name: string, code: string) {
     setHostName(name);
@@ -36,31 +38,28 @@ export function MockApp() {
   }
 
   function startGame() {
-    setMock(createMockGame(1 + botCount, Date.now()));
+    const seed = Date.now() | 0;
+    setGame(createGame({ seatCount: 1 + botCount, adventurers: sampleCatalog }, seed));
+    setBotRng(seed ^ 0x9e3779b9);
     setNotice('');
     setScreen('table');
   }
 
-  // Apprentice AI Seats play on their own after a short delay.
-  const active = mock?.game.activeSeat;
-  const playing = screen === 'table' && mock?.game.phase === 'playing';
+  // Apprentice AI Seats play on their own after a short delay; a Charm action keeps the turn, so this runs again.
   useEffect(() => {
-    if (!playing || active === 0) return;
-    const timer = setTimeout(() => setMock((m) => (m && m.game.phase === 'playing' && m.game.activeSeat !== 0 ? (botStep(m) ?? m) : m)), reducedMotion() ? 0 : BOT_DELAY_MS);
+    if (screen !== 'table' || !game || game.phase !== 'playing' || game.activeSeat === 0) return;
+    const timer = setTimeout(() => {
+      const next = botStep(game, botRng);
+      if (!next) return;
+      setGame(next.game);
+      setBotRng(next.rng);
+    }, reducedMotion() ? 0 : BOT_DELAY_MS);
     return () => clearTimeout(timer);
-  }, [playing, active, mock?.hires]);
-
-  const seeScores = useRef<HTMLButtonElement>(null);
-  const ended = screen === 'table' && mock?.game.phase === 'ended';
-  useEffect(() => {
-    if (ended) seeScores.current?.focus();
-  }, [ended]);
+  }, [screen, game, botRng]);
 
   if (screen === 'home')
-    return (
-      <Home notice="" busy={false} onCreate={(name) => enterLobby(name, randomCode())} onJoin={(code, name) => enterLobby(name, code)} />
-    );
-  if (screen === 'lobby')
+    return <Home notice="" busy={false} onCreate={(name) => enterLobby(name, randomCode())} onJoin={(code, name) => enterLobby(name, code)} />;
+  if (screen === 'lobby' || !game)
     return (
       <WaitingRoom
         roomCode={roomCode}
@@ -71,32 +70,38 @@ export function MockApp() {
         onLeave={() => setScreen('home')}
       />
     );
-  if (!mock) return null;
+  if (game.phase === 'ended')
+    return (
+      <FinalScores
+        names={names}
+        you={0}
+        seats={game.seats}
+        adventurers={sampleCatalog}
+        banner={
+          <p className="mock-banner" role="note">
+            {th.mock.banner}
+          </p>
+        }
+        onPlayAgain={startGame}
+        onHome={() => setScreen('home')}
+      />
+    );
 
-  if (screen === 'scores')
-    return <FinalScores names={names} results={mockScores(mock)} onPlayAgain={startGame} onHome={() => setScreen('home')} />;
-
-  const view: TableView = { roomCode, seats: names.map((name) => ({ name })), you: 0, game: toGameView(mock.game) };
-  const resources = mock.silver.map((silver, i) => ({ silver, charms: mock.charms[i] }));
-  function hire(placement: Placement) {
-    if (!mock) return;
-    const res = mockHire(mock, 0, { type: 'hire', ...placement });
-    if (res.ok) {
+  const view: TableView = {
+    roomCode,
+    seats: names.map((name) => ({ status: 'human', name })),
+    you: 0,
+    host: 0,
+    turnTimer: 0,
+    game: gameView,
+  };
+  function act(action: Action) {
+    if (!game) return;
+    const result = applyAction(game, 0, action);
+    if (result.ok) {
       setNotice('');
-      setMock(res.state);
+      setGame(result.state);
     } else setNotice(th.table.rejected);
   }
-
-  return (
-    <>
-      <Table view={view} notice={notice} onHire={hire} presentation={{ suitsOf: previewSuitsOf, infoOf: previewInfoOf, resources }} />
-      {ended && (
-        <div className="mock-end-bar">
-          <button ref={seeScores} type="button" className="mock-primary" onClick={() => setScreen('scores')}>
-            {th.mock.seeScores}
-          </button>
-        </div>
-      )}
-    </>
-  );
+  return <Table view={view} notice={notice} onAction={act} adventurers={sampleCatalog} />;
 }

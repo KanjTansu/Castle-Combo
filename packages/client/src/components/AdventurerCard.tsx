@@ -1,24 +1,22 @@
-import { useEffect, useId, useRef, type PointerEvent, type RefObject } from 'react';
-import type { Market } from '@night-bazaar/engine';
-import type { Suit } from '../suits.ts';
-import type { CardInfo, ScoringInfo } from '../cardInfo.ts';
+import type { RefObject } from 'react';
+import type { AdventurerDef, Scoring } from '@night-bazaar/engine';
 import { abilityTokens, discountTokens, scoringTokens } from '../cardText.ts';
 import { th } from '../th.ts';
-import { useCardZoom, type ZoomSource } from './cardZoomContext.ts';
+import { useZoomTrigger } from './cardZoomContext.ts';
 import { CardText, MoonGlyph } from './CardText.tsx';
 import { SuitIcon } from './SuitIcon.tsx';
 import { SuitPortrait } from './SuitPortrait.tsx';
 
 interface Props {
-  name: string;
-  market: Market;
-  cost: number;
-  /** shortcut: the engine has no Suits on adventurers yet (tickets 06 and 13), so the live game passes none */
-  suits?: Suit[];
-  /** shortcut: ability, scoring, discount and Moon icon are not in the engine yet (tickets 06, 07 and 13); only the dev preview passes this */
-  info?: CardInfo;
+  def: AdventurerDef;
+  /** the price on the coin: hireCost for a market card; defaults to the printed cost */
+  cost?: number;
+  /** a Bottled curse: drawn face down, with no cost, Suits or text */
+  bottled?: boolean;
   size: 'normal' | 'mini';
   picked?: boolean;
+  /** keeps the enlarged view up (the card is picked, as a hire or as a Bottled curse) */
+  held?: boolean;
   /** with onClick: not pickable right now. The button stays focusable and hoverable (aria-disabled), and a click pins the enlarged view instead of picking */
   disabled?: boolean;
   onClick?: () => void;
@@ -26,123 +24,118 @@ interface Props {
   pinnable?: boolean;
 }
 
-// One adventurer, drawn to the card anatomy in docs/art-direction.md. Spans only, so a card can sit inside a button.
-// The outer span is the frame; .adv-body is the light card body inside it.
-export function AdventurerCard({ name, market, cost, suits, info, size, picked, disabled, onClick, pinnable }: Props) {
-  const zoom = useCardZoom();
-  const { api } = zoom;
-  const key = useId();
-  const root = useRef<HTMLElement>(null);
+export const nameOf = (def: AdventurerDef) => th.adventurers[def.id] ?? def.id;
+
+// One adventurer, drawn to the card anatomy in docs/art-direction.md, from the engine's card data. Spans only, so a card can sit inside a button.
+// The outer span is the frame; .adv-body is the light card body inside it (or the dark back of a Bottled curse).
+export function AdventurerCard({ def, cost = def.cost, bottled, size, picked, held, disabled, onClick, pinnable }: Props) {
+  const trigger = useZoomTrigger<HTMLElement>({ def, cost, bottled }, !!held || (!!picked && size === 'normal'));
+  const { key } = trigger;
   const pickable = !!onClick && !disabled;
   const asButton = !!onClick || (size === 'normal' && !!pinnable);
   const pinOnly = asButton && !onClick;
-  const sourceNow = (): ZoomSource | null => (root.current ? { key, element: root.current, card: { name, market, cost, suits, info } } : null);
-  // the card is going away (picked card placed, Guild re-rendered, dialog closed): drop it from the enlarged view
-  useEffect(() => () => api.release(key), [api, key]);
-  // while picked, the enlarged view stays up until the card is placed or another is picked
-  const pickedNow = !!picked && size === 'normal';
-  useEffect(() => {
-    if (!pickedNow) return;
-    const source = root.current && { key, element: root.current, card: { name, market, cost, suits, info } };
-    api.setPicked(source);
-    return () => api.setPicked(null);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- the card data is fixed for the life of a card; only picked and identity matter
-  }, [pickedNow, api, key]);
-  const hoverProps = {
-    onPointerEnter: (e: PointerEvent) => {
-      const source = sourceNow();
-      if (source && e.pointerType !== 'touch') api.hover(source);
-    },
-    onPointerLeave: () => api.unhover(key),
-  };
-  const className = `adv adv-${size} ${market}${picked ? ' picked' : ''}`;
-  const badges = (size === 'mini' ? suits?.slice(0, 1) : suits) ?? [];
-  const art = (
-    <span className="adv-art" aria-hidden="true">
-      <SuitPortrait suit={suits?.[0]} market={market} />
+  const name = bottled ? th.table.bottledCurse : nameOf(def);
+  const lines = bottled ? [] : th.cardLines(def);
+  const className = `adv adv-${size} ${def.market}${bottled ? ' adv-bottled' : ''}${picked ? ' picked' : ''}`;
+  const body = bottled ? <BottleBack /> : <CardFace def={def} cost={cost} size={size} nameId={pinOnly ? `${key}-name` : undefined} />;
+  // normal size: the screen-reader wording of the whole card, one sentence per line of th.cardLines
+  const sr =
+    size === 'normal' && lines.length > 0 ? (
+      <span className="sr-only" id={`${key}-text`}>
+        {lines.join(' / ')}
+      </span>
+    ) : null;
+  const labelled = size === 'mini' || bottled;
+
+  if (asButton)
+    return (
+      <button
+        ref={trigger.ref as RefObject<HTMLButtonElement>}
+        type="button"
+        className={className}
+        aria-disabled={onClick && disabled ? true : undefined}
+        aria-pressed={onClick ? picked : undefined}
+        aria-expanded={!pickable ? trigger.pinned : undefined}
+        aria-labelledby={pinOnly && !labelled ? `${key}-name` : undefined}
+        aria-describedby={pinOnly && sr ? `${key}-text` : undefined}
+        aria-label={labelled ? name : undefined}
+        title={labelled ? name : undefined}
+        onClick={() => (pickable ? onClick() : trigger.togglePin())}
+        {...trigger.handlers}
+      >
+        {body}
+        {sr}
+      </button>
+    );
+  return labelled ? (
+    <span ref={trigger.ref as RefObject<HTMLSpanElement>} className={className} role="img" aria-label={name} title={name} onPointerEnter={trigger.handlers.onPointerEnter} onPointerLeave={trigger.handlers.onPointerLeave}>
+      {body}
+    </span>
+  ) : (
+    <span ref={trigger.ref as RefObject<HTMLSpanElement>} className={className} onPointerEnter={trigger.handlers.onPointerEnter} onPointerLeave={trigger.handlers.onPointerLeave}>
+      {body}
+      {sr}
     </span>
   );
-  const chips = (
-    <span className="adv-suits">
-      {badges.map((suit) => (
-        <span key={suit} className="suit-chip">
-          <SuitIcon suit={suit} title={th.suits[suit]} />
-        </span>
-      ))}
-    </span>
-  );
-  const body = (
+}
+
+function CardFace({ def, cost, size, nameId }: { def: AdventurerDef; cost: number; size: 'normal' | 'mini'; nameId?: string }) {
+  const suits = def.suits ?? [];
+  const badges = size === 'mini' ? suits.slice(0, 1) : suits;
+  return (
     <span className="adv-body">
-      {art}
+      <span className="adv-art" aria-hidden="true">
+        {/* shortcut: one portrait per first Suit, ticket 17 draws a portrait for each adventurer */}
+        <SuitPortrait suit={suits[0]} market={def.market} />
+      </span>
       {size === 'normal' && (
         <span className="adv-cost" role="img" aria-label={th.table.cost(cost)}>
           {cost}
         </span>
       )}
-      {chips}
+      <span className="adv-suits" aria-hidden="true">
+        {badges.map((suit, i) => (
+          <span key={`${suit}${i}`} className="suit-chip">
+            <SuitIcon suit={suit} />
+          </span>
+        ))}
+      </span>
       {size === 'normal' && (
         <>
-          <span className="adv-name" id={pinOnly ? `${key}-name` : undefined}>{name}</span>
-          {info?.discount && (
-            <span className="adv-discount">
-              <CardText tokens={discountTokens(info.discount)} />
+          <span className="adv-name" id={nameId}>
+            {nameOf(def)}
+          </span>
+          {def.discount && (
+            <span className="adv-discount" aria-hidden="true">
+              <CardText tokens={discountTokens(def.discount)} />
             </span>
           )}
-          {info?.moonIcon && (
-            <span className="adv-moon" role="img" aria-label={th.card.moonIcon}>
+          {def.moon && (
+            <span className={`adv-moon to-${def.moon}`} aria-hidden="true">
               <MoonGlyph />
             </span>
           )}
-          <span className="adv-ability" id={pinOnly ? `${key}-ability` : undefined}>{info?.ability && <CardText tokens={abilityTokens(info.ability)} />}</span>
-          <span className="adv-box" id={pinOnly ? `${key}-box` : undefined}>{info?.scoring && <ScoringContent scoring={info.scoring} />}</span>
+          <span className="adv-ability" aria-hidden="true">
+            {abilityTokens(def.ability).map((tokens, i) => (
+              <span key={i} className="adv-line">
+                <CardText tokens={tokens} />
+              </span>
+            ))}
+          </span>
+          <span className="adv-box" aria-hidden="true">
+            {def.scoring && <ScoringContent scoring={def.scoring} />}
+          </span>
         </>
       )}
     </span>
   );
-  if (asButton)
-    return (
-      <button
-        ref={root as RefObject<HTMLButtonElement>}
-        type="button"
-        className={className}
-        aria-disabled={onClick && disabled ? true : undefined}
-        aria-pressed={onClick ? picked : undefined}
-        aria-expanded={!pickable ? zoom.pinnedKey === key : undefined}
-        aria-labelledby={pinOnly ? `${key}-name` : undefined}
-        aria-describedby={pinOnly ? `${key}-ability ${key}-box` : undefined}
-        aria-label={size === 'mini' ? name : undefined}
-        title={size === 'mini' ? name : undefined}
-        onClick={() => {
-          if (pickable) return onClick();
-          const source = sourceNow();
-          if (source) api.togglePin(source);
-        }}
-        onFocus={(e) => {
-          const source = sourceNow();
-          if (source && e.currentTarget.matches(':focus-visible')) api.focus(source);
-        }}
-        onBlur={() => api.unfocus(key)}
-        {...hoverProps}
-      >
-        {body}
-      </button>
-    );
-  return size === 'mini' ? (
-    <span ref={root} className={className} role="img" aria-label={name} title={name} {...hoverProps}>
-      {body}
-    </span>
-  ) : (
-    <span ref={root} className={className} {...hoverProps}>
-      {body}
-    </span>
-  );
 }
 
-function ScoringContent({ scoring }: { scoring: ScoringInfo }) {
+function ScoringContent({ scoring }: { scoring: Scoring }) {
   return (
     <>
-      {scoring.kind === 'vial' ? (
-        <span className="adv-points adv-vial" aria-hidden="true">
+      {scoring.type === 'vial' ? (
+        <span className="adv-points adv-vial">
           <svg viewBox="0 0 20 24" focusable="false">
             <path d="M7.5 1.5H12.5V4.5H7.5Z" style={{ fill: 'var(--gold)', stroke: 'var(--ink)', strokeWidth: 1 }} />
             <path d="M8 4.5H12V8.5Q18.5 11 18.5 16.5Q18.5 22.5 10 22.5Q1.5 22.5 1.5 16.5Q1.5 11 8 8.5Z" style={{ fill: 'var(--frame)', stroke: 'var(--ink)', strokeWidth: 1.2, strokeLinejoin: 'round' }} />
@@ -150,14 +143,33 @@ function ScoringContent({ scoring }: { scoring: ScoringInfo }) {
           <span>{scoring.capacity}</span>
         </span>
       ) : (
-        <span className="adv-points" aria-hidden="true">
-          {scoring.points}
-        </span>
+        <span className="adv-points">{scoring.points}</span>
       )}
       <span className="adv-condition">
-        {scoring.kind !== 'vial' && <span className="sr-only">{th.card.points(scoring.points)} </span>}
         <CardText tokens={scoringTokens(scoring)} />
       </span>
     </>
+  );
+}
+
+/** The face-down back of a Bottled curse: a stoppered bottle on the dark body, in the market frame. */
+function BottleBack() {
+  return (
+    <span className="adv-body adv-back" aria-hidden="true">
+      <svg className="adv-back-art" viewBox="0 0 60 84" focusable="false">
+        <circle cx="30" cy="50" r="24" style={{ fill: 'var(--bottle-glow)' }} />
+        <path d="M30 6 L33 9 L30 12 L27 9 Z M14 20 L15.5 22 L14 24 L12.5 22 Z M47 16 L48.5 18 L47 20 L45.5 18 Z" style={{ fill: 'var(--gold)' }} />
+        {/* cork, lip, neck and round belly */}
+        <rect x="24.5" y="15" width="11" height="9" rx="2" style={{ fill: 'var(--bottle-cork)', stroke: 'var(--ink)', strokeWidth: 1.6 }} />
+        <rect x="22.5" y="23" width="15" height="4" rx="2" style={{ fill: 'var(--bottle-glass)', stroke: 'var(--ink)', strokeWidth: 1.6 }} />
+        <path d="M25 27 H35 V35 Q48 40 48 54 Q48 72 30 72 Q12 72 12 54 Q12 40 25 35 Z" style={{ fill: 'var(--bottle-glass)', stroke: 'var(--ink)', strokeWidth: 2, strokeLinejoin: 'round' }} />
+        {/* the curse: a dark brew with a swirl, sealed in */}
+        <path d="M14.2 52 Q22 48 30 52 Q38 56 45.8 52 Q46 70 30 70 Q14 70 14.2 52 Z" style={{ fill: 'var(--bottle-brew)' }} />
+        <path d="M24 60 Q27 55 31 58 Q34 61 31 63 Q28 64.5 27.5 62" style={{ fill: 'none', stroke: 'var(--charm)', strokeWidth: 1.6, strokeLinecap: 'round' }} />
+        <path d="M17.5 44 Q19 39 23.5 37.5" style={{ fill: 'none', stroke: 'var(--rim)', strokeWidth: 1.6, strokeLinecap: 'round' }} />
+        {/* wax seal string over the cork */}
+        <path d="M24 21 Q30 25 36 21" style={{ fill: 'none', stroke: 'var(--danger-on-card)', strokeWidth: 1.4 }} />
+      </svg>
+    </span>
   );
 }

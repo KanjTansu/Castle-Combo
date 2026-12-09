@@ -6,8 +6,8 @@
 
 **Status:** ready-for-agent
 
-- [ ] The first adventurer may go anywhere
-- [ ] Non-adjacent spots are not in legalActions
-- [ ] Spots that would make a fourth row or column are not in legalActions
-- [ ] After 9 placements every Guild is a full 3×3 grid
-- [ ] Legal spots are highlighted when an adventurer is chosen
+- [x] The first adventurer may go anywhere
+- [x] Non-adjacent spots are not in legalActions
+- [x] Spots that would make a fourth row or column are not in legalActions
+- [x] After 9 placements every Guild is a full 3×3 grid
+- [x] Legal spots are highlighted when an adventurer is chosen

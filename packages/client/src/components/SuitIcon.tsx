@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import type { Suit } from '../suits.ts';
+import type { Suit } from '@night-bazaar/engine';
 
 // Original Night Bazaar Suit badges, built to docs/art-direction.md ("Badge rule").
 // viewBox 24x24: a pointy-top hexagon in the Suit fill with a thin --ink edge, and one white glyph

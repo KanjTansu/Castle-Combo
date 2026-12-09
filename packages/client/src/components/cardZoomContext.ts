@@ -1,18 +1,16 @@
-import { createContext, useContext } from 'react';
-import type { Market } from '@night-bazaar/engine';
-import type { CardInfo } from '../cardInfo.ts';
-import type { Suit } from '../suits.ts';
+import { createContext, useContext, useEffect, useId, useRef, type FocusEvent, type PointerEvent } from 'react';
+import type { AdventurerDef } from '@night-bazaar/engine';
 
-/** what the enlarged card needs to draw the same adventurer again */
+/** what the enlarged card needs to draw the same card again */
 export interface ZoomCard {
-  name: string;
-  market: Market;
+  def: AdventurerDef;
+  /** the price shown on the coin */
   cost: number;
-  suits?: Suit[];
-  info?: CardInfo;
+  /** a Bottled curse: the enlarged view shows the face-down back */
+  bottled?: boolean;
 }
 
-/** one small card asking to be shown enlarged; `key` is unique per card instance */
+/** one small card (or a control that stands for it) asking to be shown enlarged; `key` is unique per instance */
 export interface ZoomSource {
   key: string;
   element: HTMLElement;
@@ -49,4 +47,45 @@ export const CardZoomContext = createContext<ZoomContextValue>(inertZoom);
 
 export function useCardZoom() {
   return useContext(CardZoomContext);
+}
+
+/**
+ * Wires one element to the enlarged view of `card`: hover, keyboard focus, pin on demand, and `held` (a picked
+ * card stays enlarged until placed). Used by the card itself and by the market's Bottled-curse button beside it.
+ */
+export function useZoomTrigger<T extends HTMLElement>(card: ZoomCard, held: boolean) {
+  const zoom = useCardZoom();
+  const { api } = zoom;
+  const key = useId();
+  const ref = useRef<T>(null);
+  const source = (): ZoomSource | null => (ref.current ? { key, element: ref.current, card } : null);
+  // the element is going away (picked card placed, Guild re-rendered, dialog closed): drop it from the enlarged view
+  useEffect(() => () => api.release(key), [api, key]);
+  useEffect(() => {
+    if (!held || !ref.current) return;
+    api.setPicked({ key, element: ref.current, card });
+    return () => api.setPicked(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the card data is fixed for the life of a card; only held and identity matter
+  }, [held, api, key]);
+  return {
+    ref,
+    key,
+    pinned: zoom.pinnedKey === key,
+    togglePin: () => {
+      const s = source();
+      if (s) api.togglePin(s);
+    },
+    handlers: {
+      onPointerEnter: (e: PointerEvent) => {
+        const s = source();
+        if (s && e.pointerType !== 'touch') api.hover(s);
+      },
+      onPointerLeave: () => api.unhover(key),
+      onFocus: (e: FocusEvent<HTMLElement>) => {
+        const s = source();
+        if (s && e.currentTarget.matches(':focus-visible')) api.focus(s);
+      },
+      onBlur: () => api.unfocus(key),
+    },
+  };
 }

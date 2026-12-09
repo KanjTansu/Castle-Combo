@@ -1,95 +1,86 @@
-import type { Market } from '@night-bazaar/engine';
-import type { AbilityInfo, Resource, ScoringInfo } from './cardInfo.ts';
-import type { Suit } from './suits.ts';
+import type { Effect, Market, Scoring, Suit } from '@night-bazaar/engine';
 import { th } from './th.ts';
 
-// Pure: card text templates (th.card) become a list of text and icon tokens, and a plain Thai sentence for screen readers.
+// Pure: the engine's card data (Effect, Scoring, discount) becomes text and inline icon tokens, filled into the
+// Thai templates in th.card. The drawn card is decorative; its screen-reader wording is th.cardLines.
 
 export type Token =
   | { type: 'text'; text: string }
-  | { type: 'resource'; resource: Resource }
+  | { type: 'resource'; resource: 'silver' | 'charm' }
   | { type: 'suit'; suit: Suit }
   | { type: 'grid'; scope: 'row' | 'column' | 'cross' }
+  | { type: 'market'; market: Market }
+  | { type: 'bottle' }
   | { type: 'moon' };
 
-type Slot = string | number | Exclude<Token, { type: 'text' }>;
+type Icon = Exclude<Token, { type: 'text' }>;
+type Slot = string | number | Icon | Token[];
 
-/** Fills `{name}` placeholders: strings and numbers become text, icon tokens stay icons, unknown names stay as written. */
+/** Fills `{name}` placeholders: strings and numbers become text, icons stay icons, token lists are spliced in; unknown names stay as written. */
 export function fillTemplate(template: string, slots: Record<string, Slot>): Token[] {
   const out: Token[] = [];
-  const pushText = (text: string) => {
-    if (text === '') return;
+  const push = (token: Token) => {
+    if (token.type !== 'text') return void out.push(token);
+    if (token.text === '') return;
     const last = out[out.length - 1];
-    if (last?.type === 'text') last.text += text;
-    else out.push({ type: 'text', text });
+    if (last?.type === 'text') out[out.length - 1] = { type: 'text', text: last.text + token.text };
+    else out.push({ ...token });
   };
   for (const part of template.split(/(\{\w+\})/)) {
     const name = /^\{(\w+)\}$/.exec(part)?.[1];
-    if (name === undefined || !Object.hasOwn(slots, name)) pushText(part);
+    if (name === undefined || !Object.hasOwn(slots, name)) push({ type: 'text', text: part });
     else {
       const slot = slots[name];
-      if (typeof slot === 'object') out.push(slot);
-      else pushText(String(slot));
+      if (Array.isArray(slot)) slot.forEach(push);
+      else if (typeof slot === 'object') push(slot);
+      else push({ type: 'text', text: String(slot) });
     }
   }
   return out;
 }
 
-const resourceToken = (resource: Resource) => ({ type: 'resource', resource }) as const;
-const suitToken = (suit: Suit) => ({ type: 'suit', suit }) as const;
+const silver: Icon = { type: 'resource', resource: 'silver' };
+const charm: Icon = { type: 'resource', resource: 'charm' };
+const suitIcon = (suit: Suit): Icon => ({ type: 'suit', suit });
 
-export function abilityTokens(info: AbilityInfo): Token[] {
-  const base = { res: resourceToken(info.resource), n: info.amount };
-  switch (info.kind) {
-    case 'gain':
-    case 'opponentsGain':
-      return fillTemplate(th.card.ability[info.kind], base);
-    case 'gainPerSuit':
-    case 'gainPerNeighborSuit':
-      return fillTemplate(th.card.ability[info.kind], { ...base, suit: suitToken(info.suit) });
-  }
+/** One ability part: who gains, Silver and/or Charms, and what it counts. */
+export function effectTokens(effect: Effect): Token[] {
+  const parts = [
+    effect.silver ? fillTemplate(th.card.gain, { res: silver, n: effect.silver }) : null,
+    effect.charms ? fillTemplate(th.card.gain, { res: charm, n: effect.charms }) : null,
+  ].filter((p): p is Token[] => p !== null);
+  const gains = parts.flatMap((p, i) => (i === 0 ? p : [{ type: 'text', text: th.card.gainJoin } as Token, ...p]));
+  const line = fillTemplate(th.card.effect[effect.to], { gains });
+  if (!effect.per) return line;
+  const count: Icon = 'suit' in effect.per ? suitIcon(effect.per.suit) : 'market' in effect.per ? { type: 'market', market: effect.per.market } : { type: 'bottle' };
+  return fillTemplate('{line}{per}', { line, per: fillTemplate(th.card.per, { count }) });
 }
 
-/** The condition text of a scoring box; the points coin is drawn separately. */
-export function scoringTokens(info: ScoringInfo): Token[] {
-  switch (info.kind) {
-    case 'perSuit':
-      return fillTemplate(th.card.scoring.perSuit[info.scope], {
-        suit: suitToken(info.suit),
-        ...(info.scope !== 'guild' && { grid: { type: 'grid', scope: info.scope } as const }),
+/** One line per Effect. */
+export function abilityTokens(ability: Effect[] | undefined): Token[][] {
+  return (ability ?? []).map(effectTokens);
+}
+
+/** The condition text of a scoring box; the points coin (or Vial) is drawn separately. */
+export function scoringTokens(scoring: Scoring): Token[] {
+  const s = th.card.scoring;
+  switch (scoring.type) {
+    case 'per':
+      return fillTemplate(s.per[scoring.area ?? 'guild'], {
+        who: scoring.suit ? suitIcon(scoring.suit) : s.anyone,
+        ...(scoring.area && { grid: { type: 'grid', scope: scoring.area } as const }),
       });
-    case 'perDistinctSuit':
-    case 'perMissingSuit':
-      return fillTemplate(th.card.scoring[info.kind], {});
-    case 'ifSuitMissing':
-      return fillTemplate(th.card.scoring.ifSuitMissing, { suit: suitToken(info.suit) });
+    case 'distinct':
+      return fillTemplate(s.distinct, {});
+    case 'missing':
+      return scoring.suit ? fillTemplate(s.missingSuit, { suit: suitIcon(scoring.suit) }) : fillTemplate(s.missingAny, {});
+    case 'sets':
+      return fillTemplate(s.sets, { set: scoring.suits.map(suitIcon) });
     case 'vial':
-      return fillTemplate(th.card.scoring.vial, { res: resourceToken('silver'), cap: info.capacity, n: info.pointsPerSilver });
+      return fillTemplate(s.vial, { res: silver, cap: scoring.capacity });
   }
 }
 
-export function discountTokens(info: { market: Market; amount: number }): Token[] {
-  return fillTemplate(th.card.discount, { moon: { type: 'moon' }, market: th.markets[info.market], n: info.amount });
-}
-
-/** The same content as one Thai sentence, icons replaced by their names. The grid glyph only decorates, so it adds no words. */
-export function plainText(tokens: Token[]): string {
-  return tokens
-    .map((t) => {
-      switch (t.type) {
-        case 'text':
-          return t.text;
-        case 'resource':
-          return t.resource === 'silver' ? th.table.silver : th.table.charms;
-        case 'suit':
-          return th.suits[t.suit];
-        case 'grid':
-          return '';
-        case 'moon':
-          return th.table.moon;
-      }
-    })
-    .join('')
-    .replace(/\s+/g, ' ')
-    .trim();
+export function discountTokens(discount: { market: Market; amount: number }): Token[] {
+  return fillTemplate(th.card.discount, { icon: { type: 'market', market: discount.market }, market: th.markets[discount.market], n: discount.amount });
 }

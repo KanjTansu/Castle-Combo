@@ -1,6 +1,6 @@
 import { useId, type CSSProperties, type ReactNode } from 'react';
 import type { Market } from '@night-bazaar/engine';
-import type { Suit } from '../suits.ts';
+import type { Suit } from '@night-bazaar/engine';
 
 // Original Night Bazaar portraits, built to docs/art-direction.md.
 // Shared frame: viewBox 120x90. Backdrop (Suit tint, lantern string, awning), then a bust with its

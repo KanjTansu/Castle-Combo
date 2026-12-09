@@ -1,7 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import type { Placement } from '@night-bazaar/engine';
-import type { CardInfo } from '../cardInfo.ts';
-import type { Suit } from '../suits.ts';
+import type { AdventurerDef, Placement } from '@night-bazaar/engine';
 import { th } from '../th.ts';
 import { CardZoomProvider } from './CardZoom.tsx';
 import { GuildView } from './GuildView.tsx';
@@ -11,15 +9,13 @@ interface Props {
   name: string;
   active: boolean;
   placements: Placement[];
-  /** shortcut: Silver and Charms per Seat come from the view once ticket 02 lands */
-  silver?: number;
-  charms?: number;
-  suitsOf?: (adventurerId: string) => Suit[] | undefined;
-  infoOf?: (adventurerId: string) => CardInfo | undefined;
+  silver: number;
+  charms: number;
+  defs: Record<string, AdventurerDef>;
 }
 
-// One opponent: name, resources and a mini Guild. Activating it opens the Guild at normal size in a modal dialog.
-export function OpponentPanel({ name, active, placements, silver, charms, suitsOf, infoOf }: Props) {
+// One opponent: name, resources and a mini Guild (placed cards only, in a fixed 3x3 frame). Activating it opens the Guild at normal size in a modal dialog.
+export function OpponentPanel({ name, active, placements, silver, charms, defs }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
@@ -53,7 +49,7 @@ export function OpponentPanel({ name, active, placements, silver, charms, suitsO
           <strong className="opp-name">{name}</strong>
           {badges}
         </span>
-        <GuildView placements={placements} size="mini" suitsOf={suitsOf} infoOf={infoOf} />
+        <GuildView placements={placements} defs={defs} size="mini" layout="frame" />
       </button>
       <dialog
         ref={dialog}
@@ -80,7 +76,7 @@ export function OpponentPanel({ name, active, placements, silver, charms, suitsO
             </div>
             {/* its own provider: the enlarged card must be drawn inside the modal dialog to be painted above it */}
             <CardZoomProvider>
-              <GuildView placements={placements} size="normal" suitsOf={suitsOf} infoOf={infoOf} />
+              <GuildView placements={placements} defs={defs} size="normal" layout="frame" />
             </CardZoomProvider>
           </div>
         )}
