@@ -31,3 +31,8 @@ button.card:disabled { opacity: 0.6; }
 .resources { margin: 0 0 8px; }
 .charms { display: flex; gap: 8px; margin-bottom: 8px; }
 .discard { display: block; max-width: 360px; }
+.waiting { display: flex; flex-direction: column; gap: 12px; max-width: 420px; }
+.seats { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
+.seat { display: flex; gap: 12px; align-items: center; padding: 8px 12px; border-radius: 6px; background: #221f45; }
+.seat strong { flex: 1; }
+.seat.closed { opacity: 0.5; }

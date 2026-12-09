@@ -28,11 +28,13 @@ async function openTable() {
   const guest = await colyseus.sdk.joinById(host.roomId, { name: 'Bee' });
   const guestStarted = nextState(guest, (v) => v.game !== null);
   guest.send('sync');
+  await nextState(host, (v) => v.seats[1].status === 'human');
+  host.send('start');
   return { host, guest, hostView: await hostStarted, guestView: await guestStarted };
 }
 
 describe('Table room', () => {
-  it('opens a Table under a 6-character Room code that a second player joins to start the game', async () => {
+  it('starts the game with the filled Seats in Seat order when the host starts', async () => {
     const { host, guest, hostView, guestView } = await openTable();
     expect(host.roomId).toMatch(/^[A-Z0-9]{6}$/);
     expect(hostView.seats.map((s) => s.name)).toEqual(['Ann', 'Bee']);
@@ -90,6 +92,95 @@ describe('Table room', () => {
     expect(json).not.toMatch(/"rng"|"seed"|"deck"/);
     expect(json).not.toContain(String(room.game.rng));
     await host.leave();
+    await guest.leave();
+  });
+
+  it('opens a waiting room with 5 Seats, the creator as host and the timer off', async () => {
+    const host = await colyseus.sdk.create('table', { name: 'Ann' });
+    const view = nextState(host);
+    host.send('sync');
+    expect(await view).toEqual({
+      roomCode: host.roomId,
+      seats: [
+        { status: 'human', name: 'Ann' },
+        ...Array.from({ length: 4 }, () => ({ status: 'open', name: '' })),
+      ],
+      you: 0,
+      host: 0,
+      turnTimer: 0,
+      game: null,
+    });
+    await host.leave();
+  });
+
+  it('shows host settings live to everyone and refuses them from other players', async () => {
+    const host = await colyseus.sdk.create('table', { name: 'Ann' });
+    const guest = await colyseus.sdk.joinById(host.roomId, { name: 'Bee' });
+    const seen = nextState(guest, (v) => v.turnTimer === 120 && v.seats[2].status === 'closed');
+    host.send('setSeat', { seat: 2, status: 'closed' });
+    host.send('setTurnTimer', { seconds: 120 });
+    const view = await seen;
+    expect(view.you).toBe(1);
+    expect(view.seats.map((s) => s.status)).toEqual(['human', 'human', 'closed', 'open', 'open']);
+
+    for (const [type, message] of [
+      ['setTurnTimer', { seconds: 60 }],
+      ['setSeat', { seat: 3, status: 'closed' }],
+      ['start', undefined],
+    ] as const) {
+      const rejected = new Promise((resolve) => guest.onMessage('rejected', resolve));
+      guest.send(type, message);
+      expect(await rejected).toEqual({ error: 'not-host' });
+    }
+    for (const [type, message] of [
+      ['setTurnTimer', { seconds: 30 }],
+      ['setSeat', { seat: 1, status: 'closed' }],
+      ['setSeat', { seat: 7, status: 'closed' }],
+      ['setSeat', { seat: '__proto__', status: 'closed' }],
+    ] as const) {
+      const rejected = new Promise((resolve) => host.onMessage('rejected', resolve));
+      host.send(type, message);
+      expect(await rejected).toEqual({ error: 'illegal-setting' });
+    }
+    await host.leave();
+    await guest.leave();
+  });
+
+  it('starts only with 2 or more filled Seats', async () => {
+    const host = await colyseus.sdk.create('table', { name: 'Ann' });
+    const rejected = new Promise((resolve) => host.onMessage('rejected', resolve));
+    host.send('start');
+    expect(await rejected).toEqual({ error: 'not-enough-seats' });
+    await host.leave();
+  });
+
+  it('frees the Seat of a player who leaves and passes host to the next player', async () => {
+    const host = await colyseus.sdk.create('table', { name: 'Ann' });
+    const guest = await colyseus.sdk.joinById(host.roomId, { name: 'Bee' });
+    const third = await colyseus.sdk.joinById(host.roomId, { name: 'Cat' });
+
+    const freed = nextState(host, (v) => v.seats[1].status === 'open');
+    await guest.leave();
+    expect((await freed).seats.map((s) => s.name)).toEqual(['Ann', '', 'Cat', '', '']);
+
+    const handedOver = nextState(third, (v) => v.seats[0].status === 'open');
+    await host.leave();
+    expect((await handedOver).host).toBe(2);
+    await third.leave();
+  });
+
+  it('refuses to join a missing, full or started Table', async () => {
+    await expect(colyseus.sdk.joinById('NOPE00', { name: 'Bee' })).rejects.toThrow(/not found/);
+
+    const host = await colyseus.sdk.create('table', { name: 'Ann' });
+    for (const seat of [1, 2, 3, 4]) host.send('setSeat', { seat, status: 'closed' });
+    await nextState(host, (v) => v.seats[4].status === 'closed');
+    await expect(colyseus.sdk.joinById(host.roomId, { name: 'Bee' })).rejects.toThrow('table-full');
+    await host.leave();
+
+    const { host: started, guest } = await openTable();
+    await expect(colyseus.sdk.joinById(started.roomId, { name: 'Cat' })).rejects.toThrow('table-started');
+    await started.leave();
     await guest.leave();
   });
 });

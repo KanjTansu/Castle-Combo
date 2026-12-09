@@ -1,9 +1,9 @@
 import { randomInt } from 'node:crypto';
 import { Room, type Client } from '@colyseus/core';
 import { ADVENTURERS, applyAction, createGame, type Action, type GameState } from '@night-bazaar/engine';
-import { toGameView, type TableView } from './view.ts';
+import { MIN_SEATS_TO_START, TURN_TIMERS, toGameView, type SeatStatus, type TableView, type TurnTimer } from './view.ts';
 
-const SEAT_COUNT = 2;
+const MAX_SEATS = 5;
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const usedCodes = new Set<string>();
 
@@ -15,20 +15,47 @@ function newRoomCode(): string {
   return code;
 }
 
-interface Player {
-  sessionId: string;
+interface Seat {
+  status: SeatStatus;
   name: string;
+  sessionId?: string;
 }
 
 export class TableRoom extends Room {
-  maxClients = SEAT_COUNT;
-  players: Player[] = [];
+  // One spare client so a join beyond the last free Seat reaches onJoin and gets 'table-full' or 'table-started'.
+  maxClients = MAX_SEATS + 1;
+  seats: Seat[] = Array.from({ length: MAX_SEATS }, () => ({ status: 'open', name: '' }));
+  hostId = '';
+  turnTimer: TurnTimer = 0;
   game: GameState | null = null;
 
   messages = {
     sync: (client: Client) => this.sendState(client),
+    setSeat: (client: Client, message: { seat?: unknown; status?: unknown }) =>
+      this.hostSetting(client, () => {
+        const seat = Number.isInteger(message?.seat) ? this.seats[message.seat as number] : undefined;
+        const status = message?.status;
+        if (!seat || seat.status === 'human' || (status !== 'open' && status !== 'closed')) return false;
+        seat.status = status;
+        return true;
+      }),
+    setTurnTimer: (client: Client, message: { seconds?: unknown }) =>
+      this.hostSetting(client, () => {
+        if (!TURN_TIMERS.includes(message?.seconds as TurnTimer)) return false;
+        this.turnTimer = message.seconds as TurnTimer;
+        return true;
+      }),
+    start: (client: Client) => {
+      if (client.sessionId !== this.hostId) return client.send('rejected', { error: 'not-host' });
+      if (this.game) return client.send('rejected', { error: 'illegal-setting' });
+      const filled = this.seats.filter((s) => s.status === 'human');
+      if (filled.length < MIN_SEATS_TO_START) return client.send('rejected', { error: 'not-enough-seats' });
+      this.seats = filled;
+      this.game = createGame({ seatCount: filled.length, adventurers: ADVENTURERS }, randomInt(2 ** 31));
+      this.broadcastState();
+    },
     action: (client: Client, action: unknown) => {
-      const seat = this.players.findIndex((p) => p.sessionId === client.sessionId);
+      const seat = this.seatOf(client);
       const valid = this.game && seat >= 0 && typeof action === 'object' && action !== null;
       const result = valid ? applyAction(this.game!, seat, action as Action) : ({ ok: false, error: 'illegal-action' } as const);
       if (!result.ok) return client.send('rejected', { error: result.error });
@@ -44,17 +71,19 @@ export class TableRoom extends Room {
   onJoin(client: Client, options: { name?: unknown }) {
     const name = typeof options?.name === 'string' ? options.name.trim().slice(0, 20) : '';
     if (!name) throw new Error('name-required');
-    this.players.push({ sessionId: client.sessionId, name });
-    if (this.players.length === SEAT_COUNT) {
-      this.game = createGame({ seatCount: SEAT_COUNT, adventurers: ADVENTURERS }, randomInt(2 ** 31));
-      this.lock();
-    }
+    if (this.game) throw new Error('table-started');
+    const seat = this.seats.find((s) => s.status === 'open');
+    if (!seat) throw new Error('table-full');
+    Object.assign(seat, { status: 'human', name, sessionId: client.sessionId });
+    this.hostId ||= client.sessionId;
     this.broadcastState();
   }
 
   onLeave(client: Client) {
     // shortcut: a leaving player only frees their Seat before the game starts, ticket 11 adds Takeover
-    if (!this.game) this.players = this.players.filter((p) => p.sessionId !== client.sessionId);
+    const seat = this.seats[this.seatOf(client)];
+    if (!this.game && seat) Object.assign(seat, { status: 'open', name: '', sessionId: undefined });
+    if (client.sessionId === this.hostId) this.hostId = this.seats.find((s) => s.status === 'human' && s.sessionId !== client.sessionId)?.sessionId ?? '';
     this.broadcastState();
   }
 
@@ -62,11 +91,24 @@ export class TableRoom extends Room {
     usedCodes.delete(this.roomId);
   }
 
+  seatOf(client: Client) {
+    return this.seats.findIndex((s) => s.sessionId === client.sessionId);
+  }
+
+  // Applies a waiting-room setting from the host and shows it to everyone.
+  hostSetting(client: Client, apply: () => boolean) {
+    if (client.sessionId !== this.hostId) return client.send('rejected', { error: 'not-host' });
+    if (this.game || !apply()) return client.send('rejected', { error: 'illegal-setting' });
+    this.broadcastState();
+  }
+
   sendState(client: Client) {
     const view: TableView = {
       roomCode: this.roomId,
-      seats: this.players.map((p) => ({ name: p.name })),
-      you: this.players.findIndex((p) => p.sessionId === client.sessionId),
+      seats: this.seats.map((s) => ({ status: s.status, name: s.name })),
+      you: this.seatOf(client),
+      host: this.seats.findIndex((s) => s.sessionId === this.hostId),
+      turnTimer: this.turnTimer,
       game: this.game && toGameView(this.game),
     };
     client.send('state', view);

@@ -1,11 +1,21 @@
 import { useState } from 'react';
-import { Client, type Room } from '@colyseus/sdk';
+import { Client, CloseCode, type Room } from '@colyseus/sdk';
 import { ADVENTURERS, hireCost, legalSpots, otherMarket, type Action, type Market, type PlaceAction } from '@night-bazaar/engine';
 import type { TableView } from '../../server/src/view.ts';
 import { th } from './th.ts';
+import { WaitingRoom } from './WaitingRoom.tsx';
 
 const client = new Client(import.meta.env.DEV ? 'http://localhost:2567' : window.location.origin);
 const byId = Object.fromEntries(ADVENTURERS.map((a) => [a.id, a]));
+
+// Maps the server's join refusal to a Thai message: our own onJoin errors, or Colyseus's missing/locked room errors.
+function joinErrorText(error: unknown, fallback: string) {
+  const message = error instanceof Error ? error.message : '';
+  if (message.includes('table-started')) return th.joinError.started;
+  if (message.includes('table-full') || message.includes('is locked')) return th.joinError.full;
+  if (message.includes('not found') || message.includes('disposed')) return th.joinError.missing;
+  return fallback;
+}
 
 export function App() {
   const [room, setRoom] = useState<Room | null>(null);
@@ -23,15 +33,15 @@ export function App() {
         setNotice('');
       });
       joined.onMessage('rejected', () => setNotice(th.table.rejected));
-      joined.onLeave(() => {
+      joined.onLeave((code) => {
         setRoom(null);
         setView(null);
-        setNotice(th.home.disconnected);
+        setNotice(code === CloseCode.CONSENTED ? '' : th.home.disconnected);
       });
       joined.send('sync');
       setRoom(joined);
-    } catch {
-      setNotice(failure);
+    } catch (error) {
+      setNotice(joinErrorText(error, failure));
     } finally {
       setBusy(false);
     }
@@ -46,6 +56,7 @@ export function App() {
         onJoin={(code, name) => enter(() => client.joinById(code, { name }), th.home.joinFailed)}
       />
     );
+  if (!view.game) return <WaitingRoom view={view} room={room} notice={notice} />;
   return <Table view={view} notice={notice} onAction={(action) => room.send('action', action)} />;
 }
 
@@ -86,14 +97,7 @@ function Table({ view, notice, onAction }: { view: TableView; notice: string; on
   const [picked, setPicked] = useState<{ adventurerId: string; type: PlaceAction['type'] } | null>(null);
   const { game, you } = view;
 
-  if (!game)
-    return (
-      <main className="waiting">
-        <h2>{th.table.roomCode}</h2>
-        <p className="room-code">{view.roomCode}</p>
-        <p>{th.table.waitingForPlayer}</p>
-      </main>
-    );
+  if (!game) return null;
 
   const myTurn = game.phase === 'playing' && game.activeSeat === you;
   const status =
