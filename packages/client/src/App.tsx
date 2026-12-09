@@ -1,11 +1,18 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Client, type Room } from '@colyseus/sdk';
-import { ADVENTURERS, GUILD_SIZE, type Market, type Placement } from '@night-bazaar/engine';
+import type { Market, Placement } from '@night-bazaar/engine';
 import type { TableView } from '../../server/src/view.ts';
+import { AdventurerCard } from './components/AdventurerCard.tsx';
+import { CardZoomProvider } from './components/CardZoom.tsx';
+import { GuildView } from './components/GuildView.tsx';
+import { OpponentPanel } from './components/OpponentPanel.tsx';
+import { ResourceBadge } from './components/ResourceBadge.tsx';
+import type { CardInfo } from './cardInfo.ts';
+import { adventurerById } from './catalog.ts';
+import type { Suit } from './suits.ts';
 import { th } from './th.ts';
 
 const client = new Client(import.meta.env.DEV ? 'http://localhost:2567' : window.location.origin);
-const byId = Object.fromEntries(ADVENTURERS.map((a) => [a.id, a]));
 
 export function App() {
   const [room, setRoom] = useState<Room | null>(null);
@@ -49,7 +56,7 @@ export function App() {
   return <Table view={view} notice={notice} onHire={(action) => room.send('action', { type: 'hire', ...action })} />;
 }
 
-function Home(props: { notice: string; busy: boolean; onCreate: (name: string) => void; onJoin: (code: string, name: string) => void }) {
+export function Home(props: { notice: string; busy: boolean; onCreate: (name: string) => void; onJoin: (code: string, name: string) => void }) {
   const [name, setName] = useState('');
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
@@ -82,8 +89,17 @@ function Home(props: { notice: string; busy: boolean; onCreate: (name: string) =
   );
 }
 
-function Table({ view, notice, onHire }: { view: TableView; notice: string; onHire: (a: Placement) => void }) {
+// shortcut: Suits, card info (ability, scoring, discount, Moon icon), Silver, Charms and Seats beyond 2 are not in the engine or the view yet (tickets 06 and 13, 02, 09),
+// so the live game passes no presentation; only the development ?preview table does.
+export interface Presentation {
+  suitsOf?: (adventurerId: string) => Suit[] | undefined;
+  infoOf?: (adventurerId: string) => CardInfo | undefined;
+  resources?: { silver: number; charms: number }[];
+}
+
+export function Table({ view, notice, onHire, presentation }: { view: TableView; notice: string; onHire: (a: Placement) => void; presentation?: Presentation }) {
   const [picked, setPicked] = useState<string | null>(null);
+  const mine = useRef<HTMLElement>(null);
   const { game, you } = view;
 
   if (!game)
@@ -104,76 +120,91 @@ function Table({ view, notice, onHire }: { view: TableView; notice: string; onHi
           ? th.table.pickSpot
           : th.table.yourTurn
         : th.table.theirTurn(view.seats[game.activeSeat].name);
+  const suitsOf = presentation?.suitsOf;
+  const infoOf = presentation?.infoOf;
+  const resources = presentation?.resources;
 
   return (
-    <main className="table">
-      <header>
-        <h1>{th.title}</h1>
-        <span>
-          {th.table.roomCode} {view.roomCode}
-        </span>
-      </header>
-      <p className="status">{status}</p>
-      <p className="notice" role="alert">
-        {notice}
-      </p>
-      <section className="markets">
-        {(['moonlit', 'daylight'] as Market[]).map((market) => (
-          <div key={market} className={`market ${market} ${game.moon === market ? 'open' : ''}`}>
-            <h2>
-              {th.markets[market]} {game.moon === market && `(${th.table.moon})`}
-            </h2>
-            <div className="cards">
-              {game.markets[market].faceUp.map((id) => (
-                <button
-                  key={id}
-                  className={`card ${market} ${picked === id ? 'picked' : ''}`}
-                  disabled={!myTurn || game.moon !== market}
-                  onClick={() => setPicked(id)}
-                >
-                  <strong>{th.adventurers[id]}</strong>
-                  <small>{th.table.cost(byId[id].cost)}</small>
-                </button>
-              ))}
-            </div>
-            <small>{th.table.deckCount(game.markets[market].deckCount)}</small>
-          </div>
-        ))}
-      </section>
-      <section className="guilds">
-        {game.seats.map((seat, i) => (
-          <div key={i} className={`guild ${i === game.activeSeat ? 'active' : ''}`}>
-            <h2>
-              {th.table.guild} {view.seats[i].name} {i === you && `(${th.table.you})`}
-            </h2>
-            <div className="grid">
-              {Array.from({ length: GUILD_SIZE * GUILD_SIZE }, (_, cell) => {
-                const row = Math.floor(cell / GUILD_SIZE);
-                const col = cell % GUILD_SIZE;
-                const placed = seat.guild.find((p) => p.row === row && p.col === col);
-                if (placed)
-                  return (
-                    <div key={cell} className={`card ${byId[placed.adventurerId].market}`}>
-                      <strong>{th.adventurers[placed.adventurerId]}</strong>
-                    </div>
-                  );
-                const canPlace = i === you && myTurn && picked !== null;
-                return (
-                  <button
-                    key={cell}
-                    className="spot"
-                    disabled={!canPlace}
-                    onClick={() => {
-                      onHire({ adventurerId: picked!, row, col });
-                      setPicked(null);
-                    }}
+    <CardZoomProvider avoidRef={mine}>
+      <main className="table">
+        <header className="topbar">
+          <h1>{th.title}</h1>
+          <span className="room">
+            {th.table.roomCode} {view.roomCode}
+          </span>
+          <p className="status">{status}</p>
+          <p className="notice" role="alert">
+            {notice}
+          </p>
+        </header>
+        <section className="markets">
+          {(['moonlit', 'daylight'] as Market[]).map((market) => (
+            <div key={market} className={`market ${market} ${game.moon === market ? 'open' : ''}`}>
+              <h2>
+                {th.markets[market]}
+                {game.moon === market && ' '}
+                {game.moon === market && <span className="moon-mark">{th.table.moon}</span>}
+              </h2>
+              <div className="cards">
+                {game.markets[market].faceUp.map((id) => (
+                  <AdventurerCard
+                    key={id}
+                    name={th.adventurers[id]}
+                    market={market}
+                    cost={adventurerById[id].cost}
+                    suits={suitsOf?.(id)}
+                    info={infoOf?.(id)}
+                    size="normal"
+                    picked={picked === id}
+                    disabled={!myTurn || game.moon !== market}
+                    onClick={() => setPicked(id)}
                   />
-                );
-              })}
+                ))}
+              </div>
+              <small>{th.table.deckCount(game.markets[market].deckCount)}</small>
             </div>
-          </div>
-        ))}
-      </section>
-    </main>
+          ))}
+        </section>
+        {view.seats[you] && game.seats[you] && (
+          <section ref={mine} className={`mine${game.activeSeat === you ? ' active' : ''}`}>
+            <div className="mine-head">
+              <h2>
+                {th.table.guild} {view.seats[you].name} ({th.table.you})
+              </h2>
+              <ResourceBadge kind="silver" amount={resources?.[you]?.silver} label={th.table.silver} />
+              <ResourceBadge kind="charm" amount={resources?.[you]?.charms} label={th.table.charms} />
+            </div>
+            <GuildView
+              placements={game.seats[you].guild}
+              size="normal"
+              suitsOf={suitsOf}
+              infoOf={infoOf}
+              canPlace={myTurn && picked !== null}
+              onSpot={(row, col) => {
+                onHire({ adventurerId: picked!, row, col });
+                setPicked(null);
+              }}
+            />
+          </section>
+        )}
+        <aside className="rail" aria-label={th.table.opponents}>
+          {game.seats.map(
+            (seat, i) =>
+              i !== you && (
+                <OpponentPanel
+                  key={i}
+                  name={view.seats[i].name}
+                  active={i === game.activeSeat}
+                  placements={seat.guild}
+                  silver={resources?.[i]?.silver}
+                  charms={resources?.[i]?.charms}
+                  suitsOf={suitsOf}
+                  infoOf={infoOf}
+                />
+              ),
+          )}
+        </aside>
+      </main>
+    </CardZoomProvider>
   );
 }

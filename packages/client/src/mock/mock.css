@@ -1,0 +1,108 @@
+/* Development-only ?mock screens. Tokens come from theme.css; imported only by MockApp.tsx. */
+.mock-screen { display: flex; flex-direction: column; align-items: center; gap: var(--space-3); max-width: 760px; }
+.mock-screen h1 { margin: 0; color: var(--gold); font-size: var(--text-xl); }
+.mock-screen h1:focus { outline: none; }
+.mock-banner {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  background: var(--surface-raised);
+  border: 1px dashed var(--gold);
+  border-radius: var(--radius-md);
+  color: var(--gold);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+.mock-code-label { margin: 0; color: var(--text-muted); font-size: var(--text-sm); }
+.mock-lobby .room-code { margin: 0; color: var(--gold); font-size: 2.4rem; }
+
+.mock-seats { list-style: none; margin: 0; padding: 0; width: 100%; display: flex; flex-direction: column; gap: var(--space-2); }
+.mock-seat {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  background: var(--surface-raised);
+  border: 2px solid var(--line-subtle);
+  border-radius: var(--radius-lg);
+}
+.mock-seat-you { border-color: var(--gold); }
+.mock-seat-no { min-width: 5em; color: var(--text-muted); font-size: var(--text-sm); }
+.mock-seat-name { flex: 1; font-family: var(--font-heading); }
+.mock-seat-state { color: var(--gold); font-size: var(--text-sm); }
+.mock-hint { margin: 0; color: var(--text-muted); font-size: var(--text-sm); }
+
+.mock-screen button {
+  padding: var(--space-2) var(--space-4);
+  background: var(--surface-raised);
+  color: var(--text);
+  border: 2px solid var(--line-subtle);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+.mock-screen button:disabled { opacity: 0.5; cursor: not-allowed; }
+.mock-seat-toggle { flex: 1; text-align: left; }
+.mock-seat-bot { border-color: var(--moonlit-edge); }
+.mock-seat-closed { color: var(--text-muted); }
+.mock-primary, .mock-screen button.mock-primary {
+  background: var(--gold);
+  color: var(--text-on-gold);
+  border-color: var(--gold);
+  font-family: var(--font-heading);
+}
+.mock-actions { display: flex; gap: var(--space-3); flex-wrap: wrap; justify-content: center; }
+.mock-screen button:focus-visible, .mock-end-bar button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+
+.mock-ranking { list-style: none; margin: 0; padding: 0; width: 100%; display: flex; flex-direction: column; gap: var(--space-2); }
+.mock-rank {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  background: var(--surface-raised);
+  border: 2px solid var(--line-subtle);
+  border-radius: var(--radius-lg);
+}
+.mock-rank.winner { border-color: var(--gold); background: var(--gold-soft); }
+.mock-rank-no { min-width: 5em; color: var(--text-muted); font-size: var(--text-sm); }
+.mock-rank-name { flex: 1; font-family: var(--font-heading); }
+.mock-winner { padding: 0 var(--space-2); background: var(--gold); color: var(--text-on-gold); border-radius: var(--radius-pill); font-size: var(--text-xs); }
+.mock-rank-total { font-family: var(--font-heading); }
+.mock-rank.winner .mock-rank-total { color: var(--gold); }
+
+.mock-breakdown {
+  width: 100%;
+  padding: var(--space-3);
+  background: var(--surface-night);
+  border: 2px solid var(--line-subtle);
+  border-radius: var(--radius-lg);
+}
+.mock-breakdown.winner { border-color: var(--gold); }
+.mock-breakdown h2 { margin: 0 0 var(--space-2); font-size: var(--text-md); }
+.mock-breakdown.winner h2 { color: var(--gold); }
+.mock-cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--space-2) var(--space-4); }
+.mock-card-row { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); }
+.mock-card-name { flex: 1; min-width: 0; }
+.mock-card-points { font-family: var(--font-heading); white-space: nowrap; }
+.mock-charm-row { color: var(--text-muted); }
+
+.mock-end-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: var(--space-4);
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+.mock-end-bar button {
+  pointer-events: auto;
+  padding: var(--space-3) var(--space-5, 24px);
+  background: var(--gold);
+  color: var(--text-on-gold);
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-pill);
+  font-family: var(--font-heading);
+  font-size: var(--text-md);
+  cursor: pointer;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.5);
+}
