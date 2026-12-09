@@ -14,7 +14,8 @@ const SALTS: Token[] = ['suit-mercenaries', 'daylight-glow', 'gold', 'suit-hunte
 const JAR = 'M-8 -28 Q-8 -30 -6 -30 H6 Q8 -30 8 -28 V-6 Q8 -4 6 -4 H-6 Q-8 -4 -8 -6 Z';
 
 // Adventurers whose first Suit is Alchemists: goggles, glassware, brews and the things they are made from.
-// Props stay inside x 23 to 97 and under y 33 at the sides, clear of the cost coin and the Suit badges.
+// Props stay inside x 23 to 97, clear of the cost coin and the Suit badges at the top corners, and above y 64,
+// where the discount ribbon lies on a card that has one.
 export const ALCHEMISTS: Record<string, Draw> = {
   /** Apprentice brewer: a small spiky-haired child in outsized goggles, a test tube foaming over. */
   'moonlit-02': (p) => {
@@ -97,7 +98,7 @@ export const ALCHEMISTS: Record<string, Draw> = {
     );
   },
 
-  /** Owner of the thousand-year pot: a bald, big-bearded elder ladling from a patched black cauldron. */
+  /** Owner of the thousand-year pot: a bald, big-bearded elder with a ladle, his patched black cauldron at his side. */
   'moonlit-12': (p) => {
     const u = p.uid;
     return (
@@ -106,11 +107,11 @@ export const ALCHEMISTS: Record<string, Draw> = {
         suit="alchemists"
         over={
           <>
-            {bubbles('suit-alchemists-tint', [50, 57, 2.4], [62, 53, 1.8], [69, 58, 2.8], [56, 49, 1.4])}
-            {cel(u, 'pot', 'M36 64 H82 C87 72 85 84 78 90 H40 C33 84 31 72 36 64 Z', 'portrait-cloth-dark', { rim: true, depth: 2 })}
-            <ellipse cx="59" cy="64" rx="24" ry="4.4" style={solid('portrait-cloth-mid', DETAIL)} />
-            <ellipse cx="59" cy="64" rx="20" ry="2.8" style={solid('suit-alchemists', 1)} />
-            <path d="M43 72 l4 3 l-2 4 M74 73 l-3 5" style={stroke('portrait-cloth-neutral', 1)} />
+            {bubbles('suit-alchemists-tint', [34, 40, 2.2], [41, 36, 1.6], [45, 41, 2.4])}
+            {cel(u, 'pot', 'M25 46 H51 C55 54 54 64 49 70 H27 C22 64 21 54 25 46 Z', 'portrait-cloth-dark', { rim: true, depth: 2 })}
+            <ellipse cx="38" cy="46" rx="13" ry="3" style={solid('portrait-cloth-mid', DETAIL)} />
+            <ellipse cx="38" cy="46" rx="10.5" ry="1.9" style={solid('suit-alchemists', 1)} />
+            <path d="M30 54 l3 2 l-1.5 3 M46 55 l-2 4" style={stroke('portrait-cloth-neutral', 1)} />
           </>
         }
       >
@@ -124,7 +125,7 @@ export const ALCHEMISTS: Record<string, Draw> = {
     );
   },
 
-  /** Sage of the three elements: a cream turban, both palms up, an orb of each Moonlit Suit afloat. */
+  /** Sage of the three elements: a close cream cap, both palms up, an orb of each Moonlit Suit afloat, one over the head. */
   'moonlit-14': (p) => {
     const u = p.uid;
     return (
@@ -137,13 +138,13 @@ export const ALCHEMISTS: Record<string, Draw> = {
           tilt={-3}
           lean={2}
           garment={garb.high(u, 'card-body-daylight')}
-          front={<>{hair.beard(u, 'hair-black')}{wear.turban(u, 'card-body-daylight')}{<circle cx="60" cy="28" r="2.2" style={solid('gold', 1)} />}</>}
+          front={<>{hair.beard(u, 'hair-black')}{wear.dome(u, 'card-body-daylight')}{wear.band('gold')}</>}
         />
-        <Raise u={u} side="left" x={30} y={72} cloth="suit-alchemists" skin="skin-4" open />
-        <Raise u={u} x={90} y={72} cloth="suit-alchemists" skin="skin-4" open />
-        <Orb u={u} k="seers" x={30} y={54} r={5.5} color="suit-seers" />
-        <Orb u={u} k="enchanters" x={90} y={54} r={5.5} color="suit-enchanters" />
-        <Orb u={u} k="alchemists" x={60} y={73} r={6.5} color="suit-alchemists" />
+        <Raise u={u} side="left" x={30} y={66} cloth="suit-alchemists" skin="skin-4" open />
+        <Raise u={u} x={90} y={66} cloth="suit-alchemists" skin="skin-4" open />
+        <Orb u={u} k="seers" x={30} y={48} r={5.5} color="suit-seers" />
+        <Orb u={u} k="enchanters" x={90} y={48} r={5.5} color="suit-enchanters" />
+        <Orb u={u} k="alchemists" x={60} y={14.5} r={5} color="suit-alchemists" />
       </Scene>
     );
   },
@@ -297,20 +298,11 @@ export const ALCHEMISTS: Record<string, Draw> = {
     );
   },
 
-  /** Herb grinder: silver buns and spectacles, a sprig behind the ear, working a pestle in a stone mortar. */
+  /** Herb grinder: silver buns and spectacles, a stone mortar and pestle in one hand, a fresh sprig in the other. */
   'moonlit-35': (p) => {
     const u = p.uid;
     return (
-      <Scene
-        p={p}
-        suit="alchemists"
-        over={
-          <>
-            <path d="M44 65 C40 60 41 55 45 53 C48 57 48 62 46 65 Z M64 65 C65 59 69 56 73 57 C72 62 69 65 66 66 Z" style={solid('suit-hunters', 1)} />
-            {cel(u, 'mortar', 'M39 64 H69 C69 74 64 80 59 80 H49 C44 80 39 74 39 64 Z', 'portrait-cloth-neutral', { rim: true, depth: 2 })}
-          </>
-        }
-      >
+      <Scene p={p} suit="alchemists">
         <Figure
           u={u}
           cloth="suit-alchemists"
@@ -321,10 +313,16 @@ export const ALCHEMISTS: Record<string, Draw> = {
           broad={0.94}
           garment={garb.lapels(u, 'card-body-daylight')}
           back={<>{hair.buns(u, 'hair-silver')}{hair.cap(u, 'hair-silver')}</>}
-          front={<>{hair.parted(u, 'hair-silver')}{wear.glasses()}{wear.feather('suit-hunters', 73, 40, 28)}</>}
+          front={<>{hair.parted(u, 'hair-silver')}{wear.glasses()}</>}
         />
-        <Raise u={u} x={77} y={56} cloth="suit-alchemists" skin="skin-4">
-          <Haft d="M3 -9 L-20 17" color="card-body-daylight" width={3.6} />
+        <Raise u={u} side="left" x={38} y={62} cloth="suit-alchemists" skin="skin-4">
+          <path d="M-8 -16 C-12 -21 -11 -26 -7 -28 C-4 -24 -4 -19 -6 -16 Z" style={solid('suit-hunters', 1)} />
+          <Haft d="M1 -12 L7 -28" color="hair-brown" width={3.4} />
+          {cel(u, 'mortar', 'M-13 -17 H13 C13 -8 9 -2 4 -2 H-4 C-9 -2 -13 -8 -13 -17 Z', 'portrait-cloth-neutral', { rim: true, depth: 2 })}
+        </Raise>
+        <Raise u={u} x={83} y={60} cloth="suit-alchemists" skin="skin-4">
+          {wear.feather('suit-hunters', 0, 0, -22)}
+          {wear.feather('suit-hunters', 0, 0, 14)}
         </Raise>
       </Scene>
     );
