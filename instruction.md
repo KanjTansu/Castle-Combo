@@ -62,3 +62,15 @@ When a rule is misunderstood, or the same bug comes back, suggest that the user 
 ## 6. Version control rule
 
 Finish every working increment by running `commit-kanj`: a completed ticket, a rule edit or a spec update. End each increment with a clean working tree.
+
+## 7. Parallel sessions
+
+When tickets are built in several sessions at the same time, every session follows these rules:
+
+- **Start only unblocked tickets.** A ticket runs in parallel only when every ticket it is blocked by is merged into `main`. Ticket 01 (the project skeleton) always runs alone first.
+- **One ticket, one worktree, one branch.** Each parallel session works in its own git worktree on its own branch, never in the main checkout and never on `main`.
+- **Check file overlap before splitting.** Before starting parallel sessions, read the tickets and list the files each will touch. Tickets that share core files (engine types, card data files, the Thai language file, `GLOSSARY.md`, the spec) run one after another in the same session instead.
+- **No version bump on a branch.** On a ticket branch, `commit-kanj` commits without bumping the version in `package.json` and uses the branch name as the commit header. The version is bumped once, on `main`, in the commit that merges the branch.
+- **Shared docs change on `main` only.** A branch that needs a `GLOSSARY.md`, ADR or spec change records it in its final report instead of editing those files, unless no other open branch touches them.
+- **Verify before merging.** Before merging, check the branch's diff and run its tests. Merge one branch at a time, and only when the user says to.
+- **Run the full suite after merging.** After each merge into `main`, run the whole test suite. The work is done only when it is green on `main`.
