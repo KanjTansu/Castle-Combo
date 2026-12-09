@@ -69,8 +69,8 @@ export const SEERS: Record<string, Draw> = {
         <path d="M33 43.5 L27 37.5 M30.5 48.5 L25 44.5" style={stroke('gold', DETAIL, { strokeOpacity: 0.7 })} />
         <path d={star(38, 50, 6.5)} style={solid('gold', 1)} />
         <Figure u={u} cloth="suit-seers" skin="skin-2" face="grin" tilt={6} lean={-4} garment={garb.strap('hair-brown')} back={hair.locks('hair-black')} front={wear.cone(u, 'daylight-awning-b', 'suit-seers')} />
-        <Raise u={u} x={83} y={62} cloth="suit-seers" skin="skin-2">
-          <g transform="rotate(-78)">
+        <Raise u={u} x={80} y={62} cloth="suit-seers" skin="skin-2">
+          <g transform="rotate(-84)">
             {cel(u, 'tube', 'M-6 -4.5 H16 V4.5 H-6 Z', 'gold', { depth: 1.5 })}
             {cel(u, 'tube2', 'M16 -3.4 H30 V3.4 H16 Z', 'daylight-awning-b', { depth: 1.2 })}
             <path d="M30 -4.4 V4.4" style={stroke('ink', 2.6)} />
@@ -86,7 +86,7 @@ export const SEERS: Record<string, Draw> = {
     return (
       <Scene p={p} suit="seers">
         <Figure u={u} cloth="suit-seers" skin="skin-1" face="calm" tilt={-3} lean={3} garment={garb.high(u, 'moonlit-mid')} back={hair.cap(u, 'hair-silver')} front={<>{hair.longBeard(u, 'hair-silver')}{hair.moustache('hair-silver', true)}{wear.tall(u, 'moonlit-mid')}</>} />
-        <Raise u={u} side="left" x={31} cloth="suit-seers" skin="skin-1">
+        <Raise u={u} side="left" x={34} y={68} cloth="suit-seers" skin="skin-1">
           <circle cx="0" cy="-15" r="9.5" style={stroke('ink', 4.4)} />
           <circle cx="0" cy="-15" r="9.5" style={stroke('gold', 2.4)} />
           <ellipse cx="0" cy="-15" rx="9.5" ry="3.6" transform="rotate(-28 0 -15)" style={stroke('ink', DETAIL)} />
@@ -101,7 +101,19 @@ export const SEERS: Record<string, Draw> = {
   'moonlit-15': (p) => {
     const u = p.uid;
     return (
-      <Scene p={p} suit="seers">
+      <Scene
+        p={p}
+        suit="seers"
+        over={
+          // in front of the bottom fade, which would dim the ball
+          <>
+            <Orb u={u} x={60} y={68} r={8.5} color="suit-seers-tint" />
+            <path d={sparkle(61, 69, 3.2)} style={fill('suit-seers')} />
+            <Hand id={`${u}-hl`} x={47} y={74} skin="skin-4" />
+            <Hand id={`${u}-hr`} x={73} y={74} skin="skin-4" />
+          </>
+        }
+      >
         <Figure
           u={u}
           cloth="suit-seers"
@@ -120,10 +132,6 @@ export const SEERS: Record<string, Draw> = {
             </>
           }
         />
-        <Orb u={u} x={60} y={70.5} r={9} color="suit-seers-tint" />
-        <path d={sparkle(61, 71.5, 3.4)} style={fill('suit-seers')} />
-        <Hand id={`${u}-hl`} x={45} y={78} skin="skin-4" />
-        <Hand id={`${u}-hr`} x={75} y={78} skin="skin-4" />
       </Scene>
     );
   },
@@ -133,8 +141,8 @@ export const SEERS: Record<string, Draw> = {
     const u = p.uid;
     return (
       <Scene p={p} suit="seers">
-        <Haft d="M95 92 L87 17" color="hair-brown" />
-        <path d="M82.5 18.5 L86 3 L91 17.5 Z" style={solid('silver')} />
+        <Haft d="M92 92 L85 26" color="hair-brown" />
+        <path d="M80.6 27.5 L84.2 13 L89 26.5 Z" style={solid('silver')} />
         <Figure
           u={u}
           cloth="suit-seers"
@@ -154,14 +162,14 @@ export const SEERS: Record<string, Draw> = {
           }
         />
         <g style={fill('specular', 0.9)}>
-          <path d={sparkle(84, 34, 2.6)} />
-          <path d={sparkle(92, 44, 1.8)} />
+          <path d={sparkle(76, 24, 2.6)} />
+          <path d={sparkle(69, 15, 1.8)} />
         </g>
       </Scene>
     );
   },
 
-  /** Star-map seller: a soft cap, holding a big chart of the constellations up behind the head (the card's discount band covers the chest). */
+  /** Star-map seller: a soft cap, holding a big chart of the constellations up behind the head (the card's discount ribbon lies across the chest). */
   'moonlit-21': (p) => {
     const u = p.uid;
     return (
@@ -176,7 +184,7 @@ export const SEERS: Record<string, Draw> = {
           <circle cx="82" cy="36" r="1.5" />
           <circle cx="38" cy="37" r="1.5" />
         </g>
-        {/* lifted so the grin clears the discount band, which covers y 49 to 79 on the normal card */}
+        {/* lifted so the grin sits well clear of the discount ribbon, which covers y 64 to 78 on the normal card */}
         <g transform="translate(0 -7)">
           <Figure u={u} cloth="suit-seers" skin="skin-1" face="grin" tilt={-4} lean={2} back={hair.cap(u, 'hair-auburn')} front={<>{hair.fringe(u, 'hair-auburn')}{wear.visor(u, 'moonlit-mid')}</>} />
         </g>
@@ -192,12 +200,12 @@ export const SEERS: Record<string, Draw> = {
     return (
       <Scene p={p} suit="seers">
         <Figure u={u} cloth="suit-seers" skin="skin-3" face="smirk" tilt={4} lean={-3} garment={garb.apron(u, 'hair-brown')} back={hair.bob(u, 'hair-brown')} front={wear.bandana(u, 'portrait-cloth-dark')} />
-        <Raise u={u} x={84} cloth="suit-seers" skin="skin-3">
+        <Raise u={u} x={82} cloth="suit-seers" skin="skin-3">
           <Haft d="M0 6 L0 -9" color="gold" />
-          {cel(u, 'mirror', circle(0, -20, 9.5), 'gold', { depth: 2 })}
-          <circle cx="0" cy="-20" r="6.6" style={solid('suit-seers-tint', DETAIL)} />
-          <path d={sparkle(0.5, -19.5, 4.4)} style={fill('suit-seers')} />
-          <path d="M-5 -22.5 Q-4 -25.5 -1 -26.4" style={stroke('specular', 1.2)} />
+          {cel(u, 'mirror', circle(0, -19, 8.5), 'gold', { depth: 2 })}
+          <circle cx="0" cy="-19" r="5.8" style={solid('suit-seers-tint', DETAIL)} />
+          <path d={sparkle(0.5, -18.5, 4)} style={fill('suit-seers')} />
+          <path d="M-4.4 -21.2 Q-3.5 -23.8 -0.9 -24.6" style={stroke('specular', 1.2)} />
         </Raise>
       </Scene>
     );
@@ -208,10 +216,10 @@ export const SEERS: Record<string, Draw> = {
     const u = p.uid;
     return (
       <Scene p={p} suit="seers">
-        <path d="M100 34 l-2 5 M92 50 l-2 5 M27 40 l-2 5 M104 60 l-2 5" style={stroke('suit-seers', 1.6)} />
-        <Haft d="M36 72 L58 12" color="hair-brown" width={2.2} />
-        {cel(u, 'umbrella', 'M25 24 Q59 -9 93 24 Q85 19.5 76.5 24 Q68 19.5 59 24 Q50.5 19.5 42 24 Q33.5 19.5 25 24 Z', 'suit-seers', { rim: true })}
-        <path d="M59 8 L42 24 M59 8 L59 24 M59 8 L76.5 24" style={stroke('ink', 1)} />
+        <path d="M101 42 l-2 5 M92 52 l-2 5 M28 46 l-2 5 M104 60 l-2 5" style={stroke('suit-seers', 1.6)} />
+        <Haft d="M36 72 L58 15" color="hair-brown" width={2.2} />
+        {cel(u, 'umbrella', 'M33 30 Q59 -8 85 30 Q78.5 25.5 72 30 Q65.5 25.5 59 30 Q52.5 25.5 46 30 Q39.5 25.5 33 30 Z', 'suit-seers', { rim: true })}
+        <path d="M59 11 L46 30 M59 11 L59 30 M59 11 L72 30" style={stroke('ink', 1)} />
         <Figure u={u} cloth="suit-seers" skin="skin-2" face="grin" tilt={-6} lean={4} broad={0.86} garment={garb.scarf(u, 'daylight-glow')} back={hair.buns(u, 'hair-black')} front={hair.bowl(u, 'hair-black')} />
         <Raise u={u} side="left" x={36} y={68} cloth="suit-seers" skin="skin-2" />
       </Scene>
@@ -223,7 +231,7 @@ export const SEERS: Record<string, Draw> = {
     const u = p.uid;
     return (
       <Scene p={p} suit="seers">
-        <g transform="translate(12 6) rotate(-9 34 90)">
+        <g transform="translate(66 12) rotate(7 34 90)">
           {cel(u, 'tower', 'M26 92 V34 H24 V28 H28 V31 H32 V28 H36 V31 H40 V28 H44 V34 H42 V92 Z', 'portrait-cloth-neutral', { rim: true })}
           <path d="M34 42 a2.5 2.5 0 0 1 2.5 2.5 V50 H31.5 V44.5 A2.5 2.5 0 0 1 34 42 Z" style={solid('lantern-glow', 1)} />
         </g>
@@ -253,7 +261,7 @@ export const SEERS: Record<string, Draw> = {
     const u = p.uid;
     return (
       <Scene p={p} suit="seers">
-        <path d="M78 26 q9 -5 13 1 q2 5 -3 5.5 M84 40 q8 -3 11 2 q1 4 -3 4" style={stroke('specular', 1.6)} />
+        <path d="M76 22 q9 -5 13 1 q2 5 -3 5.5 M80 60 q8 -3 11 2 q1 4 -3 4" style={stroke('specular', 1.6)} />
         <Figure
           u={u}
           cloth="suit-seers"
@@ -262,7 +270,7 @@ export const SEERS: Record<string, Draw> = {
           tilt={-7}
           lean={4}
           garment={garb.strap('suit-hunters')}
-          back={<>{cel(u, 'blown', 'M70 27 C82 22 96 26 100 38 C94 35 88 37 86 42 C92 43 96 47 97 53 C90 49 82 50 76 55 C79 47 77 39 72 34 Z', 'hair-brown', { depth: 2 })}{hair.cap(u, 'hair-brown')}</>}
+          back={<>{cel(u, 'blown', 'M70 27 C80 22 88 26 90 37 C86.5 34.5 83 36.5 82 41 C86 42 88.5 46 89 52 C84 48.5 80 50 76 55 C79 47 77 39 72 34 Z', 'hair-brown', { depth: 2 })}{hair.cap(u, 'hair-brown')}</>}
           front={<>{hair.sweep(u, 'hair-brown')}{wear.band('suit-seers')}{wear.feather('suit-hunters', 50, 36, -18)}</>}
         />
         <Raise u={u} side="left" x={39} y={47} cloth="suit-seers" skin="skin-3" />
