@@ -26,6 +26,8 @@ import { FinalScores } from './FinalScores.tsx';
 import { th } from './th.ts';
 import { WaitingRoom } from './WaitingRoom.tsx';
 
+// Where this tab keeps its reconnection token, so a reload or a dropped connection can return to the same Seat.
+const RESUME_KEY = 'night-bazaar-reconnect';
 const client = new Client(import.meta.env.DEV ? 'http://localhost:2567' : window.location.origin);
 
 // Maps the server's join refusal to a Thai message: our own onJoin errors, or Colyseus's missing/locked room errors.
@@ -49,12 +51,18 @@ export function App() {
     try {
       const joined = await open();
       joined.onMessage('state', (v: TableView) => {
+        sessionStorage.setItem(RESUME_KEY, joined.reconnectionToken);
         // an AI Seat has no name of its own: it is shown by its level and Seat number
         setView({ ...v, seats: v.seats.map((s, i) => (isAi(s.status) ? { ...s, name: th.waiting.aiName(s.status, i + 1) } : s)) });
         setNotice('');
       });
       joined.onMessage('rejected', () => setNotice(th.table.rejected));
+      // the connection dropped: Colyseus keeps trying to reconnect by itself for a while
+      joined.onDrop(() => setNotice(th.table.reconnecting));
+      joined.onReconnect(() => setNotice(''));
       joined.onLeave((code) => {
+        // after a dropped connection the token stays, so a reload can still return to the Seat
+        if (code === CloseCode.CONSENTED) sessionStorage.removeItem(RESUME_KEY);
         setRoom(null);
         setView(null);
         setNotice(code === CloseCode.CONSENTED ? '' : th.home.disconnected);
@@ -62,11 +70,22 @@ export function App() {
       joined.send('sync');
       setRoom(joined);
     } catch (error) {
-      setNotice(joinErrorText(error, failure));
+      sessionStorage.removeItem(RESUME_KEY);
+      // a stored token whose Table is gone fails quietly: the player just sees the home screen
+      setNotice(failure && joinErrorText(error, failure));
     } finally {
       setBusy(false);
     }
   }
+
+  // A reloaded tab returns to its Seat with the stored reconnection token.
+  const resumed = useRef(false);
+  useEffect(() => {
+    const token = sessionStorage.getItem(RESUME_KEY);
+    if (!token || resumed.current) return;
+    resumed.current = true;
+    void enter(() => client.reconnect(token), '');
+  }, []); // once, on load
 
   if (!room || !view)
     return (
@@ -81,7 +100,7 @@ export function App() {
   if (view.game.phase === 'ended')
     return (
       <FinalScores
-        names={view.seats.map((s) => s.name)}
+        names={view.seats.map((s) => (s.takeover ? th.table.takeoverName(s.name) : s.name))}
         you={view.you}
         seats={view.game.seats}
         adventurers={ADVENTURERS}
@@ -161,7 +180,8 @@ export function Table({ view, notice, onAction, adventurers = ADVENTURERS }: Tab
   // the engine's own projection, so the numbers shown match what the server will apply
   const position = { adventurers, seats: game.seats };
   const projected = projectedScores(position);
-  const myTurn = game.phase === 'playing' && game.activeSeat === you;
+  // while your Seat is under Takeover the AI plays it, so nothing is offered to you
+  const myTurn = game.phase === 'playing' && game.activeSeat === you && !view.seats[you].takeover;
   // a pick only stands while the card is still in the open market on your turn (a refreshed market drops it)
   const pick = myTurn && picked && game.markets[game.moon].faceUp.includes(picked.adventurerId) ? picked : null;
   const canCharm = myTurn && me.charms > 0 && !game.charmSpent;
@@ -174,7 +194,9 @@ export function Table({ view, notice, onAction, adventurers = ADVENTURERS }: Tab
         ? pick
           ? th.table.pickSpot
           : th.table.yourTurn
-        : th.table.theirTurn(view.seats[game.activeSeat].name);
+        : game.activeSeat === you
+          ? th.table.takeoverYou
+          : th.table.theirTurn(view.seats[game.activeSeat].name);
 
   return (
     <CardZoomProvider avoidRef={mine}>
@@ -187,6 +209,7 @@ export function Table({ view, notice, onAction, adventurers = ADVENTURERS }: Tab
           <p className="status" title={status}>
             {status}
           </p>
+          <TurnCountdown view={view} />
           {moonfallIn !== null && (
             <span className="moonfall-in">
               <MoonGlyph />
@@ -251,6 +274,7 @@ export function Table({ view, notice, onAction, adventurers = ADVENTURERS }: Tab
             <h2>
               {th.table.guild} {view.seats[you].name} ({th.table.you})
             </h2>
+            {view.seats[you].takeover && <span className="takeover-mark">{th.table.takeover}</span>}
             <ResourceBadge kind="silver" amount={me.silver} label={th.table.silver} />
             <ResourceBadge kind="charm" amount={me.charms} label={th.table.charms} />
             <ProjectedScore points={projected[you]} />
@@ -321,6 +345,7 @@ export function Table({ view, notice, onAction, adventurers = ADVENTURERS }: Tab
             <OpponentPanel
               key={i}
               name={view.seats[i].name}
+              takeover={view.seats[i].takeover}
               active={i === game.activeSeat}
               placements={game.seats[i].guild}
               silver={game.seats[i].silver}
@@ -332,6 +357,27 @@ export function Table({ view, notice, onAction, adventurers = ADVENTURERS }: Tab
         </aside>
       </main>
     </CardZoomProvider>
+  );
+}
+
+// The active Seat's turn timer, counting down from the time left that the server sent with this view.
+function TurnCountdown({ view }: { view: TableView }) {
+  const [seconds, setSeconds] = useState(0);
+  const msLeft = view.turnMsLeft;
+  useEffect(() => {
+    if (msLeft === undefined) return;
+    const end = Date.now() + msLeft;
+    const tick = () => setSeconds(Math.max(0, Math.ceil((end - Date.now()) / 1000)));
+    tick();
+    const id = setInterval(tick, 250);
+    return () => clearInterval(id);
+    // a new view restarts the count even when the time left is the same number
+  }, [view, msLeft]);
+  if (msLeft === undefined) return null;
+  return (
+    <span className={`turn-timer${seconds <= 10 ? ' low' : ''}`} role="timer">
+      {th.table.timeLeft(seconds)}
+    </span>
   );
 }
 

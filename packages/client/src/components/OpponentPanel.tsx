@@ -7,6 +7,8 @@ import { ProjectedScore, ResourceBadge } from './ResourceBadge.tsx';
 
 interface Props {
   name: string;
+  /** the Seat is under Takeover */
+  takeover?: boolean;
   active: boolean;
   placements: Placement[];
   silver: number;
@@ -17,7 +19,7 @@ interface Props {
 }
 
 // One opponent: name, resources and a mini Guild (placed cards only, in a fixed 3x3 frame). Activating it opens the Guild at normal size in a modal dialog.
-export function OpponentPanel({ name, active, placements, silver, charms, projected, defs }: Props) {
+export function OpponentPanel({ name, takeover, active, placements, silver, charms, projected, defs }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
@@ -27,6 +29,7 @@ export function OpponentPanel({ name, active, placements, silver, charms, projec
   useEffect(() => {
     if (open) closeButton.current?.focus();
   }, [open]);
+  const mark = takeover && <span className="takeover-mark">{th.table.takeover}</span>;
   const badges = (
     <span className="opp-badges">
       <ResourceBadge kind="silver" amount={silver} label={th.table.silver} />
@@ -51,6 +54,7 @@ export function OpponentPanel({ name, active, placements, silver, charms, projec
         <span className="opp-head">
           <strong className="opp-name">{name}</strong>
           {badges}
+          {mark}
         </span>
         <GuildView placements={placements} defs={defs} size="mini" layout="frame" />
       </button>
@@ -72,6 +76,7 @@ export function OpponentPanel({ name, active, placements, silver, charms, projec
               <h2 id={headingId}>
                 {th.table.guild} {name}
               </h2>
+              {mark}
               {badges}
               <button ref={closeButton} type="button" className="opp-close" onClick={() => dialog.current?.close()}>
                 {th.table.close}

@@ -129,6 +129,30 @@ button.secondary:disabled { opacity: 0.5; cursor: not-allowed; }
   font-size: var(--text-xs);
   white-space: nowrap;
 }
+/* Turn timer countdown: the same pill; it turns red for the last 10 seconds */
+.turn-timer {
+  flex: none;
+  padding: 2px var(--space-2);
+  border: 1px solid var(--gold);
+  border-radius: var(--radius-pill);
+  color: var(--gold);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.turn-timer.low { border-color: var(--danger); color: var(--danger); }
+/* Takeover mark: shown beside the name of a Seat the AI is playing for its human */
+.takeover-mark {
+  flex: none;
+  padding: 0 var(--space-2);
+  border: 1px dashed var(--gold);
+  border-radius: var(--radius-pill);
+  color: var(--gold);
+  font-family: var(--font-body);
+  font-size: var(--text-xs);
+  font-weight: 400;
+  white-space: nowrap;
+}
 /* Moonfall news: a fixed toast under the top bar. It takes no layout space and never takes the pointer. */
 .moonfall-toast {
   position: fixed;
@@ -333,6 +357,8 @@ button.secondary:disabled { opacity: 0.5; cursor: not-allowed; }
 }
 .opp-open:hover { background: var(--surface-sunken); }
 .opp-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); min-width: 0; }
+/* a Seat under Takeover: the mark goes on its own line instead of squeezing the name out */
+.opp-head:has(.takeover-mark) { flex-wrap: wrap; }
 .opp-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-sm); }
 .opp-badges { display: inline-flex; flex-wrap: wrap; gap: var(--space-2); }
 .opp .guild-grid { align-self: center; }

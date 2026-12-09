@@ -1,6 +1,6 @@
 import { randomInt } from 'node:crypto';
 import { Room, type Client } from '@colyseus/core';
-import { ADVENTURERS, aiAction, applyAction, createGame, type Action, type GameState } from '@night-bazaar/engine';
+import { ADVENTURERS, aiAction, applyAction, createGame, type Action, type AiLevel, type GameState } from '@night-bazaar/engine';
 import { MIN_SEATS_TO_START, SEAT_SETTINGS, TURN_TIMERS, isAi, isFilled, toGameView, type SeatStatus, type TableView, type TurnTimer } from './view.ts';
 
 const MAX_SEATS = 5;
@@ -18,13 +18,27 @@ function newRoomCode(): string {
 interface Seat {
   status: SeatStatus;
   name: string;
+  /** absent once the human has left the Table for good */
   sessionId?: string;
+  /** Takeover: the Veteran AI is playing this human's Seat */
+  takeover?: boolean;
+  /** runs while the human is disconnected; Takeover starts when it fires */
+  grace?: Timeout;
 }
+
+type Timeout = ReturnType<Room['clock']['setTimeout']>;
 
 export class TableRoom extends Room {
   // The pause before each AI action, so humans can follow what the AI did.
   static aiPauseMs = 1200;
   aiThinking = false;
+  // How long a human may stay disconnected before Takeover starts.
+  static disconnectGraceMs = 30_000;
+  // How long a disconnected human's Seat is kept for them to reconnect; after it they have left the Table for good.
+  static seatHoldMs = 600_000;
+  turnTimeout?: Timeout;
+  /** when the running turn timer ends (Date.now() time); 0 when none is running */
+  turnEndsAt = 0;
   // One spare client so a join beyond the last free Seat reaches onJoin and gets 'table-full' or 'table-started'.
   maxClients = MAX_SEATS + 1;
   seats: Seat[] = Array.from({ length: MAX_SEATS }, () => ({ status: 'open', name: '' }));
@@ -60,19 +74,19 @@ export class TableRoom extends Room {
     rematch: (client: Client) => {
       if (client.sessionId !== this.hostId) return client.send('rejected', { error: 'not-host' });
       if (this.game?.phase !== 'ended') return client.send('rejected', { error: 'illegal-setting' });
-      // A human who has left the Table cannot come along; their Seat is dropped so the new game does not wait on it.
-      const present = this.seats.filter((s) => s.status !== 'human' || this.clients.some((c) => c.sessionId === s.sessionId));
+      // A human who has left the Table for good cannot come along; their Seat is dropped. A human who is only
+      // disconnected keeps their Seat, under Takeover until they reconnect.
+      const present = this.seats.filter((s) => s.status !== 'human' || s.sessionId);
       if (present.length < MIN_SEATS_TO_START) return client.send('rejected', { error: 'not-enough-seats' });
       this.seats = present;
       this.deal();
     },
     action: (client: Client, action: unknown) => {
       const seat = this.seatOf(client);
-      const valid = this.game && seat >= 0 && typeof action === 'object' && action !== null;
-      const result = valid ? applyAction(this.game!, seat, action as Action) : ({ ok: false, error: 'illegal-action' } as const);
-      if (!result.ok) return client.send('rejected', { error: result.error });
-      this.game = result.state;
-      this.broadcastState();
+      // A Seat under Takeover is the AI's to play until it is handed back.
+      const valid = this.game && seat >= 0 && !this.seats[seat].takeover && typeof action === 'object' && action !== null;
+      const result = valid ? this.play(seat, action as Action) : ({ ok: false, error: 'illegal-action' } as const);
+      if (!result.ok) client.send('rejected', { error: result.error });
     },
   };
 
@@ -91,11 +105,39 @@ export class TableRoom extends Room {
     this.broadcastState();
   }
 
-  onLeave(client: Client) {
-    // shortcut: a leaving player only frees their Seat before the game starts, ticket 11 adds Takeover
+  // A player's connection dropped mid-game: their Seat is kept for them, and Takeover starts if they stay away.
+  // (In the waiting room nothing is kept, so onLeave frees the Seat.)
+  onDrop(client: Client) {
     const seat = this.seats[this.seatOf(client)];
+    if (!this.game || !seat) return;
+    void this.allowReconnection(client, TableRoom.seatHoldMs / 1000);
+    seat.grace = this.clock.setTimeout(() => {
+      seat.takeover = true;
+      this.broadcastState();
+    }, TableRoom.disconnectGraceMs);
+  }
+
+  // The player is back (Colyseus matched their reconnection token to their old session): the Seat is theirs again.
+  onReconnect(client: Client) {
+    const index = this.seatOf(client);
+    const seat = this.seats[index];
+    if (!seat) return;
+    seat.grace?.clear();
+    if (seat.takeover) {
+      seat.takeover = false;
+      // handed back in the middle of their own turn: they get a full turn timer
+      if (this.game?.activeSeat === index) this.startTurnTimer();
+    }
+    this.broadcastState();
+  }
+
+  // The player has left for good: they chose to leave, or did not reconnect while their Seat was held.
+  onLeave(client: Client) {
+    const seat = this.seats[this.seatOf(client)];
+    seat?.grace?.clear();
     if (!this.game && seat) Object.assign(seat, { status: 'open', name: '', sessionId: undefined });
-    if (client.sessionId === this.hostId) this.hostId = this.seats.find((s) => s.status === 'human' && s.sessionId !== client.sessionId)?.sessionId ?? '';
+    else if (seat) Object.assign(seat, { sessionId: undefined, takeover: true });
+    if (client.sessionId === this.hostId) this.hostId = this.seats.find((s) => s.sessionId && s.sessionId !== client.sessionId)?.sessionId ?? '';
     this.broadcastState();
   }
 
@@ -106,7 +148,46 @@ export class TableRoom extends Room {
   // Starts a new game for the current Seats and shows it to everyone.
   deal() {
     this.game = createGame({ seatCount: this.seats.length, adventurers: ADVENTURERS }, randomInt(2 ** 31));
+    this.startTurn();
     this.broadcastState();
+  }
+
+  // Applies a Seat's action and shows the result to everyone; an action that ends the turn starts the next one.
+  play(seat: number, action: Action) {
+    const result = applyAction(this.game!, seat, action);
+    if (!result.ok) return result;
+    this.game = result.state;
+    if (result.state.activeSeat !== seat || result.state.phase !== 'playing') this.startTurn();
+    this.broadcastState();
+    return result;
+  }
+
+  // A new turn begins. A Seat taken over because its turn timer ran out is handed back (its human is still
+  // connected); a Seat whose human is away stays under Takeover.
+  startTurn() {
+    for (const s of this.seats) if (s.takeover && this.clients.some((c) => c.sessionId === s.sessionId)) s.takeover = false;
+    this.startTurnTimer();
+  }
+
+  // Runs the turn timer for the active Seat when a human is playing it. When it runs out, Takeover plays the turn.
+  startTurnTimer() {
+    this.turnTimeout?.clear();
+    this.turnEndsAt = 0;
+    const seat = this.game?.phase === 'playing' ? this.seats[this.game.activeSeat] : undefined;
+    if (!this.turnTimer || seat?.status !== 'human' || seat.takeover) return;
+    const ms = this.turnTimer * 1000;
+    this.turnEndsAt = Date.now() + ms;
+    this.turnTimeout = this.clock.setTimeout(() => {
+      this.turnEndsAt = 0;
+      seat.takeover = true;
+      this.broadcastState();
+    }, ms);
+  }
+
+  // Who plays a Seat for the server: an AI Seat's own level, or the Veteran for a Seat under Takeover.
+  aiLevel(seat: number): AiLevel | undefined {
+    const { status, takeover } = this.seats[seat];
+    return isAi(status) ? status : takeover ? 'veteran' : undefined;
   }
 
   seatOf(client: Client) {
@@ -123,10 +204,11 @@ export class TableRoom extends Room {
   sendState(client: Client) {
     const view: TableView = {
       roomCode: this.roomId,
-      seats: this.seats.map((s) => ({ status: s.status, name: s.name })),
+      seats: this.seats.map((s) => ({ status: s.status, name: s.name, ...(s.takeover && { takeover: true }) })),
       you: this.seatOf(client),
       host: this.seats.findIndex((s) => s.sessionId === this.hostId),
       turnTimer: this.turnTimer,
+      ...(this.turnEndsAt && { turnMsLeft: Math.max(0, this.turnEndsAt - Date.now()) }),
       game: this.game && toGameView(this.game),
     };
     client.send('state', view);
@@ -137,21 +219,20 @@ export class TableRoom extends Room {
     this.playAi();
   }
 
-  // When the active Seat is an AI, plays one action for it after the pause. A Charm action keeps the turn, so the
-  // broadcast that follows schedules the next one.
+  // When the active Seat is an AI or under Takeover, plays one action for it after the pause. A Charm action keeps
+  // the turn, so the broadcast that follows schedules the next one.
   playAi() {
-    if (this.aiThinking || this.game?.phase !== 'playing') return;
-    const seat = this.game.activeSeat;
-    const level = this.seats[seat].status;
-    if (!isAi(level)) return;
+    if (this.aiThinking || this.game?.phase !== 'playing' || !this.aiLevel(this.game.activeSeat)) return;
     this.aiThinking = true;
     this.clock.setTimeout(() => {
       this.aiThinking = false;
-      const action = this.game && aiAction(level, this.game, seat);
-      const result = action && applyAction(this.game!, seat, action);
-      if (!result || !result.ok) return;
-      this.game = result.state;
-      this.broadcastState();
+      // Read again after the pause: the Seat may have been handed back, or a Rematch may have dealt a new game.
+      if (this.game?.phase !== 'playing') return;
+      const seat = this.game.activeSeat;
+      const level = this.aiLevel(seat);
+      if (!level) return;
+      const action = aiAction(level, this.game, seat);
+      if (action) this.play(seat, action);
     }, TableRoom.aiPauseMs);
   }
 }
