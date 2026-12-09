@@ -64,10 +64,10 @@ export const HUNTERS: Record<string, Draw> = {
     const u = p.uid;
     return (
       <Scene p={p} suit="hunters">
-        <Glow id={`${u}-glow`} x={41} y={17} r={15} color="lantern-glow" />
-        <path d={star(41, 17, 8)} style={solid('gold', DETAIL)} />
-        <path d={star(41, 17, 3.4)} style={fill('specular', 0.9)} />
+        <Glow id={`${u}-glow`} x={44} y={16} r={15} color="lantern-glow" />
         <Figure u={u} cloth="suit-hunters" skin="skin-2" face="smile" tilt={-6} lean={4} garment={garb.scarf(u, 'suit-seers')} back={wear.hoodBack(u, 'daylight-deep', true)} front={<>{hair.sweep(u, 'hair-black')}{wear.hoodFront(u, 'daylight-deep')}</>} />
+        <path d={star(44, 16, 8)} style={solid('gold', DETAIL)} />
+        <path d={star(44, 16, 3.4)} style={fill('specular', 0.9)} />
         <Raise u={u} side="left" x={35} y={55} cloth="suit-hunters" skin="skin-2" open />
       </Scene>
     );
