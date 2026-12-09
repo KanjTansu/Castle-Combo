@@ -21,7 +21,7 @@ The 6-character code friends type to join a host's table.
 _Avoid_: Invite code, game ID
 
 **Takeover**:
-An AI playing a human's seat while that human is disconnected or out of turn time, handing the seat back when they return.
+An AI playing a human's seat while that human is disconnected or out of turn time. A takeover for turn time lasts that one turn; a takeover for a disconnect lasts until the human reconnects. Shown in Thai as AI เล่นแทน.
 _Avoid_: Bot replacement, auto-play
 
 **Apprentice**:
