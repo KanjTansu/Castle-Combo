@@ -99,7 +99,7 @@ export const HUNTERS: Record<string, Draw> = {
           <path d="M-13 -26 L-4 -31" style={stroke('gold', 1.8)} />
           <path d="M-5.5 -14 L2 -16.5" style={stroke('daylight-deep', 1.6)} />
         </Raise>
-        {cel(u, 'wall', 'M16 92 V73 H29 V79 H41 V73 H54 V79 H66 V73 H79 V79 H91 V73 H104 V92 Z', 'portrait-cloth-neutral', { rim: true, depth: 2 })}
+        {cel(u, 'wall', 'M16 92 V64 H29 V70 H41 V64 H54 V70 H66 V64 H79 V70 H91 V64 H104 V92 Z', 'portrait-cloth-neutral', { rim: true, depth: 2 })}
       </Scene>
     );
   },
@@ -119,10 +119,10 @@ export const HUNTERS: Record<string, Draw> = {
             <circle cx="6.5" cy="-14" r="1.3" />
           </g>
         </Raise>
-        <path d="M70 74 a5 4.5 0 0 1 10 0 Z" style={solid('suit-mercenaries', DETAIL)} />
-        <path d="M79 74 a4.5 4 0 0 1 9 0 Z" style={solid('daylight-awning-b', DETAIL)} />
-        {cel(u, 'basket', 'M63 92 L62 74 H93 L92 92 Z', 'hair-brown', { rim: true, depth: 2 })}
-        <path d="M70 75 V92 M78 75 V92 M86 75 V92" style={stroke('ink', 0.8)} />
+        <path d="M70 64 a5 4.5 0 0 1 10 0 Z" style={solid('suit-mercenaries', DETAIL)} />
+        <path d="M79 64 a4.5 4 0 0 1 9 0 Z" style={solid('daylight-awning-b', DETAIL)} />
+        {cel(u, 'basket', 'M63 92 L62 64 H93 L92 92 Z', 'hair-brown', { rim: true, depth: 2 })}
+        <path d="M70 65 V92 M78 65 V92 M86 65 V92" style={stroke('ink', 0.8)} />
       </Scene>
     );
   },
