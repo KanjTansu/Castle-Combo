@@ -1,0 +1,297 @@
+import type { ReactNode } from 'react';
+import type { Draw } from '../SuitPortrait.tsx';
+import { Bottle, DETAIL, Figure, Glow, Haft, Hand, Raise, Scene, cel, circle, crescent, fill, garb, hair, solid, sparkle, star, stroke, wear } from './kit.tsx';
+
+// Adventurers whose first Suit is Smiths: aprons, bandanas, hammers and the things they make.
+// Props stay below the cost coin (top left) and the Suit badges (top right) that the card lays over the portrait.
+
+/** A line drawn twice, ink under colour, for thin metal parts. */
+const wire = (d: string, color: string, width = 1.3) => (
+  <>
+    <path d={d} style={stroke('ink', width + 1.6)} />
+    <path d={d} style={stroke(color, width)} />
+  </>
+);
+
+/** One of a pair: a figure at four fifths of its size, `dx` to the side of the centre, raised so the face clears a discount band. */
+const half = (dx: number, node: ReactNode) => <g transform={`translate(${12 + dx} 4) scale(0.8)`}>{node}</g>;
+
+export const SMITHS: Record<string, Draw> = {
+  /** Cracked-bottle mender: spectacles and a pale bandana, holding up a bottle whose crack is mended in gold. */
+  'daylight-02': (p) => {
+    const u = p.uid;
+    return (
+      <Scene p={p} suit="smiths">
+        <Figure u={u} cloth="suit-smiths" skin="skin-1" face="smile" tilt={-5} lean={3} garment={garb.apron(u, 'hair-brown')} back={hair.locks('hair-black')} front={<>{wear.bandana(u, 'daylight-awning-b')}{wear.glasses()}</>} />
+        <Raise u={u} x={86} cloth="suit-smiths" skin="skin-1">
+          <Bottle u={u} y={-3} r={8.5} glass="suit-seers-tint" liquid="charm" />
+          {wire('M-4 -19.5 L1.5 -15.5 L-3 -11.5 L2.5 -7', 'gold')}
+        </Raise>
+        <path d={sparkle(94, 38, 2.4)} style={fill('gold')} />
+      </Scene>
+    );
+  },
+
+  /** Piggy-bank maker: a cloud of curls and a wide grin, a clay pig on the palm with a Silver coin dropping in. */
+  'daylight-05': (p) => {
+    const u = p.uid;
+    return (
+      <Scene p={p} suit="smiths">
+        <Figure u={u} cloth="suit-smiths" skin="skin-2" face="grin" tilt={-6} lean={4} garment={garb.scarf(u, 'daylight-awning-b')} back={hair.curls(u, 'hair-brown')} front={hair.fringe(u, 'hair-brown')} />
+        <Raise u={u} x={86} y={64} cloth="suit-smiths" skin="skin-2">
+          <path d="M-8 -18 L-9.5 -24.5 L-3.5 -20 Z M8 -18 L9.5 -24.5 L3.5 -20 Z" style={solid('suit-mercenaries-tint', DETAIL)} />
+          {cel(u, 'pig', 'M-11 -12 a11 9 0 1 0 22 0 a11 9 0 1 0 -22 0 Z', 'suit-mercenaries-tint', { depth: 2.5 })}
+          <ellipse cx="0" cy="-10" rx="4.2" ry="3" style={solid('suit-mercenaries-tint', 1)} />
+          <g style={fill('ink')}>
+            <circle cx="-1.4" cy="-10" r="0.7" />
+            <circle cx="1.4" cy="-10" r="0.7" />
+            <circle cx="-5.5" cy="-14.5" r="1" />
+            <circle cx="5.5" cy="-14.5" r="1" />
+          </g>
+          <path d="M-3 -20.6 h6" style={stroke('ink', 1.8)} />
+          <circle cx="0" cy="-27.5" r="3.4" style={solid('silver', 1.2)} />
+          <path d="M-1.2 -28.6 a2 2 0 0 1 2 -1" style={stroke('silver-shine', 0.9)} />
+        </Raise>
+      </Scene>
+    );
+  },
+
+  /** Knife sharpener: a bald old hand with a handlebar moustache, a gleaming knife and a whetstone wheel throwing sparks. */
+  'daylight-08': (p) => {
+    const u = p.uid;
+    return (
+      <Scene p={p} suit="smiths">
+        <Figure u={u} cloth="suit-smiths" skin="skin-3" face="smirk" tilt={5} lean={-3} garment={garb.apron(u, 'portrait-cloth-dark')} back={hair.tufts(u, 'hair-silver')} front={hair.moustache('hair-silver', true)} />
+        {cel(u, 'wheel', circle(36, 77, 12), 'portrait-cloth-neutral', { rim: true })}
+        <circle cx="36" cy="77" r="2.6" style={solid('hair-brown', DETAIL)} />
+        <path d="M45 66 l5 -6 M48 70 l7 -3 M42 63 l1 -7" style={stroke('specular', 1.5)} />
+        <path d={sparkle(53, 61, 2.2)} style={fill('gold')} />
+        <Raise u={u} x={85} cloth="suit-smiths" skin="skin-3">
+          <path d="M-3 -5 L-3 -25 Q-2 -31 3.5 -33 L3.5 -5 Z" style={solid('silver', DETAIL)} />
+          <path d="M-1 -8 V-24" style={stroke('silver-shine', 1.2)} />
+          <Haft d="M0 6 L0 -4" color="hair-brown" width={4} />
+          <path d={sparkle(4.5, -33, 3.2)} style={fill('specular')} />
+        </Raise>
+      </Scene>
+    );
+  },
+
+  /** Market swordsmith: broad and bearded under a red bandana, holding up a blade still glowing from the forge. */
+  'daylight-11': (p) => {
+    const u = p.uid;
+    return (
+      <Scene p={p} suit="smiths">
+        <Figure u={u} cloth="suit-smiths" skin="skin-4" face="grin" tilt={-4} lean={4} broad={1.1} garment={garb.apron(u, 'portrait-cloth-dark')} front={<>{hair.beard(u, 'hair-black')}{wear.bandana(u, 'suit-mercenaries')}</>} />
+        <Raise u={u} x={85} cloth="suit-smiths" skin="skin-4">
+          <Glow id={`${u}-glow`} x={0} y={-28} r={13} color="daylight-glow" />
+          <path d="M-3 -7 L-3 -31 L0 -36 L3 -31 L3 -7 Z" style={solid('silver', DETAIL)} />
+          <path d="M-3 -20 L-3 -31 L0 -36 L3 -31 L3 -20 Z" style={solid('daylight-glow', DETAIL)} />
+          <path d="M0 -10 V-29" style={stroke('ink', 0.8)} />
+          <Haft d="M0 6 L0 -5" color="hair-brown" />
+          {wire('M-6 -6.5 H6', 'gold', 2.6)}
+        </Raise>
+      </Scene>
+    );
+  },
+
+  /** Smith of spelled iron: long silver hair under a violet band, a hammer whose head glows with a rune. */
+  'daylight-14': (p) => {
+    const u = p.uid;
+    return (
+      <Scene p={p} suit="smiths">
+        <Figure u={u} cloth="suit-smiths" skin="skin-4" face="calm" tilt={4} lean={-3} garment={garb.apron(u, 'portrait-cloth-mid')} back={hair.long(u, 'hair-silver')} front={<>{hair.parted(u, 'hair-silver')}{wear.band('suit-enchanters')}</>} />
+        <Raise u={u} side="left" x={38} y={66} cloth="suit-smiths" skin="skin-4">
+          <Glow id={`${u}-glow`} x={0} y={-23} r={16} color="charm" />
+          <Haft d="M0 6 L0 -18" color="hair-brown" />
+          {cel(u, 'hammer', 'M-9 -29 H9 V-18 H-9 Z', 'portrait-cloth-dark', { depth: 2 })}
+          <path d="M-3 -27 L3 -23.5 L-3 -20 M0 -27 V-20" style={stroke('charm', 1.4)} />
+        </Raise>
+        <path d={sparkle(27, 56, 2.2)} style={fill('charm')} />
+      </Scene>
+    );
+  },
+
+  /** Moon-lantern maker: a black bob with a crescent pin, lifting a dark lantern cut with a glowing crescent. */
+  'daylight-18': (p) => {
+    const u = p.uid;
+    return (
+      <Scene p={p} suit="smiths">
+        <Figure u={u} cloth="suit-smiths" skin="skin-1" face="smile" tilt={-5} lean={3} garment={garb.apron(u, 'hair-brown')} back={hair.bob(u, 'hair-black')} front={<>{hair.sweep(u, 'hair-black')}{wear.crescent(62, 28)}</>} />
+        <Raise u={u} x={87} y={68} cloth="suit-smiths" skin="skin-1">
+          <Glow id={`${u}-glow`} x={0} y={-16} r={18} color="lantern-glow" />
+          <circle cx="0" cy="-30.5" r="2.2" style={stroke('ink', DETAIL)} />
+          {cel(u, 'lantern', circle(0, -16, 10), 'moonlit-mid', { depth: 2 })}
+          <path d={crescent(-1, -16, 6.4)} style={fill('lantern-glow')} />
+          <rect x="-3.5" y="-28.5" width="7" height="3" rx="1" style={solid('gold', 1)} />
+        </Raise>
+      </Scene>
+    );
+  },
+
+  /** The furnace pair: two smiths behind their furnace, lifting one white-hot ingot between them in the tongs. */
+  'daylight-22': (p) => {
+    const u = p.uid;
+    const a = `${u}a`;
+    const b = `${u}b`;
+    return (
+      <Scene
+        p={p}
+        suit="smiths"
+        over={
+          <>
+            {cel(u, 'furnace', 'M22 72 H98 V92 H22 Z', 'portrait-cloth-dark', { rim: true })}
+            <path d="M49 91 V83 a11 8 0 0 1 22 0 V91 Z" style={solid('daylight-glow', DETAIL)} />
+            <path d="M55 91 Q55 84 60 80 Q65 84 65 91 Z" style={fill('gold')} />
+            <Hand id={`${a}-hand`} x={53} y={70} skin="skin-2" r={5} />
+            <Hand id={`${b}-hand`} x={67} y={70} skin="skin-4" r={5} />
+          </>
+        }
+      >
+        <Glow id={`${u}-glow`} x={60} y={20} r={17} color="daylight-glow" />
+        <Haft d="M53 70 L58 22" color="portrait-cloth-neutral" width={1.8} />
+        <Haft d="M67 70 L62 22" color="portrait-cloth-neutral" width={1.8} />
+        {cel(u, 'ingot', 'M52 18 L66 16 L68 23 L54 25 Z', 'gold', { depth: 2 })}
+        <path d="M55 19.6 L63 18.5" style={stroke('specular', 1.2)} />
+        {half(-18, <Figure u={a} cloth="suit-smiths" skin="skin-2" face="grin" tilt={-5} lean={3} garment={garb.apron(a, 'hair-brown')} back={hair.bob(a, 'hair-black')} front={<>{hair.fringe(a, 'hair-black')}{wear.band('daylight-awning-b')}</>} />)}
+        {half(18, <Figure u={b} cloth="hair-brown" skin="skin-4" face="smirk" tilt={5} lean={-3} garment={garb.apron(b, 'portrait-cloth-dark')} front={<>{hair.spikes(b, 'hair-silver')}{hair.beard(b, 'hair-silver')}</>} />)}
+      </Scene>
+    );
+  },
+
+  /** Forge apprentice: a small soot-cheeked youngster with spiky hair, pumping a bellows bigger than the job needs. */
+  'daylight-27': (p) => {
+    const u = p.uid;
+    return (
+      <Scene p={p} suit="smiths">
+        <Figure u={u} cloth="suit-smiths" skin="skin-2" face="grin" tilt={6} lean={-4} broad={0.86} garment={garb.apron(u, 'hair-brown')} front={<>{hair.spikes(u, 'hair-auburn')}{<ellipse cx="51" cy="50.5" rx="3" ry="1.8" style={fill('ink', 0.3)} />}</>} />
+        <Haft d="M43 68 L33 63" color="hair-brown" />
+        <Haft d="M43 75 L33 80" color="hair-brown" />
+        {wire('M77 71 H89', 'silver', 2.4)}
+        {cel(u, 'bellows', 'M42 66 Q56 57 70 66 L78 71 L70 76 Q56 85 42 76 Z', 'card-body-daylight', { rim: true })}
+        <path d="M50 63.5 V78.5 M57 62.5 V79.5 M64 63.5 V78.5" style={stroke('ink', DETAIL)} />
+        <path d="M70 66 L78 71 L70 76 Z" style={solid('hair-brown', DETAIL)} />
+        <g style={solid('specular', 0.8)}>
+          <circle cx="93" cy="68" r="2.4" />
+          <circle cx="95" cy="74.5" r="1.6" />
+          <circle cx="91" cy="62" r="1.3" />
+        </g>
+        <Hand id={`${u}-hl`} x={33} y={63} skin="skin-2" r={5} />
+        <Hand id={`${u}-hr`} x={33} y={80} skin="skin-2" r={5} />
+      </Scene>
+    );
+  },
+
+  /** Star-compass maker: a blue beret and a neat moustache, an open brass compass with a star over its needle. */
+  'daylight-30': (p) => {
+    const u = p.uid;
+    return (
+      <Scene p={p} suit="smiths">
+        <Figure u={u} cloth="suit-smiths" skin="skin-3" face="smirk" tilt={7} lean={-4} garment={garb.lapels(u, 'card-body-daylight')} back={hair.cap(u, 'hair-brown')} front={<>{hair.moustache('hair-brown')}{wear.beret(u, 'suit-seers')}</>} />
+        <Raise u={u} side="left" x={37} y={68} cloth="suit-smiths" skin="skin-3">
+          <ellipse cx="0" cy="-28" rx="9" ry="3.4" style={solid('gold', DETAIL)} />
+          {cel(u, 'compass', circle(0, -17, 9.5), 'gold', { depth: 2 })}
+          <circle cx="0" cy="-17" r="6.8" style={solid('card-body-daylight', DETAIL)} />
+          <path d="M0 -23 L2.2 -17 L-2.2 -17 Z" style={fill('danger-on-card')} />
+          <path d="M0 -11 L2.2 -17 L-2.2 -17 Z" style={fill('suit-seers')} />
+          <circle cx="0" cy="-17" r="1" style={fill('ink')} />
+          <path d={star(0, -37, 4.2)} style={solid('gold', 1)} />
+        </Raise>
+      </Scene>
+    );
+  },
+
+  /** Cauldron maker: a leather cap and a red beard, tapping the rim of a fat black cauldron that already bubbles. */
+  'daylight-32': (p) => {
+    const u = p.uid;
+    return (
+      <Scene
+        p={p}
+        suit="smiths"
+        over={
+          <>
+            {cel(u, 'cauldron', 'M41 72 H79 C84 80 82 89 76 92 H44 C38 89 36 80 41 72 Z', 'portrait-cloth-dark', { rim: true })}
+            {wire('M39 72 H81', 'portrait-cloth-neutral', 3)}
+            <g style={solid('suit-alchemists', 1)}>
+              <circle cx="52" cy="67" r="2.8" />
+              <circle cx="60" cy="63.5" r="2" />
+              <circle cx="67.5" cy="67" r="3.2" />
+            </g>
+            <g style={fill('specular')}>
+              <circle cx="51" cy="66" r="0.8" />
+              <circle cx="66.5" cy="66" r="0.9" />
+            </g>
+          </>
+        }
+      >
+        <Figure u={u} cloth="suit-smiths" skin="skin-1" face="grin" tilt={-3} lean={2} garment={garb.apron(u, 'hair-brown')} back={hair.tufts(u, 'hair-auburn')} front={<>{hair.beard(u, 'hair-auburn')}{hair.moustache('hair-auburn', true)}{wear.dome(u, 'hair-brown')}</>} />
+        <Raise u={u} side="left" x={32} y={64} cloth="suit-smiths" skin="skin-1">
+          <Haft d="M0 6 L0 -16" color="hair-brown" />
+          {cel(u, 'hammer', 'M-7.5 -24 H7.5 V-15.5 H-7.5 Z', 'silver', { depth: 2 })}
+        </Raise>
+      </Scene>
+    );
+  },
+
+  /** Wand-staff maker: beaded braids and a violet band, a tall carved staff with a charm crystal set in its head. */
+  'daylight-35': (p) => {
+    const u = p.uid;
+    return (
+      <Scene p={p} suit="smiths">
+        <Figure u={u} cloth="suit-smiths" skin="skin-3" face="calm" tilt={5} lean={-3} garment={<>{garb.apron(u, 'hair-brown')}{garb.beads('suit-enchanters')}</>} back={hair.braids(u, 'hair-black')} front={<>{hair.parted(u, 'hair-black')}{wear.band('suit-enchanters')}</>} />
+        <Raise u={u} side="left" x={35} cloth="suit-smiths" skin="skin-3">
+          <Glow id={`${u}-glow`} x={5.5} y={-49} r={14} color="charm" />
+          <Haft d="M-2 24 L4.6 -41" color="hair-brown" />
+          <path d="M-0.5 -38 Q-1 -47 5.5 -41 Q12 -47 11 -37" style={stroke('ink', 2.4)} />
+          <path d="M5.5 -58 L10 -49.5 L5.5 -41 L1 -49.5 Z" style={solid('charm', DETAIL)} />
+          <path d="M4 -52 L3 -49" style={stroke('specular', 1)} />
+        </Raise>
+        <path d={sparkle(47, 27, 2)} style={fill('charm')} />
+      </Scene>
+    );
+  },
+
+  /** The master smith: a great silver beard under a leather cap, a gold star on it and a gold-headed hammer at the shoulder. */
+  'daylight-37': (p) => {
+    const u = p.uid;
+    return (
+      <Scene p={p} suit="smiths">
+        <Figure
+          u={u}
+          cloth="suit-smiths"
+          skin="skin-2"
+          face="calm"
+          tilt={-3}
+          lean={3}
+          broad={1.12}
+          garment={garb.apron(u, 'portrait-cloth-dark')}
+          back={hair.cap(u, 'hair-silver')}
+          front={<>{hair.bigBeard(u, 'hair-silver')}{hair.moustache('hair-silver', true)}{wear.dome(u, 'hair-brown')}{<path d={star(60, 29.5, 3.4)} style={solid('gold', 1)} />}</>}
+        />
+        <Raise u={u} x={80} y={64} cloth="suit-smiths" skin="skin-2">
+          <Haft d="M-12 30 L6 -15" color="hair-brown" />
+          <g transform="translate(7 -18) rotate(22)">
+            <rect x="-10" y="-6" width="20" height="12" rx="2" style={solid('gold')} />
+            <rect x="-9" y="-5" width="18" height="2.6" rx="1.3" style={fill('specular', 0.7)} />
+          </g>
+        </Raise>
+      </Scene>
+    );
+  },
+
+  /** Tinker of a hundred stalls: a wide travelling hat, a strap hung with keys and a pan held up for sale. */
+  'daylight-39': (p) => {
+    const u = p.uid;
+    return (
+      <Scene p={p} suit="smiths">
+        <Figure u={u} cloth="suit-smiths" skin="skin-4" face="grin" tilt={4} lean={-3} garment={garb.strap('hair-brown')} back={hair.locks('hair-black')} front={<>{hair.moustache('hair-black')}{wear.disc(u, 'daylight-awning-b')}</>} />
+        {wire('M50 71 a3.2 3.2 0 1 0 0.1 0 M49 77 L46 85 M51.5 77 L53 84', 'gold')}
+        <Raise u={u} x={85} cloth="suit-smiths" skin="skin-4">
+          <Haft d="M0 5 L0 -11" color="portrait-cloth-dark" />
+          {cel(u, 'pan', circle(0, -20, 9.5), 'portrait-cloth-neutral', { depth: 2 })}
+          <circle cx="0" cy="-20" r="6.4" style={solid('silver', 1)} />
+          <path d="M-4 -22 Q-3 -25 0 -25.6" style={stroke('specular', 1.2)} />
+        </Raise>
+      </Scene>
+    );
+  },
+};
