@@ -67,7 +67,7 @@ A host opens a Table, shares a Room code, fills empty seats with AI players, and
 
 36. As the active player, I want legal placement spots highlighted when I pick an adventurer, so that I do not try illegal placements.
 37. As the active player, I want to hover a legal spot and see the immediate reward and how my projected final score changes, so that I can compare placements.
-38. As a player, I want every Seat's projected score visible at all times, so that I can follow the race.
+38. As a player, I want every Seat's projected score (its score if the game ended now) visible at all times, so that I can follow the race.
 39. As a player, I want small views of every opponent's Guild, Silver and Charms that I can enlarge, so that I can plan against them.
 40. As a player, I want to see whose turn it is and the turn timer counting down, so that I know when I must act.
 
@@ -79,12 +79,12 @@ A host opens a Table, shares a Room code, fills empty seats with AI players, and
 44. As a player, I want each remaining Charm to be worth 1 point, so that saving Charms is a real choice.
 45. As a player, I want ties broken by most leftover Silver, counting all the Silver I hold at game end including what goes onto my Vials, and shared victory if still tied, so that the winner is clear.
 46. As a player, I want a final-score screen with a per-adventurer breakdown for every Seat, so that I understand how the scores came about.
-47. As a host, I want a rematch button that starts a new game at the same Table with the same Seats and settings, so that we can play again quickly.
+47. As a host, I want a rematch button that starts a new game at the same Table with the same Seats and settings, leaving out any human who has already left the Table and refusing to start with fewer than 2 Seats, so that we can play again quickly.
 
 ### AI players
 
-48. As a host, I want Apprentice AI to play random legal moves while avoiding obvious blunders, so that new players have an easy opponent.
-49. As a host, I want Veteran AI to choose the move with the best projected final score from all its legal moves this turn, so that experienced players have a real opponent.
+48. As a host, I want Apprentice AI to play random legal moves while avoiding obvious blunders (it never spends a Charm, and never picks a placement that lowers its own projected score when another would not), so that new players have an easy opponent.
+49. As a host, I want Veteran AI to choose the move with the best projected final score from all its legal moves this turn (including moving the Moon with a Charm, but never refreshing the market, whose new cards it cannot see; ties go to a hire over a Bottled curse, then to the most Silver left), so that experienced players have a real opponent.
 50. As a player, I want AI turns to take a short visible pause, so that I can follow what the AI did.
 
 ### Connection problems
