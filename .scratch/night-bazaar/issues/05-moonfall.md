@@ -4,7 +4,7 @@
 
 **Blocked by:** 04
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] Moonfall fires after the last Seat of every Round, after that Seat's Moon icon move
 - [x] The next Round always opens at the other market

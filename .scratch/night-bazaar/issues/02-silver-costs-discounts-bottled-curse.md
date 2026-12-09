@@ -4,7 +4,7 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] Starting Silver and Charms match the rules
 - [x] A hire the player cannot afford is not in legalActions

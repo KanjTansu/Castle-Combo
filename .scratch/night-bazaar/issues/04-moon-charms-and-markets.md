@@ -4,7 +4,7 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] At most one Charm can be spent per turn
 - [x] Moving the Moon and refreshing the Open market each cost one Charm and work as described

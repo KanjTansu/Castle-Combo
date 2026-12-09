@@ -4,7 +4,7 @@
 
 **Blocked by:** 02, 03
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] Every ability family in the spec resolves correctly through applyAction, counting the placed adventurer
 - [x] Neighbor abilities ask the active player to choose before or after; with 2 seats both are the same opponent

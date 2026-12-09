@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] Engine exposes createGame, legalActions, applyAction and finalScores (finalScores may return zeros for now), tested with Vitest using a fixed seed
 - [x] A Table can be created and joined by Room code; two seats alternate turns hiring from the Open market and placing in their Guild

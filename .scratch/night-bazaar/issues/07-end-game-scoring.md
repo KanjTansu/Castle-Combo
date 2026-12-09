@@ -4,7 +4,7 @@
 
 **Blocked by:** 02, 03
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] The game ends exactly when every Seat has 9 adventurers
 - [x] Every scoring family in the spec (per suit, distinct suits, row, column, cross, missing suit, sets and pairs, Vials) scores correctly through finalScores
