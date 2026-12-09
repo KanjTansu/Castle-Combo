@@ -244,12 +244,25 @@ export const SMITHS: Record<string, Draw> = {
     );
   },
 
-  /** Wand-staff maker: beaded braids and a violet band, a tall carved staff with a charm crystal set in its head. */
+  /** Wand-staff maker: beaded braids and a violet band, a tall carved staff with a charm crystal, shavings on the bench. */
   'daylight-35': (p) => {
     const u = p.uid;
     return (
-      <Scene p={p} suit="smiths">
-        <Figure u={u} cloth="suit-smiths" skin="skin-3" face="calm" tilt={5} lean={-3} garment={<>{garb.apron(u, 'hair-brown')}{garb.beads('suit-enchanters')}</>} back={hair.braids(u, 'hair-black')} front={<>{hair.parted(u, 'hair-black')}{wear.band('suit-enchanters')}</>} />
+      <Scene
+        p={p}
+        suit="smiths"
+        over={
+          <>
+            {cel(u, 'bench', 'M18 77 H102 V92 H18 Z', 'hair-brown', { rim: true })}
+            <path d="M52 77 q3 -5 7 -1 q1 3 -2 3 M68 77 q4 -4 7 0 M80 77 q2 -3 5 -1" style={stroke('ink', 2.8)} />
+            <path d="M52 77 q3 -5 7 -1 q1 3 -2 3 M68 77 q4 -4 7 0 M80 77 q2 -3 5 -1" style={stroke('card-body-daylight', 1.4)} />
+          </>
+        }
+      >
+        {/* raised 10 so the whole face shows above the discount band; the bench hides where the shoulders end */}
+        <g transform="translate(0 -10)">
+          <Figure u={u} cloth="suit-smiths" skin="skin-3" face="calm" tilt={5} lean={-3} garment={<>{garb.apron(u, 'hair-brown')}{garb.beads('suit-enchanters')}</>} back={hair.braids(u, 'hair-black')} front={<>{hair.parted(u, 'hair-black')}{wear.band('suit-enchanters')}</>} />
+        </g>
         <Raise u={u} side="left" x={35} cloth="suit-smiths" skin="skin-3">
           <Glow id={`${u}-glow`} x={5.5} y={-49} r={14} color="charm" />
           <Haft d="M-2 24 L4.6 -41" color="hair-brown" />
@@ -257,7 +270,7 @@ export const SMITHS: Record<string, Draw> = {
           <path d="M5.5 -58 L10 -49.5 L5.5 -41 L1 -49.5 Z" style={solid('charm', DETAIL)} />
           <path d="M4 -52 L3 -49" style={stroke('specular', 1)} />
         </Raise>
-        <path d={sparkle(47, 27, 2)} style={fill('charm')} />
+        <path d={sparkle(28, 46, 2)} style={fill('charm')} />
       </Scene>
     );
   },
