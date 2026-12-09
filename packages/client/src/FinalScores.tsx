@@ -13,12 +13,14 @@ interface Props {
   /** shown above the title (the dev ?mock flow's sample-data note) */
   banner?: ReactNode;
   onPlayAgain?: () => void;
+  /** shown with the actions (a player waiting for the Host's Rematch) */
+  note?: string;
   onHome?: () => void;
 }
 
 // The end of the game: the winner line, the ranking (ties share a rank; Silver left breaks them),
 // and each Seat's points per adventurer, Vial Silver, Charms and Silver left. Scores come from the engine's finalScores.
-export function FinalScores({ names, you, seats, adventurers, banner, onPlayAgain, onHome }: Props) {
+export function FinalScores({ names, you, seats, adventurers, banner, onPlayAgain, note, onHome }: Props) {
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => heading.current?.focus(), []);
   const defs = indexById(adventurers);
@@ -74,8 +76,9 @@ export function FinalScores({ names, you, seats, adventurers, banner, onPlayAgai
           </ul>
         </section>
       ))}
-      {(onPlayAgain || onHome) && (
+      {(onPlayAgain || onHome || note) && (
         <div className="final-actions">
+          {note && <p className="final-note">{note}</p>}
           {onPlayAgain && (
             <button type="button" className="primary" onClick={onPlayAgain}>
               {th.final.playAgain}

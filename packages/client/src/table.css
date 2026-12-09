@@ -719,5 +719,6 @@ button.adv[aria-disabled='true'] { color: var(--card-text); cursor: not-allowed;
 .final-vial { color: var(--silver); font-size: var(--text-xs); }
 .final-card-points { font-family: var(--font-heading); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .final-extra { color: var(--text-muted); }
-.final-actions { display: flex; gap: var(--space-3); flex-wrap: wrap; justify-content: center; }
+.final-actions { display: flex; gap: var(--space-3); flex-wrap: wrap; align-items: center; justify-content: center; }
+.final-note { margin: 0; color: var(--text-muted); }
 .final-actions button.primary { padding: var(--space-2) var(--space-4); }

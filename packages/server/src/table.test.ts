@@ -236,4 +236,67 @@ describe('Table room', () => {
     expect(Math.min(...aiGaps)).toBeGreaterThanOrEqual(AI_PAUSE_MS - 15);
     await host.leave();
   }, 20_000);
+
+  it("starts a fresh game with the same Seats, AI levels and timer on the host's Rematch, for everyone at the Table", async () => {
+    const host = await colyseus.sdk.create('table', { name: 'Ann' });
+    const guest = await colyseus.sdk.joinById(host.roomId, { name: 'Bee' });
+    host.send('setSeat', { seat: 3, status: 'veteran' });
+    host.send('setTurnTimer', { seconds: 120 });
+    await nextState(host, (v) => v.turnTimer === 120 && v.seats[3].status === 'veteran');
+    const room = colyseus.getRoomById(host.roomId) as unknown as { game: GameState };
+    const rejection = (client: Room) => new Promise((resolve) => client.onMessage('rejected', resolve));
+
+    // Each human plays its first legal action whenever it is active.
+    [host, guest].forEach((client, seat) =>
+      client.onMessage('state', (view: TableView) => {
+        if (view.game?.phase === 'playing' && view.game.activeSeat === seat) client.send('action', legalActions(room.game, seat)[0]);
+      }),
+    );
+    const early = rejection(host);
+    const [hostEnded, guestEnded] = [host, guest].map((c) => nextState(c, (v) => v.game?.phase === 'ended'));
+    host.send('start');
+    host.send('rematch');
+    expect(await early).toEqual({ error: 'illegal-setting' });
+    await Promise.all([hostEnded, guestEnded]);
+
+    const notHost = rejection(guest);
+    guest.send('rematch');
+    expect(await notHost).toEqual({ error: 'not-host' });
+
+    const fresh = [host, guest].map((c) => nextState(c, (v) => v.game?.phase === 'playing'));
+    host.send('rematch');
+    const [hostView, guestView] = await Promise.all(fresh);
+    expect(hostView.seats).toEqual([
+      { status: 'human', name: 'Ann' },
+      { status: 'human', name: 'Bee' },
+      { status: 'veteran', name: '' },
+    ]);
+    expect([hostView.turnTimer, hostView.you, guestView.you, guestView.host]).toEqual([120, 0, 1, 0]);
+    expect(guestView.game!.seats.map((s) => [s.guild.length, s.silver, s.charms])).toContainEqual([0, 15, 2]);
+    expect(guestView.game!.seats.reduce((n, s) => n + s.guild.length, 0)).toBeLessThanOrEqual(1);
+    await host.leave();
+    await guest.leave();
+  }, 20_000);
+
+  it('leaves behind a human who has left the Table when the host starts a Rematch', async () => {
+    const host = await colyseus.sdk.create('table', { name: 'Ann' });
+    const guest = await colyseus.sdk.joinById(host.roomId, { name: 'Bee' });
+    host.send('setSeat', { seat: 2, status: 'apprentice' });
+    await nextState(host, (v) => v.seats[2].status === 'apprentice');
+    const room = colyseus.getRoomById(host.roomId) as unknown as { game: GameState };
+    [host, guest].forEach((client, seat) =>
+      client.onMessage('state', (view: TableView) => {
+        if (view.game?.phase === 'playing' && view.game.activeSeat === seat) client.send('action', legalActions(room.game, seat)[0]);
+      }),
+    );
+    const ended = nextState(host, (v) => v.game?.phase === 'ended');
+    host.send('start');
+    await ended;
+    await guest.leave();
+
+    const fresh = nextState(host, (v) => v.game?.phase === 'playing' && v.seats.length === 2);
+    host.send('rematch');
+    expect((await fresh).seats.map((s) => s.status)).toEqual(['human', 'apprentice']);
+    await host.leave();
+  }, 20_000);
 });

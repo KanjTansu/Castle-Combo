@@ -79,7 +79,17 @@ export function App() {
     );
   if (!view.game) return <WaitingRoom view={view} room={room} notice={notice} />;
   if (view.game.phase === 'ended')
-    return <FinalScores names={view.seats.map((s) => s.name)} you={view.you} seats={view.game.seats} adventurers={ADVENTURERS} />;
+    return (
+      <FinalScores
+        names={view.seats.map((s) => s.name)}
+        you={view.you}
+        seats={view.game.seats}
+        adventurers={ADVENTURERS}
+        onPlayAgain={view.you === view.host ? () => room.send('rematch') : undefined}
+        note={view.you === view.host ? undefined : th.final.waitingForRematch}
+        onHome={() => room.leave()}
+      />
+    );
   return <Table view={view} notice={notice} onAction={(action) => room.send('action', action)} />;
 }
 

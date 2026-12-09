@@ -134,6 +134,7 @@ export const th = {
     total: 'รวม',
     breakdown: (name: string) => `คะแนนของ ${name} แยกตามนักผจญภัย`,
     playAgain: 'เล่นอีกครั้ง',
+    waitingForRematch: 'รอโฮสต์เริ่มเกมใหม่',
     backHome: 'กลับหน้าแรก',
   },
   markets,

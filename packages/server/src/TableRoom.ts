@@ -54,8 +54,17 @@ export class TableRoom extends Room {
       const filled = this.seats.filter((s) => isFilled(s.status));
       if (filled.length < MIN_SEATS_TO_START) return client.send('rejected', { error: 'not-enough-seats' });
       this.seats = filled;
-      this.game = createGame({ seatCount: filled.length, adventurers: ADVENTURERS }, randomInt(2 ** 31));
-      this.broadcastState();
+      this.deal();
+    },
+    // Rematch: a new game at the same Table with the same Seats, AI levels and timer setting.
+    rematch: (client: Client) => {
+      if (client.sessionId !== this.hostId) return client.send('rejected', { error: 'not-host' });
+      if (this.game?.phase !== 'ended') return client.send('rejected', { error: 'illegal-setting' });
+      // A human who has left the Table cannot come along; their Seat is dropped so the new game does not wait on it.
+      const present = this.seats.filter((s) => s.status !== 'human' || this.clients.some((c) => c.sessionId === s.sessionId));
+      if (present.length < MIN_SEATS_TO_START) return client.send('rejected', { error: 'not-enough-seats' });
+      this.seats = present;
+      this.deal();
     },
     action: (client: Client, action: unknown) => {
       const seat = this.seatOf(client);
@@ -92,6 +101,12 @@ export class TableRoom extends Room {
 
   onDispose() {
     usedCodes.delete(this.roomId);
+  }
+
+  // Starts a new game for the current Seats and shows it to everyone.
+  deal() {
+    this.game = createGame({ seatCount: this.seats.length, adventurers: ADVENTURERS }, randomInt(2 ** 31));
+    this.broadcastState();
   }
 
   seatOf(client: Client) {
