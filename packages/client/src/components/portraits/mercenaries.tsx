@@ -173,8 +173,8 @@ export const MERCENARIES: Record<string, Draw> = {
         <g transform="translate(18 2)">
           <Figure u={`${u}b`} cloth="portrait-cloth-mid" skin="skin-4" face="smirk" tilt={-5} lean={2} broad={0.8} back={hair.cap(`${u}b`, 'hair-black')} front={<>{hair.spikes(`${u}b`, 'hair-black')}{wear.band('suit-mercenaries')}{scar}</>} />
         </g>
-        <Hand id={`${u}-hl`} x={55} y={82} skin="skin-2" />
-        <Hand id={`${u}-hr`} x={65} y={82} skin="skin-4" />
+        <Hand id={`${u}-hl`} x={55} y={73} skin="skin-2" />
+        <Hand id={`${u}-hr`} x={65} y={73} skin="skin-4" />
       </Scene>
     );
   },
