@@ -60,21 +60,22 @@ export const SMITHS: Record<string, Draw> = {
     );
   },
 
-  /** Knife sharpener: a bald old hand with a handlebar moustache, a gleaming knife and a whetstone wheel throwing sparks. */
+  /** Knife sharpener: a bald old hand with a handlebar moustache, a gleaming knife and a whetstone wheel on its post. */
   'daylight-08': (p) => {
     const u = p.uid;
     return (
       <Scene p={p} suit="smiths">
-        <Figure u={u} cloth="suit-smiths" skin="skin-3" face="smirk" tilt={5} lean={-3} garment={garb.apron(u, 'portrait-cloth-dark')} back={hair.tufts(u, 'hair-silver')} front={hair.moustache('hair-silver', true)} />
-        {cel(u, 'wheel', circle(36, 77, 12), 'portrait-cloth-neutral', { rim: true })}
-        <circle cx="36" cy="77" r="2.6" style={solid('hair-brown', DETAIL)} />
-        <path d="M45 66 l5 -6 M48 70 l7 -3 M42 63 l1 -7" style={stroke('specular', 1.5)} />
-        <path d={sparkle(53, 61, 2.2)} style={fill('gold')} />
-        <Raise u={u} x={85} cloth="suit-smiths" skin="skin-3">
-          <path d="M-3 -5 L-3 -25 Q-2 -31 3.5 -33 L3.5 -5 Z" style={solid('silver', DETAIL)} />
-          <path d="M-1 -8 V-24" style={stroke('silver-shine', 1.2)} />
+        <Figure u={u} cloth="suit-smiths" skin="skin-3" face="smirk" tilt={6} lean={-3} garment={garb.apron(u, 'portrait-cloth-dark')} back={hair.tufts(u, 'hair-silver')} front={hair.moustache('hair-silver', true)} />
+        <Haft d="M31 55 V92" color="hair-brown" width={3.4} />
+        {cel(u, 'wheel', circle(31, 54, 9.5), 'portrait-cloth-neutral', { rim: true })}
+        <circle cx="31" cy="54" r="2.4" style={solid('hair-brown', DETAIL)} />
+        <path d="M38 46 l3 -4 M40.5 50 l4 -1.5" style={stroke('specular', 1.5)} />
+        <path d={sparkle(34, 41, 2.2)} style={fill('gold')} />
+        <Raise u={u} x={85} y={61} cloth="suit-smiths" skin="skin-3">
+          <path d="M-3 -5 L-3 -24 Q-2 -29 3.5 -31 L3.5 -5 Z" style={solid('silver', DETAIL)} />
+          <path d="M-1 -8 V-23" style={stroke('silver-shine', 1.2)} />
           <Haft d="M0 6 L0 -4" color="hair-brown" width={4} />
-          <path d={sparkle(4.5, -33, 3.2)} style={fill('specular')} />
+          <path d={sparkle(4.5, -31, 3.2)} style={fill('specular')} />
         </Raise>
       </Scene>
     );
@@ -162,7 +163,7 @@ export const SMITHS: Record<string, Draw> = {
     );
   },
 
-  /** Forge apprentice: a small soot-cheeked youngster with spiky hair, squeezing a pear-shaped bellows by its two handles. */
+  /** Forge apprentice: a small soot-cheeked youngster with spiky hair, squeezing a pear-shaped bellows over the coals. */
   'daylight-27': (p) => {
     const u = p.uid;
     return (
@@ -171,25 +172,36 @@ export const SMITHS: Record<string, Draw> = {
         suit="smiths"
         over={
           <>
-            <Haft d="M42 62 L31 59" color="hair-brown" width={3.4} />
-            <Haft d="M42 73 L31 76" color="hair-brown" width={3.4} />
-            {wire('M78 69 H90', 'silver', 2.4)}
-            {cel(u, 'board2', BOARD, 'hair-brown', { transform: 'translate(0 8)' })}
-            {cel(u, 'leather', BOARD, 'card-body-daylight', { transform: 'translate(0 4)', outline: DETAIL })}
-            <path d="M45 72.5 v4 M51 73 v4 M57 72.4 v4 M63 70.4 v4 M69 68.8 v4 M75 67 v4" style={stroke('ink', 1)} />
-            {cel(u, 'board', BOARD, 'hair-brown', { rim: true })}
-            <circle cx="53" cy="64" r="2.6" style={fill('ink')} />
-            <g style={solid('specular', 0.8)}>
-              <circle cx="94" cy="66" r="2.4" />
-              <circle cx="95.5" cy="72.5" r="1.6" />
-              <circle cx="92" cy="60.5" r="1.3" />
+            {cel(u, 'hearth', 'M18 79 H102 V92 H18 Z', 'portrait-cloth-dark', { rim: true })}
+            <g style={solid('daylight-glow', 1)}>
+              <circle cx="78" cy="79" r="3" />
+              <circle cx="86" cy="78.5" r="3.6" />
+              <circle cx="94" cy="79.5" r="2.6" />
             </g>
-            <Hand id={`${u}-hl`} x={31} y={59} skin="skin-2" r={5} />
-            <Hand id={`${u}-hr`} x={31} y={76} skin="skin-2" r={5} />
+            <g transform="translate(12 4.3) scale(0.8)">
+              <Haft d="M42 62 L31 59" color="hair-brown" width={3.4} />
+              <Haft d="M42 71 L31 74" color="hair-brown" width={3.4} />
+              {wire('M78 68 H90', 'silver', 2.4)}
+              {cel(u, 'board2', BOARD, 'hair-brown', { transform: 'translate(0 6)' })}
+              {cel(u, 'leather', BOARD, 'card-body-daylight', { transform: 'translate(0 3)', outline: DETAIL })}
+              <path d="M45 72 v3 M51 72.5 v3 M57 72 v3 M63 70 v3 M69 68.4 v3 M75 66.6 v3" style={stroke('ink', 1)} />
+              {cel(u, 'board', BOARD, 'hair-brown', { rim: true })}
+              <circle cx="53" cy="64" r="2.6" style={fill('ink')} />
+              <g style={solid('specular', 0.8)}>
+                <circle cx="94" cy="65" r="2.4" />
+                <circle cx="96" cy="71" r="1.6" />
+                <circle cx="92.5" cy="59.5" r="1.3" />
+              </g>
+              <Hand id={`${u}-hl`} x={31} y={59} skin="skin-2" r={5} />
+              <Hand id={`${u}-hr`} x={31} y={74} skin="skin-2" r={5} />
+            </g>
           </>
         }
       >
-        <Figure u={u} cloth="suit-smiths" skin="skin-2" face="grin" tilt={6} lean={-4} broad={0.86} garment={garb.apron(u, 'hair-brown')} front={<>{hair.spikes(u, 'hair-auburn')}{<ellipse cx="51" cy="50.5" rx="3" ry="1.8" style={fill('ink', 0.3)} />}</>} />
+        {/* raised 8 so the bellows fit under the chin and above y 65; the hearth hides where the shoulders end */}
+        <g transform="translate(0 -8)">
+          <Figure u={u} cloth="suit-smiths" skin="skin-2" face="grin" tilt={6} lean={-4} broad={0.86} garment={garb.apron(u, 'hair-brown')} front={<>{hair.spikes(u, 'hair-auburn')}{<ellipse cx="51" cy="50.5" rx="3" ry="1.8" style={fill('ink', 0.3)} />}</>} />
+        </g>
       </Scene>
     );
   },
@@ -213,7 +225,7 @@ export const SMITHS: Record<string, Draw> = {
     );
   },
 
-  /** Cauldron maker: a leather cap and a red beard, tapping the rim of a fat black cauldron that already bubbles. */
+  /** Cauldron maker: a leather cap and a red moustache, tapping the rim of a squat black cauldron that already bubbles. */
   'daylight-32': (p) => {
     const u = p.uid;
     return (
@@ -222,24 +234,29 @@ export const SMITHS: Record<string, Draw> = {
         suit="smiths"
         over={
           <>
-            {cel(u, 'cauldron', 'M41 72 H79 C84 80 82 89 76 92 H44 C38 89 36 80 41 72 Z', 'portrait-cloth-dark', { rim: true })}
-            {wire('M39 72 H81', 'portrait-cloth-neutral', 3)}
+            {cel(u, 'bench', 'M18 77 H102 V92 H18 Z', 'hair-brown', { rim: true })}
+            <path d="M48 66 L45 77 M60 66 V77 M72 66 L75 77" style={stroke('ink', 2.6)} />
+            {cel(u, 'cauldron', 'M43 55 H77 C81 59 80 65 75 67 H45 C40 65 39 59 43 55 Z', 'portrait-cloth-dark', { rim: true })}
+            {wire('M41 55 H79', 'portrait-cloth-neutral', 2.6)}
             <g style={solid('suit-alchemists', 1)}>
-              <circle cx="52" cy="67" r="2.8" />
-              <circle cx="60" cy="63.5" r="2" />
-              <circle cx="67.5" cy="67" r="3.2" />
+              <circle cx="52" cy="51" r="2.6" />
+              <circle cx="60" cy="49.5" r="1.9" />
+              <circle cx="67.5" cy="51" r="3" />
             </g>
             <g style={fill('specular')}>
-              <circle cx="51" cy="66" r="0.8" />
-              <circle cx="66.5" cy="66" r="0.9" />
+              <circle cx="51" cy="50" r="0.8" />
+              <circle cx="66.5" cy="50" r="0.9" />
             </g>
           </>
         }
       >
-        <Figure u={u} cloth="suit-smiths" skin="skin-1" face="grin" tilt={-3} lean={2} garment={garb.apron(u, 'hair-brown')} back={hair.tufts(u, 'hair-auburn')} front={<>{hair.beard(u, 'hair-auburn')}{hair.moustache('hair-auburn', true)}{wear.dome(u, 'hair-brown')}</>} />
-        <Raise u={u} side="left" x={32} y={64} cloth="suit-smiths" skin="skin-1">
-          <Haft d="M0 6 L0 -16" color="hair-brown" />
-          {cel(u, 'hammer', 'M-7.5 -24 H7.5 V-15.5 H-7.5 Z', 'silver', { depth: 2 })}
+        {/* raised 10 so the cauldron fits under the chin and above y 65; the bench hides where the shoulders end */}
+        <g transform="translate(0 -10)">
+          <Figure u={u} cloth="suit-smiths" skin="skin-1" face="grin" tilt={-3} lean={2} garment={garb.apron(u, 'hair-brown')} back={hair.tufts(u, 'hair-auburn')} front={<>{hair.moustache('hair-auburn', true)}{wear.dome(u, 'hair-brown')}</>} />
+        </g>
+        <Raise u={u} side="left" x={36} y={58} cloth="suit-smiths" skin="skin-1">
+          <Haft d="M0 6 L0 -12" color="hair-brown" />
+          {cel(u, 'hammer', 'M-7.5 -20 H7.5 V-12 H-7.5 Z', 'silver', { depth: 2 })}
         </Raise>
       </Scene>
     );
