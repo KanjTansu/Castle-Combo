@@ -47,6 +47,12 @@ export const th = {
     deckCount: (n: number) => `เหลือในกอง ${n} ใบ`,
     cost: (n: number) => `ราคา ${n}`,
     rejected: 'การกระทำนี้ไม่ถูกกติกา',
+    resources: (silver: number, charms: number) => `เหรียญเงิน ${silver} · เครื่องราง ${charms}`,
+    bottle: 'รับเป็นขวดต้องสาป',
+    bottledCurse: 'ขวดต้องสาป',
+    moveMoon: 'ใช้เครื่องราง: ย้ายพระจันทร์ไปอีกแผง',
+    refreshMarket: 'ใช้เครื่องราง: ทิ้งการ์ดแผงที่เปิดแล้วเปิดใหม่ 3 ใบ',
+    discard: (n: number) => `กองทิ้ง ${n} ใบ`,
   },
   markets: {
     moonlit: 'แผงจันทรา',

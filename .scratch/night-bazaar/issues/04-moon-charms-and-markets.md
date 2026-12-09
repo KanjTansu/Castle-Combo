@@ -6,9 +6,9 @@
 
 **Status:** ready-for-agent
 
-- [ ] At most one Charm can be spent per turn
-- [ ] Moving the Moon and refreshing the Open market each cost one Charm and work as described
-- [ ] A Moon icon moves the Moon; a Bottled curse or a card without an icon does not
-- [ ] Both markets refill to 3 after each turn, reshuffling the discard pile when the deck is empty
-- [ ] A short market keeps its remaining cards and closes when empty; afterwards Moon icons and the Charm Moon move have no effect
-- [ ] Discard piles are visible on the Table screen
+- [x] At most one Charm can be spent per turn
+- [x] Moving the Moon and refreshing the Open market each cost one Charm and work as described
+- [x] A Moon icon moves the Moon; a Bottled curse or a card without an icon does not
+- [x] Both markets refill to 3 after each turn, reshuffling the discard pile when the deck is empty
+- [x] A short market keeps its remaining cards and closes when empty; afterwards Moon icons and the Charm Moon move have no effect
+- [x] Discard piles are visible on the Table screen

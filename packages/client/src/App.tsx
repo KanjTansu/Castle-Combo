@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Client, CloseCode, type Room } from '@colyseus/sdk';
-import { ADVENTURERS, GUILD_SIZE, type Market, type Placement } from '@night-bazaar/engine';
+import { ADVENTURERS, hireCost, legalSpots, otherMarket, type Action, type Market, type PlaceAction } from '@night-bazaar/engine';
 import type { TableView } from '../../server/src/view.ts';
 import { th } from './th.ts';
 import { WaitingRoom } from './WaitingRoom.tsx';
@@ -57,7 +57,7 @@ export function App() {
       />
     );
   if (!view.game) return <WaitingRoom view={view} room={room} notice={notice} />;
-  return <Table view={view} notice={notice} onHire={(action) => room.send('action', { type: 'hire', ...action })} />;
+  return <Table view={view} notice={notice} onAction={(action) => room.send('action', action)} />;
 }
 
 function Home(props: { notice: string; busy: boolean; onCreate: (name: string) => void; onJoin: (code: string, name: string) => void }) {
@@ -93,8 +93,8 @@ function Home(props: { notice: string; busy: boolean; onCreate: (name: string) =
   );
 }
 
-function Table({ view, notice, onHire }: { view: TableView; notice: string; onHire: (a: Placement) => void }) {
-  const [picked, setPicked] = useState<string | null>(null);
+function Table({ view, notice, onAction }: { view: TableView; notice: string; onAction: (a: Action) => void }) {
+  const [picked, setPicked] = useState<{ adventurerId: string; type: PlaceAction['type'] } | null>(null);
   const { game, you } = view;
 
   if (!game) return null;
@@ -121,6 +121,14 @@ function Table({ view, notice, onHire }: { view: TableView; notice: string; onHi
       <p className="notice" role="alert">
         {notice}
       </p>
+      {myTurn && game.seats[you].charms > 0 && !game.charmSpent && (
+        <div className="charms">
+          {game.markets[otherMarket(game.moon)].faceUp.length > 0 && (
+            <button onClick={() => onAction({ type: 'moveMoon' })}>{th.table.moveMoon}</button>
+          )}
+          <button onClick={() => onAction({ type: 'refreshMarket' })}>{th.table.refreshMarket}</button>
+        </div>
+      )}
       <section className="markets">
         {(['moonlit', 'daylight'] as Market[]).map((market) => (
           <div key={market} className={`market ${market} ${game.moon === market ? 'open' : ''}`}>
@@ -128,55 +136,85 @@ function Table({ view, notice, onHire }: { view: TableView; notice: string; onHi
               {th.markets[market]} {game.moon === market && `(${th.table.moon})`}
             </h2>
             <div className="cards">
-              {game.markets[market].faceUp.map((id) => (
-                <button
-                  key={id}
-                  className={`card ${market} ${picked === id ? 'picked' : ''}`}
-                  disabled={!myTurn || game.moon !== market}
-                  onClick={() => setPicked(id)}
-                >
-                  <strong>{th.adventurers[id]}</strong>
-                  <small>{th.table.cost(byId[id].cost)}</small>
-                </button>
-              ))}
+              {game.markets[market].faceUp.map((id) => {
+                const cost = hireCost(ADVENTURERS, game.seats[you].guild, id);
+                return (
+                  <div key={id} className="offer">
+                    <button
+                      className={`card ${market} ${picked?.adventurerId === id && picked.type === 'hire' ? 'picked' : ''}`}
+                      disabled={!myTurn || game.moon !== market || cost > game.seats[you].silver}
+                      onClick={() => setPicked({ adventurerId: id, type: 'hire' })}
+                    >
+                      <strong>{th.adventurers[id]}</strong>
+                      <small>{th.table.cost(cost)}</small>
+                    </button>
+                    <button
+                      className={`bottle ${picked?.adventurerId === id && picked.type === 'bottle' ? 'picked' : ''}`}
+                      disabled={!myTurn || game.moon !== market}
+                      onClick={() => setPicked({ adventurerId: id, type: 'bottle' })}
+                    >
+                      {th.table.bottle}
+                    </button>
+                  </div>
+                );
+              })}
             </div>
             <small>{th.table.deckCount(game.markets[market].deckCount)}</small>
+            <small className="discard">
+              {th.table.discard(game.markets[market].discard.length)} {game.markets[market].discard.map((id) => th.adventurers[id]).join(', ')}
+            </small>
           </div>
         ))}
       </section>
       <section className="guilds">
-        {game.seats.map((seat, i) => (
-          <div key={i} className={`guild ${i === game.activeSeat ? 'active' : ''}`}>
-            <h2>
-              {th.table.guild} {view.seats[i].name} {i === you && `(${th.table.you})`}
-            </h2>
-            <div className="grid">
-              {Array.from({ length: GUILD_SIZE * GUILD_SIZE }, (_, cell) => {
-                const row = Math.floor(cell / GUILD_SIZE);
-                const col = cell % GUILD_SIZE;
-                const placed = seat.guild.find((p) => p.row === row && p.col === col);
-                if (placed)
+        {game.seats.map((seat, i) => {
+          // Show the Guild's placed cards plus, on your turn (or while empty), the spots it may grow into.
+          const spots = i === you && myTurn ? legalSpots(seat.guild) : [];
+          const cells = [...seat.guild, ...(seat.guild.length ? spots : legalSpots([]))];
+          const rows = cells.map((c) => c.row);
+          const cols = cells.map((c) => c.col);
+          const [top, left] = [Math.min(...rows), Math.min(...cols)];
+          const [height, width] = [Math.max(...rows) - top + 1, Math.max(...cols) - left + 1];
+          return (
+            <div key={i} className={`guild ${i === game.activeSeat ? 'active' : ''}`}>
+              <h2>
+                {th.table.guild} {view.seats[i].name} {i === you && `(${th.table.you})`}
+              </h2>
+              <p className="resources">{th.table.resources(seat.silver, seat.charms)}</p>
+              <div className="grid" style={{ gridTemplateColumns: `repeat(${width}, 110px)` }}>
+                {Array.from({ length: width * height }, (_, cell) => {
+                  const row = top + Math.floor(cell / width);
+                  const col = left + (cell % width);
+                  const placed = seat.guild.find((p) => p.row === row && p.col === col);
+                  if (placed?.bottled)
+                    return (
+                      <div key={cell} className="card bottled">
+                        <strong>{th.table.bottledCurse}</strong>
+                      </div>
+                    );
+                  if (placed)
+                    return (
+                      <div key={cell} className={`card ${byId[placed.adventurerId].market}`}>
+                        <strong>{th.adventurers[placed.adventurerId]}</strong>
+                      </div>
+                    );
+                  if (!spots.some((s) => s.row === row && s.col === col)) return <div key={cell} className="gap" />;
                   return (
-                    <div key={cell} className={`card ${byId[placed.adventurerId].market}`}>
-                      <strong>{th.adventurers[placed.adventurerId]}</strong>
-                    </div>
+                    <button
+                      key={cell}
+                      className="spot"
+                      disabled={picked === null}
+                      onClick={() => {
+                        onAction({ ...picked!, row, col });
+                        setPicked(null);
+                      }}
+                    />
                   );
-                const canPlace = i === you && myTurn && picked !== null;
-                return (
-                  <button
-                    key={cell}
-                    className="spot"
-                    disabled={!canPlace}
-                    onClick={() => {
-                      onHire({ adventurerId: picked!, row, col });
-                      setPicked(null);
-                    }}
-                  />
-                );
-              })}
+                })}
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </section>
     </main>
   );
