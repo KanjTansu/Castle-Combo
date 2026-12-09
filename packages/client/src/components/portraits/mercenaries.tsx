@@ -76,7 +76,7 @@ export const MERCENARIES: Record<string, Draw> = {
     );
   },
 
-  /** Front-rank spearman: a plain helm, a tall spear and a round shield held across the chest. */
+  /** Front-rank spearman: a plain helm, a tall spear and a round shield raised at the shoulder. */
   'daylight-12': (p) => {
     const u = p.uid;
     return (
@@ -86,9 +86,10 @@ export const MERCENARIES: Record<string, Draw> = {
           <Haft d="M0 30 V-42" color="hair-brown" />
           <path d="M-4.2 -40 L0 -55 L4.2 -40 Z" style={solid('silver')} />
         </Raise>
-        {cel(u, 'shield', circle(78, 76, 15), 'portrait-cloth-mid', { depth: 3 })}
-        <circle cx="78" cy="76" r="11" style={stroke('gold', 1.6)} />
-        <circle cx="78" cy="76" r="4" style={solid('silver', DETAIL)} />
+        <Raise u={u} x={84} y={54} cloth="suit-mercenaries" skin="skin-3" />
+        {cel(u, 'shield', circle(84, 52, 11.5), 'portrait-cloth-mid', { depth: 3 })}
+        <circle cx="84" cy="52" r="8.2" style={stroke('gold', 1.6)} />
+        <circle cx="84" cy="52" r="3.2" style={solid('silver', DETAIL)} />
       </Scene>
     );
   },
@@ -150,11 +151,11 @@ export const MERCENARIES: Record<string, Draw> = {
     return (
       <Scene p={p} suit="mercenaries">
         <Figure u={u} cloth="suit-mercenaries" skin="skin-4" face="smile" tilt={-6} lean={4} garment={garb.beads('suit-seers-tint')} back={hair.braids(u, 'hair-black')} front={<>{wear.helm(u, 'silver')}{wear.crescent(57.5, 26)}</>} />
-        <Raise u={u} side="left" x={35} y={48} cloth="suit-mercenaries" skin="skin-4">
-          <Glow id={`${u}-glow`} x={0} y={19} r={13} color="lantern-glow" />
-          <path d="M0 0 V13" style={stroke('ink', 1)} />
-          <path d={star(0, 19, 7)} style={solid('gold', DETAIL)} />
-          <path d={star(0, 19, 2.8)} style={fill('specular', 0.9)} />
+        <Raise u={u} side="left" x={37} y={44} cloth="suit-mercenaries" skin="skin-4">
+          <Glow id={`${u}-glow`} x={0} y={14} r={12} color="lantern-glow" />
+          <path d="M0 0 V9" style={stroke('ink', 1)} />
+          <path d={star(0, 14, 6.4)} style={solid('gold', DETAIL)} />
+          <path d={star(0, 14, 2.6)} style={fill('specular', 0.9)} />
         </Raise>
       </Scene>
     );
@@ -173,8 +174,8 @@ export const MERCENARIES: Record<string, Draw> = {
         <g transform="translate(18 2)">
           <Figure u={`${u}b`} cloth="portrait-cloth-mid" skin="skin-4" face="smirk" tilt={-5} lean={2} broad={0.8} back={hair.cap(`${u}b`, 'hair-black')} front={<>{hair.spikes(`${u}b`, 'hair-black')}{wear.band('suit-mercenaries')}{scar}</>} />
         </g>
-        <Hand id={`${u}-hl`} x={55} y={73} skin="skin-2" />
-        <Hand id={`${u}-hr`} x={65} y={73} skin="skin-4" />
+        <Hand id={`${u}-hl`} x={55} y={60} skin="skin-2" />
+        <Hand id={`${u}-hr`} x={65} y={60} skin="skin-4" />
       </Scene>
     );
   },
@@ -197,24 +198,24 @@ export const MERCENARIES: Record<string, Draw> = {
     );
   },
 
-  /** Medicine-wagon escort: hooded, a bandolier of vials, a quarterstaff, the wagon wheel behind. */
+  /** Medicine-wagon escort: hooded, vials of medicine strapped to the quarterstaff, the wagon wheel behind. */
   'daylight-28': (p) => {
     const u = p.uid;
     return (
       <Scene p={p} suit="mercenaries">
-        <Haft d={circle(34, 70, 17)} color="hair-brown" width={3.4} />
-        <path d="M34 53 V87 M17 70 H51 M22 58 L46 82 M46 58 L22 82" style={stroke('ink', 1.6)} />
-        <circle cx="34" cy="70" r="3.4" style={solid('gold', DETAIL)} />
+        <Haft d={circle(32, 58, 15)} color="hair-brown" width={3.4} />
+        <path d="M32 43 V73 M17 58 H47 M21.4 47.4 L42.6 68.6 M42.6 47.4 L21.4 68.6" style={stroke('ink', 1.6)} />
+        <circle cx="32" cy="58" r="3.2" style={solid('gold', DETAIL)} />
         <Figure u={u} cloth="suit-mercenaries" skin="skin-3" face="calm" tilt={4} lean={-3} garment={garb.strap('hair-brown')} back={wear.hoodBack(u, 'portrait-cloth-mid')} front={<>{hair.moustache('hair-black')}{wear.hoodFront(u, 'portrait-cloth-mid')}</>} />
-        {[[50, 74], [59, 78.5], [68, 83]].map(([x, y]) => (
-          <g key={x} transform={`translate(${x} ${y}) rotate(26.5)`}>
-            <rect x="-2.4" y="-6" width="4.8" height="8" rx="1.6" style={solid('suit-alchemists', 1)} />
-            <rect x="-1.6" y="-8" width="3.2" height="2.4" style={solid('bottle-cork', 0.8)} />
-          </g>
-        ))}
-        <Raise u={u} x={87} cloth="suit-mercenaries" skin="skin-3">
-          <Haft d="M0 28 V-32" color="hair-brown" />
-          <path d="M-2.6 -27 H2.6 M-2.6 -23 H2.6" style={stroke('gold', 1.4)} />
+        <Raise u={u} x={81} cloth="suit-mercenaries" skin="skin-3">
+          <Haft d="M0 28 V-34" color="hair-brown" />
+          {[-30, -20, -10].map((y) => (
+            <g key={y} transform={`translate(6.6 ${y})`}>
+              <rect x="-2.4" y="-6" width="4.8" height="8" rx="1.6" style={solid('suit-alchemists', 1)} />
+              <rect x="-1.6" y="-8" width="3.2" height="2.4" style={solid('bottle-cork', 0.8)} />
+            </g>
+          ))}
+          <path d="M-2.6 -32 H9 M-2.6 -22 H9 M-2.6 -12 H9" style={stroke('gold', 1.4)} />
         </Raise>
       </Scene>
     );
@@ -282,7 +283,7 @@ export const MERCENARIES: Record<string, Draw> = {
           garment={<>{garb.ruff(u, 'hair-brown')}{garb.pad(u, 'portrait-cloth-mid')}</>}
           front={<>{hair.bigBeard(u, 'hair-auburn')}{hair.moustache('hair-auburn', true)}{scar}{wear.plume(u, 'gold')}{wear.helm(u, 'silver')}</>}
         />
-        <Raise u={u} x={87} y={68} cloth="suit-mercenaries" skin="skin-3">
+        <Raise u={u} x={87} y={56} cloth="suit-mercenaries" skin="skin-3">
           <Haft d="M0 8 V-15" color="gold" width={2.6} />
           <circle cx="0" cy="-16" r="2.8" style={solid('gold', DETAIL)} />
         </Raise>
