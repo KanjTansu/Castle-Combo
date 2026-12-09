@@ -1,0 +1,5 @@
+services:
+  game:
+    build: .
+    ports:
+      - "2567:2567"

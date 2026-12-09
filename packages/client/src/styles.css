@@ -1,0 +1,26 @@
+:root {
+  font-family: 'Noto Sans Thai', sans-serif;
+  color: #f2ecdf;
+  background: #15132b;
+}
+body { margin: 0; }
+h1, h2, .card strong, .room-code { font-family: 'Mitr', sans-serif; font-weight: 600; }
+button, input { font: inherit; }
+main { max-width: 1100px; margin: 0 auto; padding: 16px; }
+.home { display: flex; flex-direction: column; gap: 12px; max-width: 320px; }
+.home label { display: flex; flex-direction: column; gap: 4px; }
+.notice { color: #ffb4a8; min-height: 1.5em; }
+.room-code { font-size: 3rem; letter-spacing: 0.3em; }
+.table header { display: flex; justify-content: space-between; align-items: baseline; }
+.markets, .guilds { display: flex; gap: 24px; flex-wrap: wrap; }
+.market, .guild { padding: 12px; border-radius: 8px; border: 2px solid transparent; }
+.market.open, .guild.active { border-color: #e8c66a; }
+.cards { display: flex; gap: 8px; margin-bottom: 8px; }
+.card { width: 110px; height: 80px; border-radius: 6px; border: none; color: #fff; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 4px; padding: 4px; text-align: center; box-sizing: border-box; }
+.card.moonlit { background: #2e2a6b; }
+.card.daylight { background: #a86a1d; }
+.card.picked { outline: 3px solid #e8c66a; }
+button.card:disabled { opacity: 0.6; }
+.grid { display: grid; grid-template-columns: repeat(3, 110px); gap: 6px; }
+.spot { height: 80px; border: 2px dashed #5b567f; border-radius: 6px; background: transparent; }
+.spot:enabled { border-color: #e8c66a; cursor: pointer; }

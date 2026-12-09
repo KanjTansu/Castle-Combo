@@ -1,0 +1,7 @@
+**/node_modules
+**/dist
+.git
+.scratch
+.claude
+docs
+*.pdf
