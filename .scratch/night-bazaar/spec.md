@@ -113,7 +113,7 @@ A host opens a Table, shares a Room code, fills empty seats with AI players, and
 
 ## Implementation Decisions
 
-- **Shape**: a TypeScript monorepo-style project with three parts: a pure rules engine, a Colyseus game server, and a React + Vite client. The server also serves the built client. One Railway service. (ADR 0001)
+- **Shape**: a TypeScript monorepo-style project with three parts: a pure rules engine, a Colyseus game server, and a React + Vite client. The server also serves the built client. Everything ships as one Docker image built from a multi-stage Dockerfile; `docker compose up` runs it locally, and Railway builds and runs the same Dockerfile in production. (ADR 0001)
 - **Rules engine** (the main seam): pure, deterministic, no I/O. Public interface:
   - `createGame(config, seed)`: config holds seat count and the card set; returns the initial state.
   - `legalActions(state, seat)`: every legal move for that seat right now.
