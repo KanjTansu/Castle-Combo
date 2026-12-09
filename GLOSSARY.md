@@ -1,0 +1,91 @@
+# Night Bazaar
+
+An online tableau-building card game for a browser: each player hires 9 adventurers from two night markets and arranges them in a 3×3 guild to score points. Shown in Thai as ตลาดราตรี.
+
+## Table
+
+**Seat**:
+One player position at a game table, filled by a human or an AI.
+_Avoid_: Slot, player slot
+
+**Host**:
+The human who opens a table and decides which empty seats AI players fill.
+_Avoid_: Owner, admin
+
+**Table**:
+One game being played, from the host opening it to the final scores.
+_Avoid_: Room, match, lobby
+
+**Room code**:
+The 6-character code friends type to join a host's table.
+_Avoid_: Invite code, game ID
+
+**Takeover**:
+An AI playing a human's seat while that human is disconnected or out of turn time, handing the seat back when they return.
+_Avoid_: Bot replacement, auto-play
+
+**Apprentice**:
+The easier AI level, which plays legal moves while avoiding obvious blunders. Shown in Thai as มือใหม่.
+_Avoid_: Easy bot
+
+**Veteran**:
+The stronger AI level, which picks the move with the best projected final score; it also plays every Takeover. Shown in Thai as ทหารผ่านศึก.
+_Avoid_: Merchant, hard bot
+
+**Round**:
+One turn taken by every seat, in seat order.
+_Avoid_: Cycle, lap
+
+## Markets
+
+**Moonlit Stalls**:
+The market of rarer adventurers, with its own deck and three face-up cards. Shown in Thai as แผงจันทรา.
+_Avoid_: Castle, top row
+
+**Daylight Stalls**:
+The market of common adventurers, with its own deck and three face-up cards. Shown in Thai as แผงสุริยัน.
+_Avoid_: Village, bottom row
+
+**Moon**:
+The single token that marks which market is open for buying. Shown in Thai as พระจันทร์.
+_Avoid_: Messenger, pawn, cursor
+
+**Moonfall**:
+The Moon's automatic switch to the other market after the last seat in a round finishes its turn. Shown in Thai as เดือนลับ.
+_Avoid_: Auto-move, moon phase, tide
+
+**Open market**:
+The market the Moon currently sits at; the only one a seat may buy from.
+_Avoid_: Active row, current market
+
+## Resources
+
+**Silver**:
+The currency spent to hire adventurers. Shown in Thai as เหรียญเงิน.
+_Avoid_: Gold, coins, money
+
+**Charm**:
+A token spent (at most one per turn) to move the Moon or refresh the open market, worth 1 point at game end. Shown in Thai as เครื่องราง.
+_Avoid_: Key, token
+
+## Guild
+
+**Adventurer**:
+A card hired from a market, with a cost, an immediate ability and an end-game scoring condition. Shown in Thai as นักผจญภัย.
+_Avoid_: Merchant, character, card (when meaning a hired adventurer)
+
+**Guild**:
+A player's 3×3 grid of adventurers. Shown in Thai as กิลด์.
+_Avoid_: Shelf, tableau, board, grid
+
+**Bottled curse**:
+An adventurer placed face down for free, giving 6 Silver and 2 Charms but no ability, suit or points. Shown in Thai as ขวดต้องสาป.
+_Avoid_: Face-down card, flipped card
+
+**Suit**:
+One of six trades an adventurer belongs to: Seers (โหราจารย์), Alchemists (นักปรุงธาตุ) and Enchanters (นักร่ายมนตร์), mostly in the Moonlit Stalls; Hunters (นักล่า), Mercenaries (ทหารรับจ้าง) and Smiths (ช่างตีเหล็ก), mostly in the Daylight Stalls.
+_Avoid_: Shield, type, faction, profession
+
+**Vial**:
+A scoring condition that stores leftover Silver on an adventurer at game end, up to its printed capacity. Shown in Thai as ขวดยา.
+_Avoid_: Purse

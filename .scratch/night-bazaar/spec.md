@@ -1,0 +1,158 @@
+# Night Bazaar: v1 game specification
+
+Status: ready-for-agent
+
+Vocabulary follows `GLOSSARY.md`. Decisions recorded in `docs/adr/0001-colyseus-server-authoritative.md` and `docs/adr/0002-original-adventurer-set.md`. The reference rulebook is `castle_combo_rules_en.pdf`; every rule below that is not marked **New** keeps the reference behavior.
+
+## Problem Statement
+
+A group of friends wants to play a short, tactical tableau-building card game together in the browser, in Thai, without installing anything or creating accounts. Some evenings there are not enough people, so empty seats need AI players, and a dropped connection must not ruin the game for everyone else.
+
+## Solution
+
+Night Bazaar (ตลาดราตรี) is an online card game for 2–5 seats. Adventurers gather at a night market to be hired. Each player takes 9 turns, hiring one adventurer per turn from the Open market and placing it into their 3×3 Guild. The Moon decides which of the two markets (Moonlit Stalls or Daylight Stalls) is open; cards and Charms move it, and at the end of every Round the Moonfall switches it to the other market. Each adventurer gives an immediate reward when hired and scores points at game end depending on where it sits and what surrounds it. The highest score wins.
+
+A host opens a Table, shares a Room code, fills empty seats with AI players, and starts. A Colyseus server referees every move. All game text is Thai.
+
+## User Stories
+
+### Joining and setting up a table
+
+1. As a host, I want to create a Table from the home screen, so that I can invite friends to play.
+2. As a host, I want a 6-character Room code shown when my Table opens, so that I can share it with friends.
+3. As a player, I want to join a Table by typing a Room code and a display name, so that I can play without an account.
+4. As a player, I want a clear Thai error message when a Room code does not exist or the Table is full or already started, so that I know why I cannot join.
+5. As a host, I want to see every Seat (2–5) in the waiting room with who sits in it, so that I know who is coming.
+6. As a host, I want to set each empty Seat to closed, Apprentice AI or Veteran AI, so that the game has the number of players I want.
+7. As a host, I want to set the turn timer to off, 60 seconds or 120 seconds, so that the pace suits my group.
+8. As a host, I want to start the game once at least 2 Seats are filled, so that we can begin.
+9. As a player in the waiting room, I want to see the host's settings update live, so that I know what game we are about to play.
+10. As a player, I want to leave the waiting room, freeing my Seat, so that someone else can take it.
+
+### Game setup
+
+11. As a player, I want each market to start with its deck shuffled and 3 face-up adventurers, so that the game begins like the reference game.
+12. As a player, I want the Moon to start at the Daylight Stalls, so that the opening is the same every game.
+13. As a player, I want every Seat to start with 15 Silver and 2 Charms, so that everyone starts equal.
+14. As a player, I want the first Seat chosen at random and turns to go in Seat order, so that turn order is fair.
+
+### Taking a turn
+
+15. As the active player, I want to optionally spend one Charm to move the Moon to the other market, so that I can hire from the market I need.
+16. As the active player, I want to optionally spend one Charm to discard the 3 adventurers in the Open market and reveal 3 new ones, so that I can escape a bad market.
+17. As the active player, I want the game to stop me from spending more than one Charm per turn, so that the rules hold.
+18. As the active player, I want to hire one of the face-up adventurers in the Open market by paying its cost in Silver minus my discounts, so that I can grow my Guild.
+19. As the active player, I want discounts from my Guild applied automatically, never below 0, and never from the adventurer I am hiring right now, so that I pay the correct cost.
+20. As the active player, I want to take any face-up adventurer in the Open market for free as a Bottled curse, gaining 6 Silver and 2 Charms, so that I can recover when I am short of Silver.
+21. As the active player, I want to place the hired adventurer in my Guild orthogonally adjacent to an existing adventurer (except the first), so that my Guild grows by the rules.
+22. As the active player, I want the game to stop me from placing an adventurer that would make my Guild wider or taller than 3, so that my Guild always ends as a 3×3 grid.
+23. As the active player, I want the hired adventurer's ability applied right after placement, counting itself, so that I receive my Silver and Charms immediately.
+24. As the active player, I want to choose which neighbor an ability refers to when it mentions "one neighbor", so that I can pick the better target.
+25. As the active player, I want abilities that give opponents resources to apply to every other Seat, so that the card text works as written.
+26. As the active player, I want the Moon moved according to the hired adventurer's Moon icon (no move for a Bottled curse or a card without an icon), so that my hire shapes the next player's choice.
+27. As a player, I want both markets refilled to 3 face-up adventurers at the end of each turn, so that the next player has a full choice.
+28. As a player, I want a market's discard pile shuffled into a new deck when its deck runs out, so that the market keeps going.
+29. As a player, I want a market that cannot be refilled to 3 to keep playing with the adventurers it has, and to close when it is empty, so that a nearly exhausted market still works.
+30. As a player, I want the Moon to stay at the remaining market once one market closes, with Moon icons, the Charm Moon move and Moonfall no longer having any effect, so that play continues sensibly.
+31. As a player, I want discarded adventurers visible as a public pile beside their deck, so that I can track what has gone.
+
+### Moonfall (New)
+
+32. As a player, I want the Moon to switch to the other market after the last Seat in a Round finishes all four turn steps, so that the Moonfall twist applies every Round.
+33. As a player, I want Moonfall to happen after any Moon icon on the last Seat's adventurer, so that the next Round always opens at the other market.
+34. As a player, I want a "Moonfall in N turns" counter always visible, so that I can plan around it.
+35. As a player, I want a short visible animation or notice when Moonfall happens, so that I notice the market change.
+
+### Guild and preview
+
+36. As the active player, I want legal placement spots highlighted when I pick an adventurer, so that I do not try illegal placements.
+37. As the active player, I want to hover a legal spot and see the immediate reward and how my projected final score changes, so that I can compare placements.
+38. As a player, I want every Seat's projected score visible at all times, so that I can follow the race.
+39. As a player, I want small views of every opponent's Guild, Silver and Charms that I can enlarge, so that I can plan against them.
+40. As a player, I want to see whose turn it is and the turn timer counting down, so that I know when I must act.
+
+### Game end and scoring
+
+41. As a player, I want the game to end once every Seat has 9 adventurers, so that the game length is fixed.
+42. As a player, I want my leftover Silver placed onto my Vials up to their printed capacity at game end, so that stored Silver scores.
+43. As a player, I want each adventurer's scoring condition evaluated against my own Guild only, with Bottled curses scoring nothing and providing no suit, so that scoring follows the rules.
+44. As a player, I want each remaining Charm to be worth 1 point, so that saving Charms is a real choice.
+45. As a player, I want ties broken by most leftover Silver, and shared victory if still tied, so that the winner is clear.
+46. As a player, I want a final-score screen with a per-adventurer breakdown for every Seat, so that I understand how the scores came about.
+47. As a host, I want a rematch button that starts a new game at the same Table with the same Seats and settings, so that we can play again quickly.
+
+### AI players
+
+48. As a host, I want Apprentice AI to play random legal moves while avoiding obvious blunders, so that new players have an easy opponent.
+49. As a host, I want Veteran AI to choose the move with the best projected final score from all its legal moves this turn, so that experienced players have a real opponent.
+50. As a player, I want AI turns to take a short visible pause, so that I can follow what the AI did.
+
+### Connection problems
+
+51. As a player, I want my Seat taken over by Veteran AI if I am disconnected for 30 seconds, so that the game continues without me.
+52. As a player, I want my Seat handed back when I reconnect, so that I can keep playing my own game.
+53. As a player, I want the AI to play my turn when the turn timer runs out, so that one slow player does not stall the Table.
+54. As a player, I want to see which Seats are currently under Takeover, so that I know who is really playing.
+55. As a player, I want the server to reject any illegal move I send, so that nobody can cheat by modifying their client.
+56. As a player, I want deck order hidden from every client, so that nobody can see upcoming adventurers.
+
+### Language and presentation
+
+57. As a Thai player, I want all screens, rules text and adventurer text in Thai, so that I can play in my own language.
+58. As a player, I want Thai text in Noto Sans Thai and headings and card names in Mitr, so that small card text stays readable.
+59. As a player, I want Moonlit Stalls adventurers in deep indigo and Daylight Stalls adventurers in warm amber, so that I can tell the markets apart at a glance.
+60. As a player, I want each of the six Suits to have its own clear icon, so that I can count suits quickly.
+61. As a player on a desktop browser or tablet, I want the whole Table to fit the screen, so that I can play without scrolling around.
+
+### Card set
+
+62. As a designer, I want 78 original adventurers (39 Moonlit, 39 Daylight) defined in a data file, so that balance changes are data edits.
+63. As a designer, I want each adventurer to have a cost of 0–7, 1–2 Suits, an optional Moon icon, an optional discount, one ability and one scoring condition, so that the set fits the rules.
+64. As a designer, I want each Suit to appear about 15–20 times across the set, weighted toward its home market, so that suit strategies are viable.
+65. As a designer, I want to run about 1,000 Veteran-vs-Veteran games and get win rates and hire rates per adventurer, so that I can find over- and under-powered cards.
+
+## Implementation Decisions
+
+- **Shape**: a TypeScript monorepo-style project with three parts: a pure rules engine, a Colyseus game server, and a React + Vite client. The server also serves the built client. One Railway service. (ADR 0001)
+- **Rules engine** (the main seam): pure, deterministic, no I/O. Public interface:
+  - `createGame(config, seed)`: config holds seat count and the card set; returns the initial state.
+  - `legalActions(state, seat)`: every legal move for that seat right now.
+  - `applyAction(state, seat, action)`: returns the next state, or a rule error for an illegal action.
+  - `finalScores(state)`: per-seat totals plus a per-adventurer breakdown, Vial allocation, Charm points and tie-break result.
+  - Also exposes a projection helper used for the placement preview and live projected scores.
+- **Turn as actions**: a turn is a short sequence of actions (optional Charm use, hire or Bottled curse with a placement position, ability choice such as neighbor) so that `legalActions` can enumerate options at each step. Refill, Moon movement and Moonfall happen automatically inside `applyAction`.
+- **Randomness**: a seeded random source lives inside the game state; shuffles draw from it. The same seed and actions always produce the same game.
+- **Abilities and scoring as data**: each adventurer's ability and scoring condition is a declarative description (a small set of effect and scoring families: per Suit, per distinct Suit, per missing Suit, row / column / row-and-column cross, Suit sets and pairs, "if Suit is missing", Vial capacity, opponent and neighbor gains, discounts by market). The engine interprets these descriptions; no per-card code.
+- **Card data**: 78 adventurers in a data file holding numbers and effect descriptions; Thai display text lives in the Thai language file, keyed by adventurer id. (ADR 0002)
+- **Moonfall** (New): after the last Seat of a Round finishes its turn, including refill and Moon icon movement, the Moon switches market. Disabled once a market has closed.
+- **Market exhaustion**: reshuffle discard into deck when the deck is empty; if still short, the market shows fewer than 3; empty means closed.
+- **AI**: Apprentice and Veteran are pure functions over the engine: given state and seat, they return one action from `legalActions`. Veteran evaluates each full-turn option with the projection helper. Takeover always uses Veteran.
+- **Server**: one Colyseus room per Table. The room holds the authoritative engine state, validates every client message with `applyAction`, runs AI and Takeover seats, enforces the turn timer and the 30-second disconnect grace, and sends clients a view of the state that leaves out deck order and the seed.
+- **Room code**: 6 characters, generated by the server, mapped to the room.
+- **Client**: renders the server's state view and sends player actions; it may call the engine's projection helper locally for previews. Four screens: Home, Waiting room, Table, Final scores.
+- **Language**: all UI strings in a Thai language file, none hard-coded. Fonts Noto Sans Thai (body) and Mitr (headings, card names) from Google Fonts.
+- **Persistence**: Tables live only in server memory; a restart ends running games. No accounts.
+
+## Testing Decisions
+
+- A good test drives the system through its public seam and checks observable results (state, scores, rejected moves, messages), never internal helpers or data structures.
+- **Rules engine** (primary seam): test-driven with Vitest through `createGame`, `legalActions`, `applyAction` and `finalScores`, using fixed seeds and small hand-built card sets so each rule is tested in isolation: placement adjacency and 3×3 limit, discounts (including "not on itself"), Bottled curse, Charm limits, Moon icons, Moonfall timing, market reshuffle and closing, every ability family, every scoring family, Vial allocation, Charm points and tie-breaks.
+- **AI**: tested through the engine seam: every chosen action is in `legalActions`; Veteran prefers a clearly better scoring move in a hand-built position; a full game of AI-only seats always reaches a valid final score.
+- **Game server** (secondary seam): Colyseus test harness with simulated clients: join by Room code, host seat settings, start, illegal move rejection, deck order absent from client state, turn timer Takeover, disconnect Takeover and hand-back, rematch.
+- **Client**: no unit tests; verified by playing in a real browser.
+- **Balance simulation**: a script runs about 1,000 Veteran-vs-Veteran games through the engine and reports per-adventurer hire and win rates. It is a design tool, not a pass/fail test.
+- Prior art: none in this repo yet; this spec establishes the patterns.
+
+## Out of Scope
+
+- User accounts, profiles, game history and rankings (backlog: `.scratch/backlog/issues/01-user-accounts.md`).
+- English language file and language switching (backlog: `.scratch/backlog/issues/02-english-language-file.md`).
+- Card illustrations; v1 cards use text and icons only.
+- Phone layout; desktop first, tablet playable.
+- Persisting Tables across server restarts, spectators, and chat.
+- A four-phase Moon variant.
+
+## Further Notes
+
+- The reference game's card designs are not reused one for one (ADR 0002); the new set reuses only the scoring families.
+- The balance simulation should run before the card set is considered final; expect several tuning passes.
