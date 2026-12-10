@@ -6,11 +6,11 @@
 
 **Status:** done
 
-- [ ] Every adventurer in the data file has its own portrait, shown in the card's portrait area at normal, mini and enlarged size
-- [ ] Portraits are built from the shared pieces in `packages/client/src/components/SuitPortrait.tsx` (backdrop, head, torso, shading and prop helpers) and follow the art direction brief: same proportions, line weight, light direction and palette roles
-- [ ] An adventurer's first Suit still reads from its headwear, prop and backdrop tint, and no two adventurers of the same Suit share a silhouette at mini size
-- [ ] The portrait gallery (`?gallery`) shows all 78 on both sizes, and they have been looked at there
-- [ ] An adventurer with no portrait yet falls back to its Suit's portrait, so the set can land in batches
+- [x] Every adventurer in the data file has its own portrait, shown in the card's portrait area at normal, mini and enlarged size
+- [x] Portraits are built from the shared pieces in `packages/client/src/components/SuitPortrait.tsx` (backdrop, head, torso, shading and prop helpers) and follow the art direction brief: same proportions, line weight, light direction and palette roles
+- [x] An adventurer's first Suit still reads from its headwear, prop and backdrop tint, and no two adventurers of the same Suit share a silhouette at mini size
+- [x] The portrait gallery (`?gallery`) shows all 78 on both sizes, and they have been looked at there
+- [x] An adventurer with no portrait yet falls back to its Suit's portrait, so the set can land in batches
 
 ## Comments
 
