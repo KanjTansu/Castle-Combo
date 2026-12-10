@@ -18,6 +18,8 @@ import { indexById } from './catalog.ts';
 import { AdventurerCard, nameOf } from './components/AdventurerCard.tsx';
 import { effectTokens } from './cardText.ts';
 import { startHire, type Picked } from './hirePick.ts';
+import { suitsLeft } from './suitsLeft.ts';
+import { SuitIcon } from './components/SuitIcon.tsx';
 import { BottleGlyph, CardText, MoonGlyph } from './components/CardText.tsx';
 import { CardZoomProvider } from './components/CardZoom.tsx';
 import { useZoomTrigger } from './components/cardZoomContext.ts';
@@ -234,12 +236,6 @@ export function Table({ view, notice, onAction, adventurers = ADVENTURERS }: Tab
             {muted ? '🔕' : '🔔'}
           </button>
           <IconLegend />
-          {moonfallIn !== null && (
-            <span className="moonfall-in">
-              <MoonGlyph />
-              {th.table.moonfallIn(moonfallIn)}
-            </span>
-          )}
           <p className="notice" role="alert">
             {notice}
           </p>
@@ -263,6 +259,12 @@ export function Table({ view, notice, onAction, adventurers = ADVENTURERS }: Tab
                   {th.markets[market]}
                   {open && ' '}
                   {open && <span className="moon-mark">{th.table.moon}</span>}
+                  {open && moonfallIn !== null && (
+                    <span className="moonfall-in">
+                      <MoonGlyph />
+                      {th.table.moonfallIn(moonfallIn)}
+                    </span>
+                  )}
                 </h2>
                 <div className="cards">
                   {stalls.faceUp.map((id) => {
@@ -287,6 +289,34 @@ export function Table({ view, notice, onAction, adventurers = ADVENTURERS }: Tab
                   <span>{th.table.deckCount(stalls.deckCount)}</span>
                   <DiscardPile ids={stalls.discard} defs={defs} />
                 </div>
+                <details className="suits-left">
+                  <summary>{th.table.suitsLeft}</summary>
+                  <table>
+                    <thead>
+                      <tr>
+                        <td />
+                        <th scope="col">{th.table.suitsLeftDeck}</th>
+                        <th scope="col">{th.table.suitsLeftFaceUp}</th>
+                        <th scope="col">{th.table.suitsLeftDiscard}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {suitsLeft(adventurers, market, stalls, game.seats).map((s) => (
+                        <tr key={s.suit}>
+                          <th scope="row">
+                            <span className="chip-icon">
+                              <SuitIcon suit={s.suit} />
+                            </span>
+                            {th.suits[s.suit]}
+                          </th>
+                          <td>{s.deck}</td>
+                          <td>{s.faceUp}</td>
+                          <td>{s.discard}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </details>
               </div>
             );
           })}

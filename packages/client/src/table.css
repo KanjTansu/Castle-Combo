@@ -128,7 +128,10 @@ button.secondary:disabled { opacity: 0.5; cursor: not-allowed; }
   color: var(--moonlit-orb);
   border: 1px solid var(--moonlit-edge);
   border-radius: var(--radius-pill);
+  font-family: var(--font-body);
   font-size: var(--text-xs);
+  font-weight: 400;
+  line-height: 18px;
   white-space: nowrap;
 }
 /* Turn timer countdown: the same pill; it turns red for the last 10 seconds */
@@ -256,6 +259,38 @@ button.secondary:disabled { opacity: 0.5; cursor: not-allowed; }
   line-height: 16px;
   white-space: nowrap;
 }
+/* Suits left per market: a toggle at the top right; the table opens as a popover over the cards, so the market never grows */
+.market { position: relative; }
+.suits-left {
+  position: absolute;
+  top: var(--panel-pad);
+  right: var(--panel-pad);
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  line-height: 24px;
+  white-space: nowrap;
+}
+.suits-left summary { cursor: pointer; text-align: right; }
+.suits-left summary:hover { color: var(--text); }
+.suits-left table {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 50;
+  padding: var(--space-1) var(--space-2);
+  border-spacing: var(--space-3) 0;
+  background: var(--surface-sunken);
+  color: var(--text);
+  border: 1px solid var(--line-subtle);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lift);
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
+}
+.suits-left th { font-weight: 400; }
+.suits-left thead th { color: var(--text-muted); }
+.suits-left tbody th { display: flex; align-items: center; gap: var(--space-1); text-align: left; }
+.suits-left td { text-align: center; }
 .discard-pile summary { cursor: pointer; }
 .discard-pile summary:hover { color: var(--text); }
 /* the names open as a popover above the footer, over the cards, so the market never grows */
@@ -607,6 +642,19 @@ button.adv[aria-disabled='true'] { color: var(--card-text); cursor: not-allowed;
 /* one line per Effect; with two Effects each keeps to one line */
 .adv-line { display: block; max-width: 100%; }
 .adv-line + .adv-line, .adv-line:has(+ .adv-line) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* "or" / "and" between two Effects: a short ruled line; the ability area grows by it and the portrait gives way */
+.adv-body:has(.adv-join) { --ability-h: calc(var(--info-fs) * (var(--info-lh) * 2 + 1) + 2px); }
+.adv-join {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  width: 70%;
+  font-size: 0.8em;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.adv-join::before, .adv-join::after { content: ''; flex: 1; height: 1px; background: currentColor; opacity: 0.4; }
 .adv-treasury svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .adv-treasury { background: none; border-radius: 0; }
 .adv-treasury span { position: relative; top: 12%; font-size: calc(var(--info-fs) * 1.1); }

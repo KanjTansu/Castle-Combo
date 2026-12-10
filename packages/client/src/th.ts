@@ -109,6 +109,10 @@ export const th = {
     guild: 'กิลด์',
     moon: 'พระจันทร์',
     deckCount: (n: number) => `เหลือในกอง ${n} ใบ`,
+    suitsLeft: 'อาชีพที่เหลือ',
+    suitsLeftDeck: 'ในกอง',
+    suitsLeftFaceUp: 'เปิดอยู่',
+    suitsLeftDiscard: 'กองทิ้ง',
     cost: (n: number) => `ราคา ${n}`,
     treasuryStored: (stored: number, capacity: number) => `เก็บเหรียญเงินในคลังแล้ว ${stored} จาก ${capacity}`,
     rejected: 'การกระทำนี้ไม่ถูกกติกา',
@@ -174,6 +178,9 @@ export const th = {
     gain: '{res} {n}',
     gainJoin: ' + ',
     or: 'หรือ {gains}',
+    // the joiner line between two Effects on a card
+    orWord: 'หรือ',
+    andWord: 'และ',
     per: ' ต่อ {count}',
     // counted in the chosen neighbor's Guild; short, so the line still fits the card
     perNeighbor: ' ต่อ {count} เพื่อนบ้าน',
