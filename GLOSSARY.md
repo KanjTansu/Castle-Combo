@@ -45,7 +45,7 @@ One turn taken by every seat, in seat order.
 _Avoid_: Cycle, lap
 
 **Opening Seat**:
-The seat, chosen at random when the game starts, that takes the first turn of every round. It starts with 1 Charm more than the others.
+The seat, chosen at random when the game starts, that takes the first turn of every round.
 _Avoid_: First player, starting player, dealer
 
 ## Markets
@@ -63,7 +63,7 @@ The single token that marks which market is open for buying. Shown in Thai as �
 _Avoid_: Messenger, pawn, cursor
 
 **Moonfall**:
-The Moon's automatic switch to the other market after the last seat in a round finishes its turn. Shown in Thai as เดือนลับ.
+The Moon's automatic switch to the other market after one seat's turn, in some rounds only. It happens a set number of times per game, at most once per round, and is announced at the start of its round. The seat that plays next opens its turn at the switched market; every seat is that seat equally often. Shown in Thai as เดือนลับ.
 _Avoid_: Auto-move, moon phase, tide
 
 **Open market**:

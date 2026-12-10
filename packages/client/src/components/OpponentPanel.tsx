@@ -60,7 +60,7 @@ export function OpponentPanel({ name, takeover, neighbor, opening, active, place
           <strong className="opp-name">{name}</strong>
           {badges}
           {neighbor && <span className="neighbor-mark">{th.table.neighborMark[neighbor]}</span>}
-          {openingMark(th.table.openingSeatShort)}
+          {openingMark(th.table.openingSeat)}
           {mark}
         </span>
         <GuildView placements={placements} defs={defs} size="mini" layout="frame" />

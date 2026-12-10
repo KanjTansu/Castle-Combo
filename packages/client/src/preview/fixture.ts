@@ -60,6 +60,7 @@ export function buildFixture(seatCount: number): { view: TableView } {
         seats,
         activeSeat: 0,
         firstSeat: 0,
+        moonfallAfter: 0,
         charmSpent: false,
         phase: 'playing',
       },

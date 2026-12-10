@@ -10,7 +10,7 @@ A group of friends wants to play a short, tactical tableau-building card game to
 
 ## Solution
 
-Night Bazaar (ตลาดราตรี) is an online card game for 2–5 seats. Adventurers gather at a night market to be hired. Each player takes 9 turns, hiring one adventurer per turn from the Open market and placing it into their 3×3 Guild. The Moon decides which of the two markets (Moonlit Stalls or Daylight Stalls) is open; cards and Charms move it, and at the end of every Round the Moonfall switches it to the other market. Each adventurer gives an immediate reward when hired and scores points at game end depending on where it sits and what surrounds it. The highest score wins.
+Night Bazaar (ตลาดราตรี) is an online card game for 2–5 seats. Adventurers gather at a night market to be hired. Each player takes 9 turns, hiring one adventurer per turn from the Open market and placing it into their 3×3 Guild. The Moon decides which of the two markets (Moonlit Stalls or Daylight Stalls) is open; cards and Charms move it, and in some Rounds the Moonfall switches it to the other market after one Seat's turn. Each adventurer gives an immediate reward when hired and scores points at game end depending on where it sits and what surrounds it. The highest score wins.
 
 A host opens a Table, shares a Room code, fills empty seats with AI players, and starts. A Colyseus server referees every move. All game text is Thai.
 
@@ -33,7 +33,7 @@ A host opens a Table, shares a Room code, fills empty seats with AI players, and
 
 11. As a player, I want each market to start with its deck shuffled and 3 face-up adventurers, so that the game begins like the reference game.
 12. As a player, I want the Moon to start at the Daylight Stalls, so that the opening is the same every game.
-13. As a player, I want every Seat to start with 15 Silver and 2 Charms, and the opening Seat with 1 Charm more, so that opening every Round right after Moonfall is not a disadvantage.
+13. As a player, I want every Seat, the opening Seat included, to start with 15 Silver and 2 Charms, so that no Seat starts ahead.
 14. As a player, I want the opening Seat chosen at random and turns to go in Seat order, so that turn order is fair.
 
 ### Taking a turn
@@ -59,9 +59,11 @@ A host opens a Table, shares a Room code, fills empty seats with AI players, and
 
 ### Moonfall (New)
 
-32. As a player, I want the Moon to switch to the other market after the last Seat in a Round finishes all four turn steps, so that the Moonfall twist applies every Round.
-33. As a player, I want Moonfall to happen after any Moon icon on the last Seat's adventurer, so that the next Round always opens at the other market.
-34. As a player, I want a "Moonfall in N turns" counter always visible, counting the current turn (it shows 1 during the last Seat's turn of the Round), so that I can plan around it.
+32. As a player, I want Moonfall to happen a set number of times per game (6 with 2 Seats, 6 with 3, 4 with 4, 5 with 5), at most once per Round, in Rounds chosen at random when the game starts, so that the twist is not the same every game.
+32a. As a player, I want each Moonfall to happen after a randomly chosen Seat finishes all four turn steps, with every Seat being the next Seat to play (the one that opens its turn at the switched market) once before any Seat is that Seat again, so that Moonfall burdens every Seat equally often.
+32b. As a player, I want to learn at the start of each Round whether it has a Moonfall and after which Seat's turn, and nothing about later Rounds, so that I can plan one Round ahead but not further.
+33. As a player, I want Moonfall to happen after any Moon icon on that Seat's adventurer, so that the next Seat always opens its turn at the other market. A Moonfall after the last Seat of a Round counts for the opening Seat of the next Round.
+34. As a player, I want a "Moonfall in N turns" counter always visible, counting the current turn (it shows 1 during the turn Moonfall follows), and showing "no Moonfall this Round" when the Round has none or it has already happened, so that I can plan around it.
 35. As a player, I want a short visible animation or notice when Moonfall happens, so that I notice the market change.
 
 ### Guild and preview
@@ -71,7 +73,7 @@ A host opens a Table, shares a Room code, fills empty seats with AI players, and
 38. As a player, I want every Seat's projected score (its score if the game ended now) visible at all times, so that I can follow the race.
 39. As a player, I want small views of every opponent's Guild, Silver and Charms that I can enlarge, so that I can plan against them.
 40. As a player, I want to see whose turn it is and the turn timer counting down, so that I know when I must act.
-40a. As a player, I want the opening Seat marked on the table and its extra Charm explained in the icon legend, so that I know why that Seat started with more Charms.
+40a. As a player, I want the opening Seat marked on the table, so that I know which Seat opens every Round.
 
 ### Game end and scoring
 
@@ -128,7 +130,7 @@ A host opens a Table, shares a Room code, fills empty seats with AI players, and
 - **Abilities and scoring as data**: each adventurer's ability and scoring condition is a declarative description (a small set of effect and scoring families: per Suit, per market, per distinct Suit, per missing Suit, row / column / row-and-column cross, Suit sets and pairs, "if Suit is missing", per printed cost limit, per adventurer with a discount, per Bottled curse, "if the Guild has a Bottled curse", "if in a Position" (one row, one column, the four corners or the four edges), per filled or empty Guild cell (abilities only), Treasury capacity and points, Treasury fills, opponent and neighbor gains, gains counted in one neighbor's Guild, a choice of two gains joined by OR, discounts by market or for both markets). The engine interprets these descriptions; no per-card code.
 - **Counting rules**: an ability that gains "per" something counts the hiring player's Guild, also when the gain goes to a neighbor or to the opponents, unless it names one neighbor's Guild: then it counts the chosen neighbor's Guild at that moment and the hiring player gains. Both sides of an OR count the same chosen neighbor's Guild, and only the picked side applies. A "per" scoring condition counts the scoring adventurer itself when it matches; the Cross counts it once, not once for its row and again for its column. A cost limit counts face-up adventurers by printed cost, not the discounted one. Filled Guild cells include Bottled curses and the placed adventurer, and empty cells are 9 minus the filled ones, counted after placement. A fill is a fixed amount, with no "per" form. A discount scoring condition counts the face-up adventurers that have a discount, the scoring adventurer included, and no Bottled curse. Cost-limit, discount and Bottled-curse scoring conditions count the whole Guild, with no row, column or Cross form. A Position condition scores its full points once, however many of its cells exist. Before the Guild is full, the projected score counts it only when the adventurer is in a printed Position in every 3×3 window the Guild can still become, so those points never drop later. A discount for both markets follows the same rules as a one-market discount. The tie-break compares all the Silver a Seat holds at game end, before any of it is stored on Treasuries; Silver an ability stored on a Treasury is not held and does not count.
 - **Card data**: 78 adventurers in a data file holding numbers and effect descriptions; Thai display text lives in the Thai language file, keyed by adventurer id. (ADR 0002)
-- **Moonfall** (New): after the last Seat of a Round finishes its turn, including refill and Moon icon movement, the Moon switches market. Disabled once a market has closed. The Moonfall counter is the number of turns left in the Round, the current one included.
+- **Moonfall** (New): `createGame` draws the Moonfall schedule from the seeded source: which Rounds have one (count per Seat count from a data file: 2 → 6, 3 → 6, 4 → 4, 5 → 5) and, for each, the Seat it follows, drawn so that the next Seat to play comes from a bag of all Seats that refills only when empty. After the scheduled Seat finishes its turn, including refill and Moon icon movement, the Moon switches market. Disabled once a market has closed. The Moonfall counter is the number of turns until this Round's Moonfall, the current one included, or null when the Round has none left. The server sends each client only the current Round's Moonfall, never later Rounds.
 - **Market exhaustion**: reshuffle discard into deck when the deck is empty; if still short, the market shows fewer than 3; empty means closed.
 - **AI**: Apprentice and Veteran are pure functions over the engine: given state and seat, they return one action from `legalActions`. Veteran evaluates each full-turn option with the projection helper. Takeover always uses Veteran.
 - **Server**: one Colyseus room per Table. The room holds the authoritative engine state, validates every client message with `applyAction`, runs AI and Takeover seats, enforces the turn timer and the 30-second disconnect grace, and sends clients a view of the state that leaves out deck order and the seed.

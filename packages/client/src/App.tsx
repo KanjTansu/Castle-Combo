@@ -13,7 +13,7 @@ import {
   type Market,
   type PlaceAction,
 } from '@night-bazaar/engine';
-import { isAi, type TableView } from '../../server/src/view.ts';
+import { isAi, type GameView, type TableView } from '../../server/src/view.ts';
 import { indexById } from './catalog.ts';
 import { AdventurerCard, nameOf } from './components/AdventurerCard.tsx';
 import { effectTokens } from './cardText.ts';
@@ -180,6 +180,8 @@ interface TableProps {
 }
 
 // Three columns under a top bar: Markets | your Guild | opponent rail (docs/art-direction.md).
+const bothMarketsOpen = (game: GameView) => game.markets.moonlit.faceUp.length > 0 && game.markets.daylight.faceUp.length > 0;
+
 export function Table({ view, notice, onAction, adventurers = ADVENTURERS }: TableProps) {
   const [picked, setPicked] = useState<Picked | null>(null);
   // the picked card's enlarged view keeps off your whole column (neighbor and OR choices, Guild) when a side allows it
@@ -193,8 +195,8 @@ export function Table({ view, notice, onAction, adventurers = ADVENTURERS }: Tab
   useEffect(() => {
     const before = previous.current;
     previous.current = game;
-    // A new Round began with the Moon switched: that was Moonfall (it never fires once a market has closed).
-    if (!before || !game || before.activeSeat === game.activeSeat || game.activeSeat !== game.firstSeat || turnsUntilMoonfall(game) === null) return;
+    // The turn Moonfall was due after has ended with both markets still open: that was Moonfall.
+    if (!before || !game || before.activeSeat === game.activeSeat || turnsUntilMoonfall(before) !== 1 || !bothMarketsOpen(game)) return;
     setMoonfall(true);
     // no cleanup: a quick next move must not cancel the hide timer
     setTimeout(() => setMoonfall(false), 4000);
@@ -206,7 +208,9 @@ export function Table({ view, notice, onAction, adventurers = ADVENTURERS }: Tab
   }, [yourTurnNow]);
 
   if (!game) return null;
-  const moonfallIn = game.phase === 'playing' ? turnsUntilMoonfall(game) : null;
+  const moonfallIn = turnsUntilMoonfall(game);
+  // Moonfall is over for good once the game ends or a market closes: then there is nothing to count.
+  const moonfallCounts = game.phase === 'playing' && bothMarketsOpen(game);
   const me = game.seats[you];
   // the engine's own projection, so the numbers shown match what the server will apply
   const position = { adventurers, seats: game.seats };
@@ -278,10 +282,10 @@ export function Table({ view, notice, onAction, adventurers = ADVENTURERS }: Tab
                   {th.markets[market]}
                   {open && ' '}
                   {open && <span className="moon-mark">{th.table.moon}</span>}
-                  {open && moonfallIn !== null && (
-                    <span className="moonfall-in">
+                  {open && moonfallCounts && (
+                    <span className="moonfall-in" title={th.table.moonfallWhy}>
                       <MoonGlyph />
-                      {th.table.moonfallIn(moonfallIn)}
+                      {moonfallIn === null ? th.table.noMoonfall : th.table.moonfallIn(moonfallIn)}
                     </span>
                   )}
                 </h2>
