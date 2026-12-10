@@ -93,6 +93,35 @@ describe('AI', () => {
     expect(aiAction('veteran', state, state.activeSeat)!.type).not.toBe('moveMoon');
   });
 
+  // The leading Seat holds 3 Seers: the prize is worth 15 to it and nothing to the Veteran, whose own best hire is the modest one.
+  const blockingPosition = (modestPoints = 4) => {
+    const prize: AdventurerDef = { id: 'prize', market: 'daylight', cost: 0, scoring: { type: 'per', points: 5, suit: 'seers' } };
+    const modest: AdventurerDef = { id: 'modest', market: 'daylight', cost: 0, scoring: { type: 'per', points: modestPoints, market: 'daylight' } };
+    const seers = [1, 2, 3].map((n): AdventurerDef => ({ id: `seer-${n}`, market: 'moonlit', cost: 0, suits: ['seers'], scoring: { type: 'per', points: 1, suit: 'seers' } }));
+    const bank: AdventurerDef = { id: 'bank', market: 'moonlit', cost: 0, scoring: { type: 'missing', points: 30, suit: 'hunters' } };
+    const state = createGame({ seatCount: 2, adventurers: [prize, modest, ...plain('daylight', 1), ...seers, bank, ...plain('moonlit', 3)] }, 5);
+    const seat = state.activeSeat;
+    state.seats[seat].charms = 0; // no Moon move: only the Daylight Stalls matter
+    state.seats[1 - seat].guild.push(...seers.map((s, col) => ({ adventurerId: s.id, row: 0, col })));
+    return { state, seat };
+  };
+
+  it('Veteran that trails the leading Seat takes the adventurer the leader gains most from, over a small gain of its own', () => {
+    const { state, seat } = blockingPosition();
+    expect(aiAction('veteran', state, seat)).toMatchObject({ adventurerId: 'prize' });
+  });
+
+  it('Veteran that trails keeps its own placement when it gains more than a quarter of what the leader would lose', () => {
+    const { state, seat } = blockingPosition(6); // a quarter of the leader's 15 is 3.75, plus the 2 Charms of a Bottled curse
+    expect(aiAction('veteran', state, seat)).toMatchObject({ type: 'hire', adventurerId: 'modest' });
+  });
+
+  it('Veteran that is not trailing ignores the leader and takes its own best placement', () => {
+    const { state, seat } = blockingPosition();
+    state.seats[seat].guild.push({ adventurerId: 'bank', row: 0, col: 0 }); // 30 points: well ahead
+    expect(aiAction('veteran', state, seat)).toMatchObject({ type: 'hire', adventurerId: 'modest' });
+  });
+
   it('Apprentice varies its moves but never spends a Charm for nothing or lowers its own projected score when it need not', () => {
     const guard: AdventurerDef = { id: 'guard', market: 'moonlit', cost: 0, scoring: { type: 'missing', points: 5, suit: 'seers' } };
     const seer: AdventurerDef = { id: 'seer', market: 'daylight', cost: 0, suits: ['seers'] };
