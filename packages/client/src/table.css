@@ -709,8 +709,9 @@ button.adv[aria-disabled='true'] { color: var(--card-text); cursor: not-allowed;
   display: flex;
   align-items: center;
   justify-content: center;
+  gap: calc(var(--cost-coin) * 0.06);
   height: calc(var(--cost-coin) * 0.8);
-  padding: 0 calc(var(--cost-coin) * 0.12);
+  padding: 0 calc(var(--cost-coin) * 0.16);
   background: var(--moonlit-deep);
   color: var(--gold);
   border: 1.5px solid var(--gold);
@@ -722,6 +723,7 @@ button.adv[aria-disabled='true'] { color: var(--card-text); cursor: not-allowed;
 }
 .adv-moon.to-daylight { background: var(--daylight-deep); color: var(--daylight-orb); border-color: var(--daylight-orb); }
 .adv-moon svg { width: calc(var(--cost-coin) * 0.5); height: calc(var(--cost-coin) * 0.5); }
+.adv-moon svg + svg { width: calc(var(--cost-coin) * 0.3); }
 
 /* ---------- Card text with inline icons ---------- */
 .ct { text-wrap: balance; overflow-wrap: anywhere; }

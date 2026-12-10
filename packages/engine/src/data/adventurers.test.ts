@@ -110,6 +110,12 @@ describe('the adventurer set', () => {
     expect(ADVENTURERS.some((a) => a.moon)).toBe(true);
   });
 
+  it('moves the Moon only to the other market, at least six per market', () => {
+    // a hire happens in the market the Moon is on, so a Moon icon to its own market does nothing
+    for (const a of ADVENTURERS) if (a.moon) expect(a.moon, a.id).not.toBe(a.market);
+    for (const market of MARKETS) expect(ADVENTURERS.filter((a) => a.market === market && a.moon).length, market).toBeGreaterThanOrEqual(6);
+  });
+
   it('scores every adventurer to whole points in a full Guild', () => {
     for (let i = 0; i < ADVENTURERS.length; i += 9) {
       const guild = ADVENTURERS.slice(i, i + 9).map((a, k) => ({ adventurerId: a.id, row: Math.floor(k / 3), col: k % 3 }));

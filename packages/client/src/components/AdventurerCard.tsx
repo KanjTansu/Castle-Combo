@@ -118,7 +118,9 @@ function CardFace({ def, cost, stored, size, nameId }: { def: AdventurerDef; cos
             <span className={`adv-moon to-${def.moon}`} aria-hidden="true">
               <MoonGlyph />
               {/* Moonlit Stalls are drawn above Daylight Stalls: the arrow is the way the Moon goes */}
-              {def.moon === 'moonlit' ? '↑' : '↓'}
+              <svg viewBox="0 0 10 16" focusable="false">
+                <path d={def.moon === 'moonlit' ? 'M5 14V3M1.5 6.5L5 2.5 8.5 6.5' : 'M5 2V13M1.5 9.5L5 13.5 8.5 9.5'} style={{ fill: 'none', stroke: 'currentColor', strokeWidth: 2.2, strokeLinecap: 'round', strokeLinejoin: 'round' }} />
+              </svg>
             </span>
           )}
           <span className="adv-ability" aria-hidden="true">
