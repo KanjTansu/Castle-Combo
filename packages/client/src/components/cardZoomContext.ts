@@ -8,6 +8,7 @@ export interface ZoomCard {
   cost: number;
   /** a Bottled curse: the enlarged view shows the face-down back */
   bottled?: boolean;
+  stored?: number;
 }
 
 /** one small card (or a control that stands for it) asking to be shown enlarged; `key` is unique per instance */

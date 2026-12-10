@@ -1,4 +1,4 @@
-import type { Effect, Market, Scoring, Suit } from '@night-bazaar/engine';
+import type { Count, Effect, Market, Scoring, Suit } from '@night-bazaar/engine';
 import { th } from './th.ts';
 
 // Pure: the engine's card data (Effect, Scoring, discount) becomes text and inline icon tokens, filled into the
@@ -44,8 +44,18 @@ const silver: Icon = { type: 'resource', resource: 'silver' };
 const charm: Icon = { type: 'resource', resource: 'charm' };
 const suitIcon = (suit: Suit): Icon => ({ type: 'suit', suit });
 
-/** One ability part: who gains, Silver and/or Charms, and what it counts. */
+/** What is counted: an icon for a Suit, a market or Bottled curses; words for a cost limit or Guild cells. */
+function countSlot(count: NonNullable<Effect['per']>): Slot {
+  if ('suit' in count) return suitIcon(count.suit);
+  if ('market' in count) return { type: 'market', market: count.market };
+  if ('bottled' in count) return { type: 'bottle' };
+  if ('cells' in count) return th.card.cells[count.cells];
+  return 'costAtMost' in count ? fillTemplate(th.card.costAtMost, { n: count.costAtMost }) : fillTemplate(th.card.costAtLeast, { n: count.costAtLeast });
+}
+
+/** One ability part: who gains, Silver and/or Charms, and what it counts; or a fill of the Treasuries. */
 export function effectTokens(effect: Effect): Token[] {
+  if (effect.fill) return fillTemplate(th.card.fill, { res: silver, n: effect.fill });
   const parts = [
     effect.silver ? fillTemplate(th.card.gain, { res: silver, n: effect.silver }) : null,
     effect.charms ? fillTemplate(th.card.gain, { res: charm, n: effect.charms }) : null,
@@ -53,8 +63,7 @@ export function effectTokens(effect: Effect): Token[] {
   const gains = parts.flatMap((p, i) => (i === 0 ? p : [{ type: 'text', text: th.card.gainJoin } as Token, ...p]));
   const line = fillTemplate(th.card.effect[effect.to], { gains });
   if (!effect.per) return line;
-  const count: Icon = 'suit' in effect.per ? suitIcon(effect.per.suit) : 'market' in effect.per ? { type: 'market', market: effect.per.market } : { type: 'bottle' };
-  return fillTemplate('{line}{per}', { line, per: fillTemplate(th.card.per, { count }) });
+  return fillTemplate('{line}{per}', { line, per: fillTemplate(th.card.per, { count: countSlot(effect.per) }) });
 }
 
 /** One line per Effect. */
@@ -66,11 +75,15 @@ export function abilityTokens(ability: Effect[] | undefined): Token[][] {
 export function scoringTokens(scoring: Scoring): Token[] {
   const s = th.card.scoring;
   switch (scoring.type) {
-    case 'per':
-      return fillTemplate(s.per[scoring.area ?? 'guild'], {
-        who: 'suit' in scoring ? suitIcon(scoring.suit) : { type: 'market', market: scoring.market },
-        ...(scoring.area && { grid: { type: 'grid', scope: scoring.area } as const }),
+    case 'per': {
+      const { type, points, area, ...count } = scoring;
+      return fillTemplate(s.per[area ?? 'guild'], {
+        who: countSlot(count as Count),
+        ...(area && { grid: { type: 'grid', scope: area } as const }),
       });
+    }
+    case 'cursed':
+      return fillTemplate(s.cursed, { bottle: { type: 'bottle' } });
     case 'distinct':
       return fillTemplate(scoring.area ? s.distinctArea : s.distinct, {
         kinds: { type: 'kinds' },
@@ -81,6 +94,6 @@ export function scoringTokens(scoring: Scoring): Token[] {
     case 'sets':
       return fillTemplate(s.sets, { set: scoring.suits.map(suitIcon) });
     case 'treasury':
-      return fillTemplate(s.treasury, { res: silver, cap: scoring.capacity });
+      return fillTemplate(s.treasury, { res: silver, cap: scoring.capacity, n: scoring.points ?? 1 });
   }
 }

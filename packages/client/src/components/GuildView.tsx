@@ -39,6 +39,7 @@ export function GuildView({ placements, defs, size, layout, spots = [], canPlace
               key={`${key}:${placement.adventurerId}`}
               def={defs[placement.adventurerId]}
               bottled={placement.bottled}
+              stored={placement.stored ?? 0}
               size={size}
               pinnable={size === 'normal'}
             />

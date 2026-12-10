@@ -13,16 +13,25 @@ const targets = { self: 'คุณ', neighbor: 'เพื่อนบ้าน 1
 
 // Card text built from the card data, e.g. "คุณได้ เหรียญเงิน 1 ต่อ นักล่า ในกิลด์".
 // It is the screen-reader wording of a card; the visible card draws the same data with icons (cardText.ts).
+const countText = (c: NonNullable<Effect['per']>) => {
+  if ('suit' in c) return suits[c.suit];
+  if ('market' in c) return `นักผจญภัย${markets[c.market]}`;
+  if ('bottled' in c) return 'ขวดต้องสาป';
+  if ('cells' in c) return c.cells === 'filled' ? 'ช่องที่มีการ์ด' : 'ช่องว่าง';
+  return 'costAtMost' in c ? `นักผจญภัยราคาไม่เกิน ${c.costAtMost}` : `นักผจญภัยราคา ${c.costAtLeast} ขึ้นไป`;
+};
 const effectText = (e: Effect) => {
+  if (e.fill) return `เติมเหรียญเงิน ${e.fill} ลงคลังทุกใบในกิลด์`;
   const gains = [e.silver && `เหรียญเงิน ${e.silver}`, e.charms && `เครื่องราง ${e.charms}`].filter(Boolean).join(' + ');
-  const per = !e.per ? '' : ` ต่อ ${'suit' in e.per ? suits[e.per.suit] : 'market' in e.per ? markets[e.per.market] : 'ขวดต้องสาป'} ในกิลด์`;
-  return `${targets[e.to]}ได้ ${gains}${per}`;
+  return `${targets[e.to]}ได้ ${gains}${e.per ? ` ต่อ ${countText(e.per)} ในกิลด์` : ''}`;
 };
 const areas = { row: 'ในแถวนี้', column: 'ในคอลัมน์นี้', cross: 'ในแถวและคอลัมน์นี้' };
 const scoringText = (s: Scoring) => {
   switch (s.type) {
     case 'per':
-      return `${s.points} แต้ม ต่อ${'suit' in s ? suits[s.suit] : `นักผจญภัย${markets[s.market]}`} ${s.area ? areas[s.area] : 'ในกิลด์'}`;
+      return `${s.points} แต้ม ต่อ${countText(s)} ${s.area ? areas[s.area] : 'ในกิลด์'}`;
+    case 'cursed':
+      return `${s.points} แต้ม ถ้ามีขวดต้องสาปในกิลด์`;
     case 'distinct':
       return `${s.points} แต้ม ต่ออาชีพที่ต่างกัน ${s.area ? areas[s.area] : 'ในกิลด์'}`;
     case 'missing':
@@ -30,14 +39,14 @@ const scoringText = (s: Scoring) => {
     case 'sets':
       return `${s.points} แต้ม ต่อชุด ${s.suits.map((x) => suits[x]).join(' + ')}`;
     case 'treasury':
-      return `คลัง: เก็บเหรียญเงินได้ ${s.capacity} (เหรียญละ 1 แต้ม)`;
+      return `คลัง: เก็บเหรียญเงินได้ ${s.capacity} (เหรียญละ ${s.points ?? 1} แต้ม)`;
   }
 };
 const cardText = (a: AdventurerDef) =>
   [
     a.suits?.map((s) => suits[s]).join(' · '),
     ...(a.ability ?? []).map(effectText),
-    a.discount && `ลดราคา${markets[a.discount.market]} ${a.discount.amount}`,
+    a.discount && `ลดราคา${a.discount.market === 'both' ? 'ทั้งสองตลาด' : markets[a.discount.market]} ${a.discount.amount}`,
     a.moon && `ย้ายพระจันทร์ไป${markets[a.moon]}`,
     a.scoring && `★ ${scoringText(a.scoring)}`,
   ].filter(Boolean) as string[];
@@ -95,6 +104,7 @@ export const th = {
     moon: 'พระจันทร์',
     deckCount: (n: number) => `เหลือในกอง ${n} ใบ`,
     cost: (n: number) => `ราคา ${n}`,
+    treasuryStored: (stored: number, capacity: number) => `เก็บเหรียญเงินในคลังแล้ว ${stored} จาก ${capacity}`,
     rejected: 'การกระทำนี้ไม่ถูกกติกา',
     resources: (silver: number, charms: number) => `เหรียญเงิน ${silver} · เครื่องราง ${charms}`,
     bottle: 'รับเป็นขวดต้องสาป',
@@ -154,6 +164,10 @@ export const th = {
     gain: '{res} {n}',
     gainJoin: ' + ',
     per: ' ต่อ {count}',
+    fill: 'เติม {res} {n} ลงคลังทุกใบ',
+    cells: { filled: 'ช่องที่มีการ์ด', empty: 'ช่องว่าง' },
+    costAtMost: 'การ์ดราคา ≤ {n}',
+    costAtLeast: 'การ์ดราคา ≥ {n}',
     scoring: {
       per: {
         guild: 'ต่อ {who} ในกิลด์',
@@ -167,7 +181,8 @@ export const th = {
       missingAny: 'ต่ออาชีพที่ไม่มีในกิลด์',
       missingSuit: 'ถ้าไม่มี {suit} ในกิลด์',
       sets: 'ต่อชุด {set}',
-      treasury: 'เก็บ {res} ได้ {cap} ละ 1 แต้ม',
+      cursed: 'ถ้ามี {bottle} ในกิลด์',
+      treasury: 'เก็บ {res} ได้ {cap} ละ {n} แต้ม',
     },
   },
   // What each card icon means, shown in the icon legend.

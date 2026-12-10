@@ -4,29 +4,36 @@ export type Market = 'moonlit' | 'daylight';
 
 export type Suit = 'seers' | 'alchemists' | 'enchanters' | 'hunters' | 'mercenaries' | 'smiths';
 
-// What an ability counts in the hiring player's Guild; the placed adventurer counts itself, Bottled curses only as Bottled curses.
-export type Count = { suit: Suit } | { market: Market } | { bottled: true };
+// Which cards of a Guild something counts: a Suit, a market, a printed cost limit (not the discounted cost), or Bottled curses.
+// A Bottled curse counts only as a Bottled curse.
+export type Count = { suit: Suit } | { market: Market } | { bottled: true } | { costAtMost: number } | { costAtLeast: number };
 
 // One part of an adventurer's ability, applied right after placement: who gains, how much, and optionally per what.
 export interface Effect {
   to: 'self' | 'neighbor' | 'opponents';
   silver?: number;
   charms?: number;
-  per?: Count;
+  // Silver from the supply put on every face-up Treasury in the gaining Seat's Guild; what does not fit is lost.
+  fill?: number;
+  // Counted in the hiring player's Guild after placement, so the placed adventurer counts itself. cells: the filled
+  // cells of the 3×3 Guild (Bottled curses included) or the empty ones.
+  per?: Count | { cells: 'filled' | 'empty' };
 }
 
 export type Area = 'row' | 'column' | 'cross';
 
 // An adventurer's end-game scoring condition, evaluated against its owner's Guild.
-// per: points per adventurer of a Suit or from a market, in the Guild or in an area (its row, column or both: the Cross); it counts itself.
+// per: points per counted card, in the Guild or in an area (its row, column or both: the Cross); it counts itself.
 // distinct: points per distinct Suit, in the Guild or in an area. missing: points if the Suit is missing, or per missing Suit when none is given.
-// sets: points per complete set of the listed Suits (a Suit listed twice is a pair). treasury: stores leftover Silver, 1 point each.
+// sets: points per complete set of the listed Suits (a Suit listed twice is a pair). treasury: holds Silver up to its capacity, `points` each (1 when not given).
 export type Scoring =
-  | ({ type: 'per'; points: number; area?: Area } & ({ suit: Suit } | { market: Market }))
+  | ({ type: 'per'; points: number; area?: Area } & Count)
+  // cursed: points if the Guild has at least one Bottled curse.
+  | { type: 'cursed'; points: number }
   | { type: 'distinct'; points: number; area?: Area }
   | { type: 'missing'; points: number; suit?: Suit }
   | { type: 'sets'; points: number; suits: Suit[] }
-  | { type: 'treasury'; capacity: number };
+  | { type: 'treasury'; capacity: number; points?: number };
 
 export interface AdventurerDef {
   id: string;
@@ -36,7 +43,7 @@ export interface AdventurerDef {
   ability?: Effect[];
   scoring?: Scoring;
   // Lowers the cost of later hires from that market while this adventurer is in the Guild.
-  discount?: { market: Market; amount: number };
+  discount?: { market: Market | 'both'; amount: number };
   // Moon icon: when hired face up, the Moon moves to this market.
   moon?: Market;
 }
@@ -58,6 +65,8 @@ export interface Placement {
   col: number;
   // A Bottled curse: face down, with no ability, suit, discount or points.
   bottled?: true;
+  // Silver an ability has put on this Treasury: locked there, it scores but cannot pay for a hire or break a tie.
+  stored?: number;
 }
 
 export interface SeatState {
@@ -142,7 +151,7 @@ export function hireCost(adventurers: AdventurerDef[], guild: Placement[], adven
   const discount = guild
     .filter((p) => !p.bottled)
     .map((p) => adventurer(p.adventurerId).discount)
-    .reduce((sum, d) => sum + (d?.market === market ? d.amount : 0), 0);
+    .reduce((sum, d) => sum + (d && (d.market === market || d.market === 'both') ? d.amount : 0), 0);
   return Math.max(0, cost - discount);
 }
 
@@ -198,14 +207,19 @@ function counts(adventurers: AdventurerDef[], p: Placement, per: Count): boolean
   if ('bottled' in per) return !!p.bottled;
   if (p.bottled) return false;
   const def = adventurers.find((a) => a.id === p.adventurerId)!;
-  return 'suit' in per ? !!def.suits?.includes(per.suit) : def.market === per.market;
+  if ('suit' in per) return !!def.suits?.includes(per.suit);
+  if ('market' in per) return def.market === per.market;
+  return 'costAtMost' in per ? def.cost <= per.costAtMost : def.cost >= per.costAtLeast;
 }
 
 // Applies the just-placed adventurer's ability to the seats; counts come from the hiring player's Guild.
 function applyAbility(state: Pick<GameState, 'adventurers' | 'seats'>, seat: number, action: PlaceAction) {
   const n = state.seats.length;
   for (const effect of state.adventurers.find((a) => a.id === action.adventurerId)!.ability ?? []) {
-    const times = effect.per ? state.seats[seat].guild.filter((p) => counts(state.adventurers, p, effect.per!)).length : 1;
+    const { guild } = state.seats[seat];
+    const per = effect.per;
+    const counted = !per ? 1 : 'cells' in per ? guild.length : guild.filter((p) => counts(state.adventurers, p, per)).length;
+    const times = per && 'cells' in per && per.cells === 'empty' ? GUILD_SIZE * GUILD_SIZE - counted : counted;
     const targets =
       effect.to === 'self'
         ? [seat]
@@ -215,6 +229,11 @@ function applyAbility(state: Pick<GameState, 'adventurers' | 'seats'>, seat: num
     for (const t of targets) {
       state.seats[t].silver += (effect.silver ?? 0) * times;
       state.seats[t].charms += (effect.charms ?? 0) * times;
+      if (!effect.fill) continue;
+      for (const p of state.seats[t].guild) {
+        const scoring = p.bottled ? undefined : state.adventurers.find((a) => a.id === p.adventurerId)!.scoring;
+        if (scoring?.type === 'treasury') p.stored = Math.min(scoring.capacity, (p.stored ?? 0) + effect.fill * times);
+      }
     }
   }
 }
@@ -292,7 +311,7 @@ export const SUITS: Suit[] = ['seers', 'alchemists', 'enchanters', 'hunters', 'm
 export interface AdventurerScore {
   adventurerId: string;
   points: number;
-  // Silver stored on this Treasury at game end.
+  // Silver on this Treasury at game end: what abilities stored plus the leftover Silver put there.
   treasurySilver?: number;
 }
 
@@ -316,18 +335,29 @@ export function finalScores(state: Pick<GameState, 'adventurers' | 'seats'>): Se
     const suitsOf = (p: Placement) => def(p.adventurerId).suits ?? [];
     const count = (suit: Suit, among = faceUp) => among.filter((p) => suitsOf(p).includes(suit)).length;
     const present = SUITS.filter((suit) => count(suit) > 0);
-    const inArea = (p: Placement, area?: Area) =>
-      faceUp.filter((q) => !area || (area !== 'column' && q.row === p.row) || (area !== 'row' && q.col === p.col));
+    const inArea = (p: Placement, area?: Area, among = faceUp) =>
+      among.filter((q) => !area || (area !== 'column' && q.row === p.row) || (area !== 'row' && q.col === p.col));
+    // Leftover Silver goes into the room left on the Treasuries, best points per Silver first.
+    const treasuries = faceUp.flatMap((p) => {
+      const scoring = def(p.adventurerId).scoring;
+      return scoring?.type === 'treasury' ? [{ p, scoring, held: p.stored ?? 0 }] : [];
+    });
     let silverLeft = seat.silver;
+    for (const t of treasuries.toSorted((a, b) => (b.scoring.points ?? 1) - (a.scoring.points ?? 1))) {
+      const added = Math.min(t.scoring.capacity - t.held, silverLeft);
+      t.held += added;
+      silverLeft -= added;
+    }
     const adventurers = seat.guild.map((p): AdventurerScore => {
       const scoring = p.bottled ? undefined : def(p.adventurerId).scoring;
       if (!scoring) return { adventurerId: p.adventurerId, points: 0 };
       switch (scoring.type) {
         case 'per': {
-          const among = inArea(p, scoring.area);
-          const matches = 'suit' in scoring ? count(scoring.suit, among) : among.filter((q) => def(q.adventurerId).market === scoring.market).length;
-          return { adventurerId: p.adventurerId, points: scoring.points * matches };
+          const among = inArea(p, scoring.area, seat.guild); // the whole Guild: counts() keeps Bottled curses out unless they are what is counted
+          return { adventurerId: p.adventurerId, points: scoring.points * among.filter((q) => counts(state.adventurers, q, scoring)).length };
         }
+        case 'cursed':
+          return { adventurerId: p.adventurerId, points: seat.guild.some((q) => q.bottled) ? scoring.points : 0 };
         case 'distinct': {
           const among = inArea(p, scoring.area);
           return { adventurerId: p.adventurerId, points: scoring.points * SUITS.filter((suit) => count(suit, among) > 0).length };
@@ -343,9 +373,8 @@ export function finalScores(state: Pick<GameState, 'adventurers' | 'seats'>): Se
           return { adventurerId: p.adventurerId, points: scoring.points * sets };
         }
         case 'treasury': {
-          const stored = Math.min(scoring.capacity, silverLeft);
-          silverLeft -= stored;
-          return { adventurerId: p.adventurerId, points: stored, treasurySilver: stored };
+          const { held } = treasuries.find((t) => t.p === p)!;
+          return { adventurerId: p.adventurerId, points: held * (scoring.points ?? 1), treasurySilver: held };
         }
       }
     });
