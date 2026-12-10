@@ -87,7 +87,7 @@ What an adventurer does once, at the moment it is hired face up: it gives Silver
 _Avoid_: Effect, power, scoring (when meaning the immediate gain)
 
 **Scoring condition**:
-How an adventurer earns points at game end, printed on the bottom half of the card. A scoring condition that counts cards always names which ones: a Suit, a market, distinct Suits, a printed cost limit, adventurers with a discount, or Bottled curses; none counts every adventurer. Shown in Thai as เงื่อนไขแต้ม.
+How an adventurer earns points at game end, printed on the bottom half of the card. A scoring condition that counts cards always names which ones: a Suit, a market, distinct Suits, a printed cost limit, adventurers with a discount, or Bottled curses; none counts every adventurer. A scoring condition can also depend on the adventurer's own Position. Shown in Thai as เงื่อนไขแต้ม.
 _Avoid_: Ability (when meaning end-game points), objective
 
 **Guild**:
@@ -105,6 +105,10 @@ _Avoid_: Shield, type, faction, profession
 **Cross**:
 An adventurer's row and column in its Guild taken together, with the adventurer itself counted once.
 _Avoid_: Plus, row-and-column
+
+**Position**:
+Where an adventurer sits in its finished 3×3 Guild: the top, middle or bottom row, the left, center or right column, a corner, or an edge (the middle cell of a side). A row or column Position is known only once the Guild spans all three rows or columns. Shown in Thai as ตำแหน่ง.
+_Avoid_: Spot (the place a card can be put this turn), cell, slot
 
 **Treasury**:
 A scoring condition that holds Silver on an adventurer, up to its printed capacity, and scores its printed points for each Silver held. An ability can put Silver from the supply on it during the game: that Silver is locked, so it cannot pay for a hire and does not count for the tie-break. At game end, leftover Silver fills the room that is left, the Treasury with the most points per Silver first; that Silver still counts for the tie-break. Shown in Thai as คลัง.

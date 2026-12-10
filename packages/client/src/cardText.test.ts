@@ -91,6 +91,7 @@ describe('scoringTokens', () => {
     [{ type: 'per', points: 2, costAtMost: 1 }, [text('ต่อ '), card, silver, text(' ≤ 1')]],
     [{ type: 'per', points: 2, discount: true }, [text('ต่อ '), { type: 'discount' }]],
     [{ type: 'cursed', points: 6 }, [text('ถ้ามี '), { type: 'bottle' }]],
+    [{ type: 'position', points: 4, position: 'corner' }, [text('ถ้าอยู่ '), { type: 'position', position: 'corner' }]],
   ];
   it.each(cases)('%j', (scoring, tokens) => {
     expect(scoringTokens(scoring)).toEqual(tokens);

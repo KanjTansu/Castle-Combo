@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyAction, createGame, finalScores, hireCost, legalActions, previewPlacement, projectedScores, turnsUntilMoonfall, type AdventurerDef, type GameState, type PlaceAction, type SeatState } from './index.ts';
+import { applyAction, createGame, finalScores, hireCost, legalActions, previewPlacement, projectedScores, turnsUntilMoonfall, type AdventurerDef, type GameState, type PlaceAction, type Position, type SeatState } from './index.ts';
 
 const cards = (market: 'moonlit' | 'daylight', n: number): AdventurerDef[] =>
   Array.from({ length: n }, (_, i) => ({ id: `${market}-${i + 1}`, market, cost: 0 }));
@@ -633,6 +633,68 @@ describe('finalScores', () => {
     expect(scoresFor([], { charms: 2, silver: 4 }, { charms: 2, silver: 5 }).map((s) => s.winner)).toEqual([false, true]);
     expect(scoresFor([], { charms: 2, silver: 5 }, { charms: 2, silver: 5 }).map((s) => s.winner)).toEqual([true, true]);
     expect(scoresFor([], { charms: 3 }, { charms: 2, silver: 9 }).map((s) => s.winner)).toEqual([true, false]);
+  });
+});
+
+describe('Position scoring', () => {
+  // Each entry of `cells` is a placed card; the scorer is the first one.
+  const pointsAt = (position: Position, cells: [number, number][], bottled?: true) => {
+    const adventurers = cells.map((_, i): AdventurerDef => ({ id: `a${i}`, market: 'daylight', cost: 0, ...(i === 0 && { scoring: { type: 'position' as const, points: 5, position } }) }));
+    const guild = cells.map(([row, col], i) => ({ adventurerId: `a${i}`, row, col, ...(i === 0 && bottled && { bottled }) }));
+    return finalScores({ adventurers, seats: [{ guild, silver: 0, charms: 0 }] })[0].total;
+  };
+  // A finished Guild whose top left card is at (top, left), with the scorer at the given cell of it.
+  const full = (row: number, col: number, top = 0, left = 0) => {
+    const all = Array.from({ length: 9 }, (_, i): [number, number] => [Math.floor(i / 3), i % 3]);
+    return [[row, col] as [number, number], ...all.filter(([r, c]) => r !== row || c !== col)].map(([r, c]): [number, number] => [r + top, c + left]);
+  };
+  const map = (position: Position, top = 0, left = 0) => [0, 1, 2].map((r) => [0, 1, 2].map((c) => (pointsAt(position, full(r, c, top, left)) ? 'x' : '.')).join('')).join(' ');
+
+  it.each<[Position, string]>([
+    ['top-row', 'xxx ... ...'],
+    ['middle-row', '... xxx ...'],
+    ['bottom-row', '... ... xxx'],
+    ['left-column', 'x.. x.. x..'],
+    ['center-column', '.x. .x. .x.'],
+    ['right-column', '..x ..x ..x'],
+    ['corner', 'x.x ... x.x'],
+    ['edge', '.x. x.x .x.'],
+  ])('%s scores on its own cells of a finished Guild, wherever the Guild started', (position, cells) => {
+    expect(map(position)).toBe(cells);
+    expect(map(position, -2, -1)).toBe(cells);
+  });
+
+  it('scores its printed points once, and nothing as a Bottled curse', () => {
+    expect(pointsAt('corner', full(0, 0))).toBe(5);
+    expect(pointsAt('corner', full(0, 0), true)).toBe(0);
+  });
+
+  it('is not projected while the Guild can still grow so that the Position is lost', () => {
+    expect(pointsAt('top-row', [[0, 0]])).toBe(0);
+    expect(pointsAt('top-row', [[0, 0], [1, 0]])).toBe(0); // a row may still go on top
+    expect(pointsAt('left-column', [[0, 0], [0, 1]])).toBe(0); // a column may still go on the left
+    expect(pointsAt('corner', [[0, 0], [0, 1], [0, 2]])).toBe(0); // the column is settled, the row is not
+  });
+
+  it('is projected as soon as no growth can lose it', () => {
+    expect(pointsAt('top-row', [[0, 0], [1, 0], [2, 0]])).toBe(5);
+    expect(pointsAt('left-column', [[0, 0], [0, 1], [0, 2]])).toBe(5);
+    expect(pointsAt('corner', [[0, 0], [1, 0], [2, 0], [0, 1], [0, 2]])).toBe(5);
+    expect(pointsAt('middle-row', [[0, 0], [-1, 0], [1, 0]])).toBe(5);
+  });
+
+  it('counts a Bottled curse among the placed cards that settle the Position', () => {
+    const top: AdventurerDef = { id: 'top', market: 'daylight', cost: 0, scoring: { type: 'position', points: 5, position: 'top-row' } };
+    const guild = [0, 1, 2].map((row) => ({ adventurerId: row ? `daylight-${row}` : 'top', row, col: 0, ...(row && { bottled: true as const }) }));
+    expect(projectedScores({ adventurers: [top, ...cards('daylight', 2)], seats: [{ guild, silver: 0, charms: 0 }] })).toEqual([5]);
+  });
+
+  it('previews the points on the placement that settles the Position', () => {
+    const top: AdventurerDef = { id: 'top', market: 'daylight', cost: 0, scoring: { type: 'position', points: 5, position: 'top-row' } };
+    const { state, seat } = tableWith([...cards('daylight', 3), top]);
+    state.seats[seat].guild.push({ adventurerId: 'top', row: 0, col: 0 }, { adventurerId: 'moonlit-1', row: 1, col: 0 });
+    const place = (row: number) => previewPlacement(state, seat, { type: 'hire', adventurerId: state.markets.daylight.faceUp.find((id) => id !== 'top')!, row, col: 0 }).scoreChange;
+    expect([place(2), place(-1)]).toEqual([5, 0]);
   });
 });
 

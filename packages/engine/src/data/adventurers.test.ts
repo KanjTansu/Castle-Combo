@@ -78,7 +78,7 @@ describe('the adventurer set', () => {
   it('gives every adventurer a scoring condition from a supported family', () => {
     for (const a of ADVENTURERS) {
       const s = a.scoring!;
-      expect(['per', 'cursed', 'distinct', 'missing', 'sets', 'treasury'], a.id).toContain(s?.type);
+      expect(['per', 'cursed', 'position', 'distinct', 'missing', 'sets', 'treasury'], a.id).toContain(s?.type);
       expect(positive(s.type === 'treasury' ? s.capacity : s.points), a.id).toBe(true);
       if ((s.type === 'per' || s.type === 'distinct') && s.area) expect(['row', 'column', 'cross'], a.id).toContain(s.area);
       // counting every adventurer is a flat bonus with no synergy: per always names what it counts
@@ -88,6 +88,7 @@ describe('the adventurer set', () => {
         // a cost limit or Bottled curses count the whole Guild
         if (!('suit' in s) && !('market' in s)) expect(area, a.id).toBeUndefined();
       }
+      if (s.type === 'position') expect(['top-row', 'middle-row', 'bottom-row', 'left-column', 'center-column', 'right-column', 'corner', 'edge'], a.id).toContain(s.position);
       if (s.type === 'treasury') expect(s.points === undefined || positive(s.points), a.id).toBe(true);
       if (s.type === 'missing' && s.suit) expect(SUITS, a.id).toContain(s.suit);
       if (s.type === 'sets') {

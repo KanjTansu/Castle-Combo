@@ -147,7 +147,7 @@ function describe(a) {
     return (e.or === 1 && all[i - 1]?.or === 0 ? 'OR ' : '') + gain + who + (e.per ? ` per ${countText(e.per)}${e.of ? " in a neighbor's Guild" : ''}` : '');
   }).join('; ').replace(/; OR /g, ' OR ');
   const s = a.scoring;
-  const scoring = !s ? '' : s.type === 'per' ? `${s.points} per ${countText(s)}${AREA[s.area] ?? ''}` : s.type === 'cursed' ? `${s.points} with a Bottled curse` : s.type === 'distinct' ? `${s.points} per distinct Suit${AREA[s.area] ?? ''}` : s.type === 'missing' ? (s.suit ? `${s.points} if no ${s.suit}` : `${s.points} per missing Suit`) : s.type === 'sets' ? `${s.points} per set of ${s.suits.join(' + ')}` : `Treasury ${s.capacity} × ${s.points ?? 1}`;
+  const scoring = !s ? '' : s.type === 'per' ? `${s.points} per ${countText(s)}${AREA[s.area] ?? ''}` : s.type === 'cursed' ? `${s.points} with a Bottled curse` : s.type === 'position' ? `${s.points} in Position ${s.position}` : s.type === 'distinct' ? `${s.points} per distinct Suit${AREA[s.area] ?? ''}` : s.type === 'missing' ? (s.suit ? `${s.points} if no ${s.suit}` : `${s.points} per missing Suit`) : s.type === 'sets' ? `${s.points} per set of ${s.suits.join(' + ')}` : `Treasury ${s.capacity} × ${s.points ?? 1}`;
   const extra = [a.discount && `−${a.discount.amount} on ${a.discount.market} hires`, a.moon && `Moon → ${a.moon}`].filter(Boolean).join(', ');
   return `${ability || 'no ability'} · ${scoring || 'no scoring'}${extra ? ' · ' + extra : ''}`;
 }

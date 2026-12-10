@@ -26,6 +26,30 @@ export interface Effect {
 
 export type Area = 'row' | 'column' | 'cross';
 
+export type Position = 'top-row' | 'middle-row' | 'bottom-row' | 'left-column' | 'center-column' | 'right-column' | 'corner' | 'edge';
+
+// Whether a cell of the finished 3×3 Guild, its row and column counted from the top left, is in a Position.
+export function inPosition(position: Position, row: number, col: number): boolean {
+  switch (position) {
+    case 'top-row':
+      return row === 0;
+    case 'middle-row':
+      return row === 1;
+    case 'bottom-row':
+      return row === 2;
+    case 'left-column':
+      return col === 0;
+    case 'center-column':
+      return col === 1;
+    case 'right-column':
+      return col === 2;
+    case 'corner':
+      return row !== 1 && col !== 1;
+    case 'edge':
+      return (row === 1) !== (col === 1);
+  }
+}
+
 // An adventurer's end-game scoring condition, evaluated against its owner's Guild.
 // per: points per counted card, in the Guild or in an area (its row, column or both: the Cross); it counts itself.
 // distinct: points per distinct Suit, in the Guild or in an area. missing: points if the Suit is missing, or per missing Suit when none is given.
@@ -34,6 +58,8 @@ export type Scoring =
   | ({ type: 'per'; points: number; area?: Area } & Count)
   // cursed: points if the Guild has at least one Bottled curse.
   | { type: 'cursed'; points: number }
+  // position: points if it sits in this Position of the finished Guild.
+  | { type: 'position'; points: number; position: Position }
   | { type: 'distinct'; points: number; area?: Area }
   | { type: 'missing'; points: number; suit?: Suit }
   | { type: 'sets'; points: number; suits: Suit[] }
@@ -370,6 +396,14 @@ export function finalScores(state: Pick<GameState, 'adventurers' | 'seats'>): Se
         }
         case 'cursed':
           return { adventurerId: p.adventurerId, points: seat.guild.some((q) => q.bottled) ? scoring.points : 0 };
+        case 'position': {
+          // Every 3×3 window the Guild can still become must give the Position; a finished Guild has just one.
+          const starts = (values: number[]) => [0, 1, 2].map((i) => Math.min(...values) - i).filter((start) => Math.max(...values) - start < GUILD_SIZE);
+          const certain = starts(seat.guild.map((q) => q.row)).every((top) =>
+            starts(seat.guild.map((q) => q.col)).every((left) => inPosition(scoring.position, p.row - top, p.col - left)),
+          );
+          return { adventurerId: p.adventurerId, points: certain ? scoring.points : 0 };
+        }
         case 'distinct': {
           const among = inArea(p, scoring.area);
           return { adventurerId: p.adventurerId, points: scoring.points * SUITS.filter((suit) => count(suit, among) > 0).length };

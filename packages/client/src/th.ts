@@ -27,6 +27,16 @@ const effectText = (e: Effect) => {
   const where = e.of ? 'ในกิลด์ของเพื่อนบ้าน 1 คน' : 'ในกิลด์';
   return `${e.or === 1 ? 'หรือ' : ''}${targets[e.to]}ได้ ${gains}${e.per ? ` ต่อ ${countText(e.per)} ${where}` : ''}`;
 };
+const positions = {
+  'top-row': 'แถวบน',
+  'middle-row': 'แถวกลาง',
+  'bottom-row': 'แถวล่าง',
+  'left-column': 'คอลัมน์ซ้าย',
+  'center-column': 'คอลัมน์กลาง',
+  'right-column': 'คอลัมน์ขวา',
+  corner: 'มุม',
+  edge: 'กลางขอบ',
+};
 const areas = { row: 'ในแถวนี้', column: 'ในคอลัมน์นี้', cross: 'ในแถวและคอลัมน์นี้' };
 const scoringText = (s: Scoring) => {
   switch (s.type) {
@@ -34,6 +44,8 @@ const scoringText = (s: Scoring) => {
       return `${s.points} แต้ม ต่อ${countText(s)} ${s.area ? areas[s.area] : 'ในกิลด์'}`;
     case 'cursed':
       return `${s.points} แต้ม ถ้ามีขวดต้องสาปในกิลด์`;
+    case 'position':
+      return `${s.points} แต้ม ถ้าอยู่${positions[s.position]}ของกิลด์`;
     case 'distinct':
       return `${s.points} แต้ม ต่ออาชีพที่ต่างกัน ${s.area ? areas[s.area] : 'ในกิลด์'}`;
     case 'missing':
@@ -206,6 +218,7 @@ export const th = {
       missingSuit: 'ถ้าไม่มี {suit}',
       sets: 'ต่อ {set}',
       cursed: 'ถ้ามี {bottle}',
+      position: 'ถ้าอยู่ {grid}',
       // the chest beside it shows the capacity
       treasury: '{res} ละ {n}',
     },
@@ -224,6 +237,7 @@ export const th = {
     row: 'ในแถวเดียวกับการ์ดนี้ (นับการ์ดนี้ด้วย)',
     column: 'ในคอลัมน์เดียวกับการ์ดนี้ (นับการ์ดนี้ด้วย)',
     cross: 'ในแถวและคอลัมน์เดียวกับการ์ดนี้ (นับการ์ดนี้ครั้งเดียว)',
+    position: 'การ์ดนี้อยู่ในช่องสีเข้มของกิลด์ 3×3 ตอนจบเกม',
     moon: 'พระจันทร์',
   },
   // Development-only ?mock flow: the real rules in the browser, with bot Seats and the sample card catalog.

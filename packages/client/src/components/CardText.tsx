@@ -1,13 +1,13 @@
-import type { Market } from '@night-bazaar/engine';
+import { inPosition, type Market, type Position } from '@night-bazaar/engine';
 import type { Token } from '../cardText.ts';
 import { SuitIcon } from './SuitIcon.tsx';
 import { ResourcePip } from './ResourceBadge.tsx';
 
 // Card text with inline icons. Decorative: the card carries its screen-reader wording separately (th.cardLines).
 
-/** A 3x3 Guild glyph: the highlighted spots are the ones that count. The centre spot is the card itself. */
-function GridGlyph({ scope }: { scope: 'row' | 'column' | 'cross' }) {
-  const lit = (r: number, c: number) => (scope !== 'column' && r === 1) || (scope !== 'row' && c === 1);
+/** A 3x3 Guild glyph. An area lights the spots that count, its centre spot being the card itself; a Position lights the places where the card scores. */
+function GridGlyph({ scope, position }: { scope?: 'row' | 'column' | 'cross'; position?: Position }) {
+  const lit = (r: number, c: number) => (position ? inPosition(position, r, c) : (scope !== 'column' && r === 1) || (scope !== 'row' && c === 1));
   return (
     <svg className="ct-grid" viewBox="0 0 15 15" aria-hidden="true" focusable="false">
       {[0, 1, 2].flatMap((r) =>
@@ -21,7 +21,7 @@ function GridGlyph({ scope }: { scope: 'row' | 'column' | 'cross' }) {
             rx="0.8"
             style={{
               fill: lit(r, c) ? 'var(--card-text)' : 'var(--card-box-edge-moonlit)',
-              stroke: r === 1 && c === 1 ? 'var(--card-text)' : 'none',
+              stroke: !position && r === 1 && c === 1 ? 'var(--card-text)' : 'none',
               strokeWidth: 1,
             }}
           />
@@ -167,6 +167,8 @@ export function CardText({ tokens }: { tokens: Token[] }) {
             );
           case 'grid':
             return <GridGlyph key={i} scope={t.scope} />;
+          case 'position':
+            return <GridGlyph key={i} position={t.position} />;
           case 'moon':
             return <MoonGlyph key={i} />;
         }

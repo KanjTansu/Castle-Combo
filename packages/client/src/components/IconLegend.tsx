@@ -19,6 +19,7 @@ const ENTRIES: [Token, string][] = [
   [{ type: 'grid', scope: 'row' }, th.legend.row],
   [{ type: 'grid', scope: 'column' }, th.legend.column],
   [{ type: 'grid', scope: 'cross' }, th.legend.cross],
+  [{ type: 'position', position: 'corner' }, th.legend.position],
   [{ type: 'moon' }, th.legend.moon],
 ];
 

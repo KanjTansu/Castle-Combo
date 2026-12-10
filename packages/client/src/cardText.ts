@@ -1,4 +1,4 @@
-import type { Count, Effect, Market, Scoring, Suit } from '@night-bazaar/engine';
+import type { Count, Effect, Market, Position, Scoring, Suit } from '@night-bazaar/engine';
 import { th } from './th.ts';
 
 // Pure: the engine's card data (Effect, Scoring, discount) becomes text and inline icon tokens, filled into the
@@ -9,6 +9,7 @@ export type Token =
   | { type: 'resource'; resource: 'silver' | 'charm' }
   | { type: 'suit'; suit: Suit }
   | { type: 'grid'; scope: 'row' | 'column' | 'cross' }
+  | { type: 'position'; position: Position }
   | { type: 'market'; market: Market }
   | { type: 'bottle' }
   | { type: 'kinds' }
@@ -100,6 +101,8 @@ export function scoringTokens(scoring: Scoring): Token[] {
     }
     case 'cursed':
       return fillTemplate(s.cursed, { bottle: { type: 'bottle' } });
+    case 'position':
+      return fillTemplate(s.position, { grid: { type: 'position', position: scoring.position } });
     case 'distinct':
       return fillTemplate(scoring.area ? s.distinctArea : s.distinct, {
         kinds: { type: 'kinds' },
