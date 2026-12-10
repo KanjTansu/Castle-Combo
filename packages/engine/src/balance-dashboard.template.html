@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Night Bazaar balance dashboard</title>
+<style>
+:root {
+  color-scheme: light;
+  --page: #f9f9f9; --surface: #ffffff; --ink: #191919; --ink2: #666666; --grid: #e7e7e7; --axis: #c2c2c2; --border: rgba(11,11,11,.10);
+  --q-meta: #257de0; --q-sleeper: #f47230; --q-trap: #00b894; --q-dead: #8f8f8f;
+  --good: #0aac23; --warning: #fbb315; --critical: #dc3c3d; --bar: #257de0;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #0b0b0b; --surface: #191919; --ink: #efefef; --ink2: #9c9c9c; --grid: #303030; --axis: #474747; --border: rgba(255,255,255,.10);
+    --q-meta: #338ced; --q-sleeper: #e76624; --q-trap: #00a888; --q-dead: #7a7a7a; --bar: #338ced;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 1280px; margin: 0 auto; padding: 24px 20px 64px; }
+h1 { font-size: 22px; margin: 0 0 4px; }
+h2 { font-size: 15px; margin: 0 0 2px; }
+.sub, .note { color: var(--ink2); font-size: 12.5px; }
+.note { margin: 2px 0 12px; max-width: 95ch; }
+header { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: end; justify-content: space-between; margin-bottom: 16px; }
+.seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: var(--surface); }
+.seg button { border: 0; background: none; color: var(--ink2); padding: 6px 14px; font: inherit; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
+.panel { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin-bottom: 16px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.tile { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+.tile .k { color: var(--ink2); font-size: 12px; }
+.tile .v { font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.tile .d { color: var(--ink2); font-size: 12px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12.5px; color: var(--ink2); margin: 6px 0; }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+svg { display: block; width: 100%; height: auto; }
+svg text { fill: var(--ink2); font-size: 11px; }
+svg .lab { fill: var(--ink); font-size: 10.5px; }
+svg .qname { font-size: 12px; font-weight: 600; }
+circle.pt { stroke: var(--surface); stroke-width: 2; cursor: pointer; }
+circle.pt:hover, circle.pt.on { stroke: var(--ink); }
+#tip { position: fixed; pointer-events: none; z-index: 9; background: var(--surface); color: var(--ink); border: 1px solid var(--border); box-shadow: 0 4px 16px rgba(0,0,0,.18); border-radius: 8px; padding: 8px 10px; font-size: 12.5px; max-width: 340px; display: none; }
+#tip b { font-size: 13px; }
+#tip table { border-collapse: collapse; margin-top: 4px; }
+#tip td { padding: 0 10px 0 0; border: 0; }
+#tip td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 10px; }
+select, input[type=search] { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--axis); border-radius: 6px; padding: 5px 8px; }
+.scroll { overflow: auto; max-height: 720px; border: 1px solid var(--border); border-radius: 8px; }
+table.cards { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+.cards th, .cards td { padding: 5px 8px; border-bottom: 1px solid var(--grid); text-align: right; white-space: nowrap; }
+.cards th { position: sticky; top: 0; background: var(--surface); cursor: pointer; font-size: 12px; color: var(--ink2); user-select: none; z-index: 1; }
+.cards th[aria-sort] { color: var(--ink); }
+.cards td:first-child, .cards th:first-child, .cards td.l, .cards th.l { text-align: left; }
+.cards td:first-child { white-space: normal; min-width: 250px; }
+.cards .desc { color: var(--ink2); font-size: 11.5px; }
+.cards tr.on td { background: color-mix(in srgb, var(--bar) 12%, transparent); }
+.flag { display: inline-block; min-width: 54px; padding: 1px 6px; border-radius: 5px; }
+.flag.critical { background: color-mix(in srgb, var(--critical) 24%, transparent); box-shadow: inset 3px 0 var(--critical); }
+.flag.warning { background: color-mix(in srgb, var(--warning) 28%, transparent); box-shadow: inset 3px 0 var(--warning); }
+.flag.good { background: color-mix(in srgb, var(--good) 13%, transparent); }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 16px; }
+.grid2 .panel { margin: 0; }
+.bars { display: grid; grid-template-columns: max-content 1fr max-content; gap: 6px 10px; align-items: center; margin-top: 10px; font-size: 12.5px; }
+.bars .track { position: relative; height: 16px; }
+.bars .track i { position: absolute; top: 0; bottom: 0; background: var(--bar); border-radius: 0 4px 4px 0; }
+.bars .track i.neg { border-radius: 4px 0 0 4px; }
+.bars .track u { position: absolute; top: -3px; bottom: -3px; width: 1px; background: var(--axis); }
+.bars .val { font-variant-numeric: tabular-nums; color: var(--ink); text-align: right; }
+.bars .val small { color: var(--ink2); }
+footer { margin-top: 24px; }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div>
+    <h1>Night Bazaar balance dashboard</h1>
+    <div class="sub" id="meta"></div>
+  </div>
+  <div class="seg" id="views" role="group" aria-label="Seat count"></div>
+</header>
+
+<div class="tiles" id="tiles"></div>
+
+<section class="panel">
+  <h2>Hire rate when offered against win index, per adventurer</h2>
+  <p class="note">X: hires ÷ turns the adventurer sat in the Open market while the active Seat could afford it (PRWO). Y: win index = its owners' wins ÷ the wins a random Seat expects × 100, so 100 is neutral at every seat count. The quadrants split at the median PRWO and at 100. Dashed lines mark the agreed target band, 76–132 (19–33% win rate at 4 Seats). Labelled dots are outside it.</p>
+  <div class="legend" id="legend"></div>
+  <svg id="scatter" viewBox="0 0 960 500" role="img" aria-label="Scatter plot of hire rate when offered against win index"></svg>
+</section>
+
+<section class="panel">
+  <h2>Adventurer balance table</h2>
+  <p class="note">Click a column to sort. A red cell is outside the target band (win index) or in the outer 5% of the column; amber is within 9 index points of the band's edge or in the outer 15%. ± is one standard error. Early, Mid and Late are the win index of hires made on the owner's turns 1–3, 4–6 and 7–9. Net = points its ability gives at once (1 per Charm, Silver at the rate above) + points it scores at game end − what the Silver paid would have bought.</p>
+  <div class="filters">
+    <select id="f-market" aria-label="Market"><option value="">All markets</option><option value="moonlit">Moonlit Stalls</option><option value="daylight">Daylight Stalls</option></select>
+    <select id="f-suit" aria-label="Suit"><option value="">All Suits</option></select>
+    <select id="f-quadrant" aria-label="Quadrant"><option value="">All quadrants</option></select>
+    <select id="f-flag" aria-label="Outliers"><option value="">All adventurers</option><option value="out">Win index outside the band</option></select>
+    <input type="search" id="f-text" placeholder="Search id or text" aria-label="Search">
+    <span class="sub" id="count" style="align-self:center"></span>
+  </div>
+  <div class="scroll"><table class="cards" id="table"></table></div>
+</section>
+
+<div class="grid2">
+  <section class="panel"><h2>Win index by Suit and market of the hired adventurer</h2><div class="sub">Every hire of an adventurer showing the Suit, or from the market. Bars start at 100.</div><div class="bars" id="b-tag-win"></div></section>
+  <section class="panel"><h2>Hire rate when offered by Suit and market</h2><div class="sub">Hires ÷ affordable turns in the Open market; the second figure is the share of all hires.</div><div class="bars" id="b-tag-pick"></div></section>
+  <section class="panel"><h2>Win index by the Suit a Guild shows most</h2><div class="sub">Each Seat's final Guild; a tie counts for every tied Suit. The second figure is the share of Seats.</div><div class="bars" id="b-suit"></div></section>
+  <section class="panel"><h2>Win index by the market most of a Guild comes from</h2><div class="sub">Face-up adventurers only. The second figure is the share of Seats.</div><div class="bars" id="b-market"></div></section>
+  <section class="panel"><h2>Win index by Bottled curses in the Guild</h2><div class="sub">The second figure is the share of Seats.</div><div class="bars" id="b-bottles"></div></section>
+  <section class="panel"><h2>Win index by place in turn order</h2><div class="sub">1 opens every Round.</div><div class="bars" id="b-order"></div></section>
+</div>
+
+<footer class="note">
+  Terms follow GLOSSARY.md: face-down card = Bottled curse, gold = Silver, key = Charm, messenger = Moon, tag or shield = Suit, market row = Moonlit or Daylight Stalls.
+  Every game is Veteran against Veteran, so the numbers show how that bot values the adventurers; it never refreshes a market and may undervalue moving the Moon.
+  A Seat with fewer Bottled curses both hires more and wins more, which lifts the average win index of all hires slightly above 100.
+</footer>
+</main>
+<div id="tip"></div>
+
+<script>
+const DATA = /*DATA*/null;
+const $ = (id) => document.getElementById(id);
+const QUADS = [['Meta Dominant', '--q-meta'], ['Sleeper OP', '--q-sleeper'], ['Face-Down Fodder / Fun Trap', '--q-trap'], ['Dead Card', '--q-dead']];
+const SUITS = ['seers', 'alchemists', 'enchanters', 'hunters', 'mercenaries', 'smiths'];
+const BAND = [76, 132], NEAR = 9;
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const pct = (v, d = 1) => (v == null ? '–' : (v * 100).toFixed(d) + '%');
+const num = (v, d = 1) => (v == null ? '–' : v.toFixed(d));
+const cap = (s) => s[0].toUpperCase() + s.slice(1);
+const defs = Object.fromEntries(DATA.adventurers.map((a) => [a.id, a]));
+
+// Plain-English card text from the card data.
+const countText = (c) => 'suit' in c ? c.suit : 'market' in c ? cap(c.market) + ' adventurer' : 'bottled' in c ? 'Bottled curse' : 'costAtMost' in c ? `adventurer costing ≤${c.costAtMost}` : 'costAtLeast' in c ? `adventurer costing ≥${c.costAtLeast}` : 'discount' in c ? 'adventurer with a discount' : `${c.cells} cell`;
+const AREA = { row: ' in its row', column: ' in its column', cross: ' in its Cross' };
+function describe(a) {
+  const ability = (a.ability ?? []).map((e, i, all) => {
+    const gain = [e.silver && `${e.silver} Silver`, e.charms && `${e.charms} Charm${e.charms > 1 ? 's' : ''}`, e.fill && `${e.fill} Silver on each Treasury`].filter(Boolean).join(' + ');
+    const who = e.to === 'self' ? '' : e.to === 'neighbor' ? ' to a neighbor' : ' to each opponent';
+    return (e.or === 1 && all[i - 1]?.or === 0 ? 'OR ' : '') + gain + who + (e.per ? ` per ${countText(e.per)}${e.of ? " in a neighbor's Guild" : ''}` : '');
+  }).join('; ').replace(/; OR /g, ' OR ');
+  const s = a.scoring;
+  const scoring = !s ? '' : s.type === 'per' ? `${s.points} per ${countText(s)}${AREA[s.area] ?? ''}` : s.type === 'cursed' ? `${s.points} with a Bottled curse` : s.type === 'distinct' ? `${s.points} per distinct Suit${AREA[s.area] ?? ''}` : s.type === 'missing' ? (s.suit ? `${s.points} if no ${s.suit}` : `${s.points} per missing Suit`) : s.type === 'sets' ? `${s.points} per set of ${s.suits.join(' + ')}` : `Treasury ${s.capacity} × ${s.points ?? 1}`;
+  const extra = [a.discount && `−${a.discount.amount} on ${a.discount.market} hires`, a.moon && `Moon → ${a.moon}`].filter(Boolean).join(', ');
+  return `${ability || 'no ability'} · ${scoring || 'no scoring'}${extra ? ' · ' + extra : ''}`;
+}
+
+// Status of a win index against the target band.
+const bandFlag = (v) => v == null ? '' : v < BAND[0] || v > BAND[1] ? 'critical' : v < BAND[0] + NEAR || v > BAND[1] - NEAR ? 'warning' : 'good';
+const arrow = (v) => (v == null ? '' : v > BAND[1] - NEAR ? ' ▲' : v < BAND[0] + NEAR ? ' ▼' : '');
+// Status by rank inside a column: the outer 5% and 15% of the values, at both ends or only the high one.
+function rankFlags(rows, key, highOnly) {
+  const sorted = rows.map((r) => r[key]).filter((v) => v != null).sort((a, b) => a - b);
+  const q = (p) => sorted[Math.min(sorted.length - 1, Math.max(0, Math.round(p * (sorted.length - 1))))];
+  return (v) => v == null ? '' : v > q(0.95) || (!highOnly && v < q(0.05)) ? 'critical' : v > q(0.85) || (!highOnly && v < q(0.15)) ? 'warning' : '';
+}
+const flagCell = (text, flag) => `<span class="flag ${flag}">${text}</span>`;
+
+const tip = $('tip');
+function showTip(event, html) {
+  tip.innerHTML = html;
+  tip.style.display = 'block';
+  const { innerWidth: w, innerHeight: h } = window;
+  const r = tip.getBoundingClientRect();
+  tip.style.left = Math.min(event.clientX + 14, w - r.width - 8) + 'px';
+  tip.style.top = Math.min(event.clientY + 14, h - r.height - 8) + 'px';
+}
+const hideTip = () => (tip.style.display = 'none');
+// One tooltip for every mark: marks carry data-tip, the document listens.
+document.addEventListener('mousemove', (e) => {
+  const mark = e.target.closest?.('[data-tip]');
+  mark ? showTip(e, mark.dataset.tip) : hideTip();
+});
+
+const cardTip = (r) => `<b>${r.id}</b> · ${cap(r.market)} · cost ${r.cost} · ${r.suits.replace(/\+/g, ' + ')}<br><span style="color:var(--ink2)">${esc(describe(defs[r.id]))}</span>
+<table><tr><td>Quadrant</td><td>${r.quadrant}</td></tr>
+<tr><td>Hire rate when offered</td><td>${pct(r.prwo)} (${r.hired} of ${r.affordable})</td></tr>
+<tr><td>Win index</td><td>${num(r.winIndex, 0)} ± ${num(r.winIndexSe, 0)} (win rate ${pct(r.winRate)})</td></tr>
+<tr><td>Early / Mid / Late</td><td>${num(r.winIndexEarly, 0)} / ${num(r.winIndexMid, 0)} / ${num(r.winIndexLate, 0)}</td></tr>
+<tr><td>Bottled rate</td><td>${pct(r.bottleRate)} (${r.bottled})</td></tr>
+<tr><td>Owner score vs average</td><td>${r.ownerScoreDelta == null ? '–' : (r.ownerScoreDelta >= 0 ? '+' : '') + num(r.ownerScoreDelta)}</td></tr>
+<tr><td>Gives now / scores / paid</td><td>${num(r.immediateVp)} / ${num(r.points)} pts / ${num(r.paid)} Silver</td></tr>
+<tr><td>Net efficiency</td><td>${num(r.netEfficiency)} pts</td></tr></table>`;
+
+let view = 'all';
+let sort = { key: 'winIndex', dir: -1 };
+
+function renderTiles(s, groups) {
+  const g = (key) => groups.find((x) => x.key === key);
+  const tiles = [
+    ['Games simulated', s.games.toLocaleString('en'), `${s.seats.toLocaleString('en')} Seats`],
+    ['Final score, min / avg / max', `${s.scoreMin} / ${num(s.scoreAvg)} / ${s.scoreMax}`, `winners average ${num(s.winnerScoreAvg)}`],
+    ['Win index, Moonlit-led / Daylight-led Guild', `${num(g('market:moonlit')?.winIndex, 0)} / ${num(g('market:daylight')?.winIndex, 0)}`, `${pct(g('market:moonlit')?.share, 0)} / ${pct(g('market:daylight')?.share, 0)} of Seats; even split ${num(g('market:even')?.winIndex, 0)}`],
+    ['Bottled curses per game', num(s.bottlesPerGame, 2), `${num(s.bottlesPerSeat, 2)} per Seat`],
+    ['Leftover Silver per Seat', num(s.leftoverSilver), 'not on a Treasury: tie-break only'],
+    ['Leftover Charms per Seat', num(s.leftoverCharms), '1 point each'],
+    ['Charms spent on the Moon per game', num(s.moonMovesPerGame, 2), `Moon icons move it ${num(s.moonIconMovesPerGame, 2)} times; ${num(s.refreshesPerGame, 2)} refreshes`],
+    ['Points one Silver buys', num(s.silverVp, 2), 'all adventurer points ÷ all Silver paid'],
+  ];
+  $('tiles').innerHTML = tiles.map(([k, v, d]) => `<div class="tile"><div class="k">${k}</div><div class="v">${v}</div><div class="d">${d}</div></div>`).join('');
+}
+
+function renderScatter(cards, s) {
+  const pts = cards.filter((r) => r.prwo != null && r.winIndex != null);
+  const [W, H, L, R, T, B] = [960, 500, 52, 16, 14, 40];
+  const xMax = Math.ceil(Math.max(...pts.map((r) => r.prwo)) * 20) / 20;
+  const ys = pts.map((r) => r.winIndex);
+  const [yMin, yMax] = [Math.floor(Math.min(...ys, BAND[0]) / 10) * 10 - 5, Math.ceil(Math.max(...ys, BAND[1]) / 10) * 10 + 5];
+  const x = (v) => L + (v / xMax) * (W - L - R);
+  const y = (v) => H - B - ((v - yMin) / (yMax - yMin)) * (H - T - B);
+  let g = '';
+  for (let v = 0; v <= xMax + 1e-9; v += 0.05) g += `<line x1="${x(v)}" x2="${x(v)}" y1="${T}" y2="${H - B}" stroke="var(--grid)"/><text x="${x(v)}" y="${H - B + 15}" text-anchor="middle">${Math.round(v * 100)}%</text>`;
+  for (let v = Math.ceil(yMin / 10) * 10; v <= yMax; v += 10) g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
+  for (const b of BAND) g += `<line x1="${L}" x2="${W - R}" y1="${y(b)}" y2="${y(b)}" stroke="var(--critical)" stroke-dasharray="5 4"/>`;
+  g += `<line x1="${x(s.medianPrwo)}" x2="${x(s.medianPrwo)}" y1="${T}" y2="${H - B}" stroke="var(--axis)" stroke-width="1.5"/><line x1="${L}" x2="${W - R}" y1="${y(100)}" y2="${y(100)}" stroke="var(--axis)" stroke-width="1.5"/>`;
+  const corner = [[W - R - 6, T + 14, 'end'], [L + 6, T + 14, 'start'], [W - R - 6, H - B - 8, 'end'], [L + 6, H - B - 8, 'start']];
+  QUADS.forEach(([name, color], i) => (g += `<text class="qname" x="${corner[i][0]}" y="${corner[i][1]}" text-anchor="${corner[i][2]}" style="fill:var(${color})">${name}</text>`));
+  g += `<text x="${(L + W - R) / 2}" y="${H - 6}" text-anchor="middle">Hire rate when offered (PRWO)</text><text transform="translate(13 ${(T + H - B) / 2}) rotate(-90)" text-anchor="middle">Win index (100 = neutral)</text>`;
+  const color = Object.fromEntries(QUADS);
+  for (const r of pts) {
+    g += `<circle class="pt" data-id="${r.id}" cx="${x(r.prwo)}" cy="${y(r.winIndex)}" r="6" style="fill:var(${color[r.quadrant]})" data-tip="${esc(cardTip(r))}"/>`;
+    if (bandFlag(r.winIndex) === 'critical') g += `<text class="lab" x="${x(r.prwo) + 9}" y="${y(r.winIndex) + 4}">${r.id.replace('moonlit-', 'M').replace('daylight-', 'D')}</text>`;
+  }
+  $('scatter').innerHTML = g;
+  $('legend').innerHTML = QUADS.map(([name, c]) => `<span><i class="dot" style="background:var(${c})"></i>${name} (${cards.filter((r) => r.quadrant === name).length})</span>`).join('') + `<span>median PRWO ${pct(s.medianPrwo)}</span>`;
+}
+
+const COLUMNS = [
+  ['id', 'Adventurer'], ['market', 'Market', 'l'], ['cost', 'Cost'], ['prwo', 'PRWO'], ['bottleRate', 'Bottled'], ['hired', 'Hires'],
+  ['winIndex', 'Win idx'], ['winIndexSe', '±'], ['winRate', 'Win rate'], ['winIndexEarly', 'Early'], ['winIndexMid', 'Mid'], ['winIndexLate', 'Late'],
+  ['ownerScoreDelta', 'Score Δ'], ['netEfficiency', 'Net'], ['quadrant', 'Quadrant', 'l'],
+];
+function renderTable(cards) {
+  const [market, suit, quadrant, flag, text] = ['market', 'suit', 'quadrant', 'flag', 'text'].map((k) => $('f-' + k).value);
+  const flags = { prwo: rankFlags(cards, 'prwo'), bottleRate: rankFlags(cards, 'bottleRate', true), netEfficiency: rankFlags(cards, 'netEfficiency'), ownerScoreDelta: rankFlags(cards, 'ownerScoreDelta') };
+  const rows = cards
+    .filter((r) => (!market || r.market === market) && (!suit || r.suits.split('+').includes(suit)) && (!quadrant || r.quadrant === quadrant) && (!flag || bandFlag(r.winIndex) === 'critical'))
+    .filter((r) => !text || (r.id + ' ' + describe(defs[r.id])).toLowerCase().includes(text.toLowerCase()))
+    .sort((a, b) => {
+      const [u, v] = [a[sort.key], b[sort.key]];
+      return u == null ? 1 : v == null ? -1 : (typeof u === 'string' ? u.localeCompare(v) : u - v) * sort.dir;
+    });
+  const idx = (v) => flagCell(num(v, 0) + arrow(v), bandFlag(v));
+  const signed = (v) => (v == null ? '–' : (v >= 0 ? '+' : '') + num(v));
+  const color = Object.fromEntries(QUADS);
+  $('count').textContent = `${rows.length} of ${cards.length} adventurers`;
+  $('table').innerHTML =
+    `<thead><tr>${COLUMNS.map(([k, label, cls]) => `<th class="${cls ?? ''}" data-key="${k}"${sort.key === k ? ` aria-sort="${sort.dir > 0 ? 'ascending' : 'descending'}"` : ''}>${label}${sort.key === k ? (sort.dir > 0 ? ' ↑' : ' ↓') : ''}</th>`).join('')}</tr></thead><tbody>` +
+    rows.map((r) => `<tr data-id="${r.id}"><td><b>${r.id}</b> <span class="desc">${r.suits.replace(/\+/g, ' + ')}</span><div class="desc">${esc(describe(defs[r.id]))}</div></td>
+<td class="l">${cap(r.market)}</td><td>${r.cost}</td><td>${flagCell(pct(r.prwo), flags.prwo(r.prwo))}</td><td>${flagCell(pct(r.bottleRate), flags.bottleRate(r.bottleRate))}</td><td>${r.hired}</td>
+<td>${idx(r.winIndex)}</td><td>${num(r.winIndexSe, 0)}</td><td>${pct(r.winRate)}</td><td>${idx(r.winIndexEarly)}</td><td>${idx(r.winIndexMid)}</td><td>${idx(r.winIndexLate)}</td>
+<td>${flagCell(signed(r.ownerScoreDelta), flags.ownerScoreDelta(r.ownerScoreDelta))}</td><td>${flagCell(signed(r.netEfficiency), flags.netEfficiency(r.netEfficiency))}</td>
+<td class="l"><i class="dot" style="background:var(${color[r.quadrant]})"></i>${r.quadrant}</td></tr>`).join('') + '</tbody>';
+}
+
+// Horizontal bars. With `base`, bars start at that value and run left or right of it.
+function bars(el, rows, { base, fmt, extra }) {
+  const vals = rows.map((r) => r.value ?? base ?? 0);
+  const span = base == null ? Math.max(...vals) || 1 : Math.max(10, ...vals.map((v) => Math.abs(v - base))) * 2;
+  $(el).innerHTML = rows.map((r) => {
+    const v = r.value ?? base ?? 0;
+    const bar = base == null ? `<i style="left:0;width:${(v / span) * 100}%"></i>` : `<u style="left:50%"></u><i class="${v < base ? 'neg' : ''}" style="left:${v < base ? 50 - ((base - v) / span) * 100 : 50}%;width:${(Math.abs(v - base) / span) * 100}%"></i>`;
+    const tipText = `<b>${r.label}</b><br>${fmt(r.value)}${r.extra != null ? ` · ${extra(r.extra)}` : ''}`;
+    return `<div>${r.label}</div><div class="track" data-tip="${esc(tipText)}">${bar}</div><div class="val">${fmt(r.value)}${r.extra != null ? ` <small>${extra(r.extra)}</small>` : ''}</div>`;
+  }).join('');
+}
+
+function render() {
+  const v = DATA.views[view];
+  document.querySelectorAll('#views button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.view === view));
+  renderTiles(v.summary, v.groups);
+  renderScatter(v.cards, v.summary);
+  renderTable(v.cards);
+  const label = (key) => cap(key.split(':')[1]);
+  const tagRows = (value, extra) => v.tags.map((t) => ({ label: label(t.key) + (t.key.startsWith('market') ? ' Stalls' : ''), value: t[value], extra: extra && t[extra] }));
+  const groupRows = (prefix, name = label) => v.groups.filter((g) => g.key.startsWith(prefix)).map((g) => ({ label: name(g.key), value: g.winIndex, extra: g.share }));
+  const index = { base: 100, fmt: (x) => num(x, 0), extra: (x) => pct(x, x < 0.01 ? 2 : 0) };
+  bars('b-tag-win', tagRows('winIndex'), index);
+  bars('b-tag-pick', tagRows('prwo', 'hireShare'), { fmt: (x) => pct(x), extra: (x) => pct(x, 0) });
+  bars('b-suit', SUITS.flatMap((suit) => groupRows(`suit:${suit}`)), index);
+  bars('b-market', ['moonlit', 'daylight', 'even'].flatMap((m) => groupRows(`market:${m}`, (k) => (k.endsWith('even') ? 'Even split' : label(k) + '-led'))), index);
+  bars('b-bottles', groupRows('bottles:', (k) => k.split(':')[1] + ' bottled').sort((a, b) => parseInt(a.label) - parseInt(b.label)), index);
+  bars('b-order', groupRows('order:', (k) => 'Seat ' + k.split(':')[1]), index);
+}
+
+$('meta').textContent = `Veteran against Veteran · ${DATA.meta.gamesPerSeatCount.toLocaleString('en')} games each at ${Object.keys(DATA.views).filter((k) => k !== 'all').join(', ')} Seats · seed ${DATA.meta.seed} · card data v${DATA.meta.version}${DATA.meta.run ? ` with uncommitted changes (run ${DATA.meta.run})` : ''}`;
+$('views').innerHTML = Object.keys(DATA.views).sort((a, b) => (a === 'all' ? -1 : b === 'all' ? 1 : a - b)).map((k) => `<button data-view="${k}">${k === 'all' ? 'All seat counts' : k + ' Seats'}</button>`).join('');
+$('views').addEventListener('click', (e) => e.target.dataset.view && ((view = e.target.dataset.view), render()));
+$('f-suit').innerHTML += SUITS.map((s) => `<option value="${s}">${cap(s)}</option>`).join('');
+$('f-quadrant').innerHTML += QUADS.map(([q]) => `<option>${q}</option>`).join('');
+for (const id of ['f-market', 'f-suit', 'f-quadrant', 'f-flag', 'f-text']) $(id).addEventListener('input', () => renderTable(DATA.views[view].cards));
+$('table').addEventListener('click', (e) => {
+  const key = e.target.closest('th')?.dataset.key;
+  if (!key) return;
+  sort = { key, dir: sort.key === key ? -sort.dir : key === 'id' || key === 'market' || key === 'quadrant' ? 1 : -1 };
+  renderTable(DATA.views[view].cards);
+});
+// Clicking a dot finds its row.
+$('scatter').addEventListener('click', (e) => {
+  const id = e.target.dataset?.id;
+  if (!id) return;
+  for (const f of ['f-market', 'f-suit', 'f-quadrant', 'f-flag', 'f-text']) $(f).value = '';
+  renderTable(DATA.views[view].cards);
+  const row = document.querySelector(`#table tr[data-id="${id}"]`);
+  row.classList.add('on');
+  row.scrollIntoView({ block: 'center', behavior: 'smooth' });
+});
+render();
+</script>
+</body>
+</html>

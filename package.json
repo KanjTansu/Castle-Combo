@@ -15,7 +15,8 @@
     "dev:client": "npm run dev -w @night-bazaar/client",
     "build": "npm run build -w @night-bazaar/client",
     "start": "node packages/server/src/index.ts",
-    "simulate": "node packages/engine/src/simulate-cli.ts"
+    "simulate": "node packages/engine/src/simulate-cli.ts",
+    "balance": "node packages/engine/src/balance-cli.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
