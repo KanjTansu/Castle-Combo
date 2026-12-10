@@ -35,7 +35,9 @@ const best = (options: Option[]) => options.reduce<Option | undefined>((top, o) 
 // every placement it could make after spending a Charm to move the Moon (the spent Charm costs its 1 point).
 // It never refreshes the market: what would be revealed is hidden.
 // When even its best placement leaves it behind the leading Seat's projected score, it blocks: every placement
-// also counts the points the leader's best placement would lose with that adventurer gone, 1 for 1.
+// also counts a quarter of the points the leader's best placement would lose with that adventurer gone.
+// A quarter keeps blocking cheap: at 1 for 1 the balance simulation lost 5 points per Seat and gained 65% more Bottled curses.
+const BLOCK_WEIGHT = 0.25;
 function veteranAction(state: GameState, seat: number): Action | null {
   const moved = applyAction(state, seat, { type: 'moveMoon' });
   const [stays, moves] = [placements(state, seat), moved.ok ? placements(moved.state, seat) : []];
@@ -48,7 +50,7 @@ function veteranAction(state: GameState, seat: number): Action | null {
     if (!trailing) return options;
     const theirs = placements({ ...s, activeSeat: leader }, leader);
     const top = (os: Option[]) => Math.max(scores[leader], ...os.map((o) => o.score));
-    return options.map((o) => ({ ...o, score: o.score + top(theirs) - top(theirs.filter((t) => t.action.adventurerId !== o.action.adventurerId)) }));
+    return options.map((o) => ({ ...o, score: o.score + BLOCK_WEIGHT * (top(theirs) - top(theirs.filter((t) => t.action.adventurerId !== o.action.adventurerId))) }));
   };
   const stay = best(blocking(state, stays));
   const move = moved.ok ? best(blocking(moved.state, moves)) : undefined;

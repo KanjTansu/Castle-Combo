@@ -29,7 +29,7 @@ The easier AI level, which plays legal moves while avoiding obvious blunders. Sh
 _Avoid_: Easy bot
 
 **Veteran**:
-The stronger AI level, which picks the move with the best projected score; it also plays every Takeover. Shown in Thai as ทหารผ่านศึก.
+The stronger AI level, which picks the move with the best projected score. When even that move leaves it behind the leading Seat, it also counts a quarter of the points each placement takes from that Seat's best placement in the Open market. It also plays every Takeover. Shown in Thai as ทหารผ่านศึก.
 _Avoid_: Merchant, hard bot
 
 **Projected score**:

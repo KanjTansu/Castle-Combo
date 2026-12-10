@@ -93,10 +93,10 @@ describe('AI', () => {
     expect(aiAction('veteran', state, state.activeSeat)!.type).not.toBe('moveMoon');
   });
 
-  // The leading Seat holds 3 Seers: the prize is worth 15 to it and nothing to the Veteran, whose own best hire is the modest 4.
-  const blockingPosition = () => {
+  // The leading Seat holds 3 Seers: the prize is worth 15 to it and nothing to the Veteran, whose own best hire is the modest one.
+  const blockingPosition = (modestPoints = 4) => {
     const prize: AdventurerDef = { id: 'prize', market: 'daylight', cost: 0, scoring: { type: 'per', points: 5, suit: 'seers' } };
-    const modest: AdventurerDef = { id: 'modest', market: 'daylight', cost: 0, scoring: { type: 'per', points: 4, market: 'daylight' } };
+    const modest: AdventurerDef = { id: 'modest', market: 'daylight', cost: 0, scoring: { type: 'per', points: modestPoints, market: 'daylight' } };
     const seers = [1, 2, 3].map((n): AdventurerDef => ({ id: `seer-${n}`, market: 'moonlit', cost: 0, suits: ['seers'], scoring: { type: 'per', points: 1, suit: 'seers' } }));
     const bank: AdventurerDef = { id: 'bank', market: 'moonlit', cost: 0, scoring: { type: 'missing', points: 30, suit: 'hunters' } };
     const state = createGame({ seatCount: 2, adventurers: [prize, modest, ...plain('daylight', 1), ...seers, bank, ...plain('moonlit', 3)] }, 5);
@@ -109,6 +109,11 @@ describe('AI', () => {
   it('Veteran that trails the leading Seat takes the adventurer the leader gains most from, over a small gain of its own', () => {
     const { state, seat } = blockingPosition();
     expect(aiAction('veteran', state, seat)).toMatchObject({ adventurerId: 'prize' });
+  });
+
+  it('Veteran that trails keeps its own placement when it gains more than a quarter of what the leader would lose', () => {
+    const { state, seat } = blockingPosition(6); // a quarter of the leader's 15 is 3.75, plus the 2 Charms of a Bottled curse
+    expect(aiAction('veteran', state, seat)).toMatchObject({ type: 'hire', adventurerId: 'modest' });
   });
 
   it('Veteran that is not trailing ignores the leader and takes its own best placement', () => {
