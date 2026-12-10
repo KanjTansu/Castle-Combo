@@ -120,9 +120,9 @@ function CardFace({ def, cost, stored, size, nameId }: { def: AdventurerDef; cos
             </span>
           )}
           <span className="adv-ability" aria-hidden="true">
-            {abilityTokens(def.ability).map((tokens, i) => (
-              <span key={i} className="adv-line">
-                <CardText tokens={tokens} />
+            {abilityTokens(def.ability).map((line, i) => (
+              <span key={i} className={line.joiner ? 'adv-line adv-join' : 'adv-line'}>
+                <CardText tokens={line.tokens} />
               </span>
             ))}
           </span>

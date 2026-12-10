@@ -50,11 +50,21 @@ describe('effectTokens', () => {
     expect(effectTokens(effect)).toEqual(tokens);
   });
 
-  it('gives one line per Effect', () => {
+  it('gives one line per Effect, with "and" between two that both happen', () => {
     const lines = abilityTokens([{ to: 'self', silver: 1 }, { to: 'neighbor', silver: 2 }]);
-    expect(lines).toHaveLength(2);
-    expect(lines[1][0]).toEqual(text('เพื่อนบ้านได้ '));
+    expect(lines).toHaveLength(3);
+    expect(lines[1]).toEqual({ tokens: [text('และ')], joiner: true });
+    expect(lines[2].tokens[0]).toEqual(text('เพื่อนบ้านได้ '));
+    expect(abilityTokens([{ to: 'self', silver: 1 }])).toHaveLength(1);
     expect(abilityTokens(undefined)).toEqual([]);
+  });
+
+  it('puts "or" on its own line between the two sides of an OR, worded alike', () => {
+    const lines = abilityTokens([
+      { to: 'self', silver: 1, or: 0 },
+      { to: 'self', charms: 1, or: 1 },
+    ]);
+    expect(lines).toEqual([{ tokens: [text('ได้ '), silver, text(' 1')] }, { tokens: [text('หรือ')], joiner: true }, { tokens: [text('ได้ '), charm, text(' 1')] }]);
   });
 });
 

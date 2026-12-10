@@ -72,9 +72,19 @@ export function effectTokens(effect: Effect): Token[] {
   return fillTemplate('{line}{per}', { line, per: fillTemplate(effect.of ? th.card.perNeighbor : th.card.per, { count: countSlot(effect.per) }) });
 }
 
-/** One line per Effect. */
-export function abilityTokens(ability: Effect[] | undefined): Token[][] {
-  return (ability ?? []).map(effectTokens);
+export interface AbilityLine {
+  tokens: Token[];
+  /** a line holding only "or" / "and", between two Effects */
+  joiner?: true;
+}
+
+/** One line per Effect, with a joiner line between two: "or" when the player picks one, "and" when both happen. */
+export function abilityTokens(ability: Effect[] | undefined): AbilityLine[] {
+  return (ability ?? []).flatMap((effect, i): AbilityLine[] => {
+    // the joiner line says "or", so both sides of an OR are worded alike
+    const line = { tokens: effectTokens(effect.or === 1 ? { ...effect, or: 0 } : effect) };
+    return i === 0 ? [line] : [{ tokens: [{ type: 'text', text: effect.or === 1 ? th.card.orWord : th.card.andWord }], joiner: true }, line];
+  });
 }
 
 /** The condition text of a scoring box; the points coin (or Treasury) is drawn separately. */
