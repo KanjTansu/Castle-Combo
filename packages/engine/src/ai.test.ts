@@ -14,7 +14,7 @@ const variedSet: AdventurerDef[] = (['moonlit', 'daylight'] as const).flatMap((m
       { type: 'distinct', points: 1 },
       { type: 'missing', points: 3, suit: SUITS[(i + 3) % 6] },
       { type: 'sets', points: 4, suits: [suit, SUITS[(i + 1) % 6]] },
-      { type: 'vial', capacity: 5 },
+      { type: 'treasury', capacity: 5 },
       undefined,
     ];
     const abilities: AdventurerDef['ability'][] = [

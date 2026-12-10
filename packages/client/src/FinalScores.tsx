@@ -20,7 +20,7 @@ interface Props {
 }
 
 // The end of the game: the winner line, the ranking (ties share a rank; Silver left breaks them),
-// and each Seat's points per adventurer, Vial Silver, Charms and Silver left. Scores come from the engine's finalScores.
+// and each Seat's points per adventurer, Treasury Silver, Charms and Silver left. Scores come from the engine's finalScores.
 export function FinalScores({ names, you, seats, adventurers, banner, onPlayAgain, note, onHome }: Props) {
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => heading.current?.focus(), []);
@@ -63,7 +63,7 @@ export function FinalScores({ names, you, seats, adventurers, banner, onPlayAgai
                     <AdventurerCard def={def} bottled={placement.bottled} size="mini" />
                     <span className="final-card-name">
                       {placement.bottled ? th.table.bottledCurse : nameOf(def)}
-                      {a.vialSilver !== undefined && <span className="final-vial"> {th.final.vial(a.vialSilver)}</span>}
+                      {a.treasurySilver !== undefined && <span className="final-treasury"> {th.final.treasury(a.treasurySilver)}</span>}
                     </span>
                     <span className="final-card-points">{th.final.points(a.points)}</span>
                   </li>

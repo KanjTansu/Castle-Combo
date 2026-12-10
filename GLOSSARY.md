@@ -106,6 +106,6 @@ _Avoid_: Shield, type, faction, profession
 An adventurer's row and column in its Guild taken together, with the adventurer itself counted once.
 _Avoid_: Plus, row-and-column
 
-**Vial**:
-A scoring condition that stores leftover Silver on an adventurer at game end, up to its printed capacity; stored Silver still counts for the tie-break. Shown in Thai as ขวดยา.
-_Avoid_: Purse
+**Treasury**:
+A scoring condition that stores leftover Silver on an adventurer at game end, up to its printed capacity; stored Silver still counts for the tie-break. Shown in Thai as คลัง.
+_Avoid_: Purse, Vial

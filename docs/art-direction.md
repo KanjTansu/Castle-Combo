@@ -89,7 +89,7 @@ Vary skin and hair across the cast (no two neighbouring Suits share both). Use t
 - **Moon icon:** a round crescent badge under the cost coin, indigo with a gold crescent when the Moon moves to the Moonlit Stalls, amber with a pale sun-gold crescent for the Daylight Stalls.
 - **Scoring box:** two lines tall at the bottom.
   - `--card-box` fill with a 1px `--card-box-edge-{market}` edge, `--radius-md`, inset `--space-1`.
-  - A round points coin on the left (`--moonlit-deep` or `--daylight-deep` fill, white Mitr number) and the condition text on the right: per (a Suit or any adventurer, in the Guild or its row, column or cross with a 3x3 grid glyph), distinct Suits, missing Suits, a set of Suit badges, or a Vial (a bottle with its capacity instead of the coin).
+  - A round points coin on the left (`--moonlit-deep` or `--daylight-deep` fill, white Mitr number) and the condition text on the right: per (a Suit or any adventurer, in the Guild or its row, column or cross with a 3x3 grid glyph), distinct Suits, missing Suits, a set of Suit badges, or a Treasury (a chest with its capacity instead of the coin).
 - **Mini card:** frame plus portrait only, cropped to fill; one `--suit-chip-mini` badge in the top-right corner; no text; the name goes in `aria-label`/`title`.
 - **Bottled curse:** the face-down back, the same at normal, mini and enlarged size. The market frame (indigo dots or amber stripes), a `--surface-raised` body with a soft `--bottle-glow`, and a corked round bottle (`--bottle-glass`, `--bottle-cork`) holding a dark `--bottle-brew` with a `--charm` swirl. No cost, badge, portrait or text; its accessible name is "ขวดต้องสาป".
 

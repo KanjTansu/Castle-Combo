@@ -62,7 +62,7 @@ export function abilityTokens(ability: Effect[] | undefined): Token[][] {
   return (ability ?? []).map(effectTokens);
 }
 
-/** The condition text of a scoring box; the points coin (or Vial) is drawn separately. */
+/** The condition text of a scoring box; the points coin (or Treasury) is drawn separately. */
 export function scoringTokens(scoring: Scoring): Token[] {
   const s = th.card.scoring;
   switch (scoring.type) {
@@ -80,7 +80,7 @@ export function scoringTokens(scoring: Scoring): Token[] {
       return scoring.suit ? fillTemplate(s.missingSuit, { suit: suitIcon(scoring.suit) }) : fillTemplate(s.missingAny, {});
     case 'sets':
       return fillTemplate(s.sets, { set: scoring.suits.map(suitIcon) });
-    case 'vial':
-      return fillTemplate(s.vial, { res: silver, cap: scoring.capacity });
+    case 'treasury':
+      return fillTemplate(s.treasury, { res: silver, cap: scoring.capacity });
   }
 }

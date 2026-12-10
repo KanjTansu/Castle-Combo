@@ -66,7 +66,7 @@ describe('scoringTokens', () => {
     [{ type: 'missing', points: 4, suit: 'hunters' }, [text('ถ้าไม่มี '), hunters, text(' ในกิลด์')]],
     [{ type: 'sets', points: 4, suits: ['seers', 'hunters'] }, [text('ต่อชุด '), seers, hunters]],
     [{ type: 'sets', points: 3, suits: ['hunters', 'hunters'] }, [text('ต่อชุด '), hunters, hunters]],
-    [{ type: 'vial', capacity: 4 }, [text('เก็บ '), silver, text(' ได้ 4 ละ 1 แต้ม')]],
+    [{ type: 'treasury', capacity: 4 }, [text('เก็บ '), silver, text(' ได้ 4 ละ 1 แต้ม')]],
   ];
   it.each(cases)('%j', (scoring, tokens) => {
     expect(scoringTokens(scoring)).toEqual(tokens);

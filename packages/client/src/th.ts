@@ -29,8 +29,8 @@ const scoringText = (s: Scoring) => {
       return s.suit ? `${s.points} แต้ม ถ้าไม่มี${suits[s.suit]}` : `${s.points} แต้ม ต่ออาชีพที่ไม่มีในกิลด์`;
     case 'sets':
       return `${s.points} แต้ม ต่อชุด ${s.suits.map((x) => suits[x]).join(' + ')}`;
-    case 'vial':
-      return `ขวดยา: เก็บเหรียญเงินได้ ${s.capacity} (เหรียญละ 1 แต้ม)`;
+    case 'treasury':
+      return `คลัง: เก็บเหรียญเงินได้ ${s.capacity} (เหรียญละ 1 แต้ม)`;
   }
 };
 const cardText = (a: AdventurerDef) =>
@@ -134,7 +134,7 @@ export const th = {
     title: 'คะแนนสุดท้าย',
     winner: (names: string[]) => (names.length > 1 ? `เสมอ! ผู้ชนะร่วม: ${names.join(', ')}` : `ผู้ชนะ: ${names[0]}`),
     points: (n: number) => `${n} แต้ม`,
-    vial: (n: number) => `(เก็บเหรียญเงิน ${n})`,
+    treasury: (n: number) => `(เก็บเหรียญเงิน ${n})`,
     charms: (n: number) => `เครื่องราง ${n}: ${n} แต้ม`,
     silverLeft: (n: number) => `เหรียญเงินเหลือ ${n} (ใช้ตัดสินเมื่อคะแนนเท่ากัน)`,
     ranking: 'อันดับ',
@@ -167,7 +167,7 @@ export const th = {
       missingAny: 'ต่ออาชีพที่ไม่มีในกิลด์',
       missingSuit: 'ถ้าไม่มี {suit} ในกิลด์',
       sets: 'ต่อชุด {set}',
-      vial: 'เก็บ {res} ได้ {cap} ละ 1 แต้ม',
+      treasury: 'เก็บ {res} ได้ {cap} ละ 1 แต้ม',
     },
   },
   // What each card icon means, shown in the icon legend.

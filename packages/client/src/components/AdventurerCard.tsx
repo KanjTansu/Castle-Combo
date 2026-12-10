@@ -135,11 +135,12 @@ function CardFace({ def, cost, size, nameId }: { def: AdventurerDef; cost: numbe
 function ScoringContent({ scoring }: { scoring: Scoring }) {
   return (
     <>
-      {scoring.type === 'vial' ? (
-        <span className="adv-points adv-vial">
+      {scoring.type === 'treasury' ? (
+        <span className="adv-points adv-treasury">
           <svg viewBox="0 0 20 24" focusable="false">
-            <path d="M7.5 1.5H12.5V4.5H7.5Z" style={{ fill: 'var(--gold)', stroke: 'var(--ink)', strokeWidth: 1 }} />
-            <path d="M8 4.5H12V8.5Q18.5 11 18.5 16.5Q18.5 22.5 10 22.5Q1.5 22.5 1.5 16.5Q1.5 11 8 8.5Z" style={{ fill: 'var(--frame)', stroke: 'var(--ink)', strokeWidth: 1.2, strokeLinejoin: 'round' }} />
+            {/* a chest: domed gold lid over the box that holds the capacity number */}
+            <path d="M1.5 9.5Q1.5 2.5 10 2.5Q18.5 2.5 18.5 9.5Z" style={{ fill: 'var(--gold)', stroke: 'var(--ink)', strokeWidth: 1.2, strokeLinejoin: 'round' }} />
+            <path d="M1.5 9.5H18.5V22.5H1.5Z" style={{ fill: 'var(--frame)', stroke: 'var(--ink)', strokeWidth: 1.2, strokeLinejoin: 'round' }} />
           </svg>
           <span>{scoring.capacity}</span>
         </span>

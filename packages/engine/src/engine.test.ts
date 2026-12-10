@@ -542,19 +542,19 @@ describe('finalScores', () => {
     expect(pointsOf(guild, 'pair')).toBe(6);
   });
 
-  it('stores leftover Silver on Vials up to their capacity, 1 point each', () => {
+  it('stores leftover Silver on Treasuries up to their capacity, 1 point each', () => {
     const [score] = scoresFor(
       [
-        [card('big', [], { type: 'vial', capacity: 3 }), 0, 0],
-        [card('small', [], { type: 'vial', capacity: 2 }), 0, 1],
+        [card('big', [], { type: 'treasury', capacity: 3 }), 0, 0],
+        [card('small', [], { type: 'treasury', capacity: 2 }), 0, 1],
       ],
       { silver: 7 },
     );
     expect(score.adventurers).toEqual([
-      { adventurerId: 'big', points: 3, vialSilver: 3 },
-      { adventurerId: 'small', points: 2, vialSilver: 2 },
+      { adventurerId: 'big', points: 3, treasurySilver: 3 },
+      { adventurerId: 'small', points: 2, treasurySilver: 2 },
     ]);
-    expect(scoresFor([[card('big', [], { type: 'vial', capacity: 3 }), 0, 0]], { silver: 1 })[0].total).toBe(1);
+    expect(scoresFor([[card('big', [], { type: 'treasury', capacity: 3 }), 0, 0]], { silver: 1 })[0].total).toBe(1);
   });
 
   it('adds 1 point per Charm to the adventurers\' points', () => {
@@ -571,16 +571,16 @@ describe('finalScores', () => {
 
 describe('projection', () => {
   const scorer: AdventurerDef = { id: 'scorer', market: 'daylight', cost: 4, suits: ['hunters'], ability: [{ to: 'self', silver: 2, charms: 1 }], scoring: { type: 'per', points: 3, suit: 'hunters' } };
-  const vial: AdventurerDef = { id: 'vial', market: 'moonlit', cost: 0, scoring: { type: 'vial', capacity: 20 } };
+  const treasury: AdventurerDef = { id: 'treasury', market: 'moonlit', cost: 0, scoring: { type: 'treasury', capacity: 20 } };
   const table = () => {
-    const { state, seat } = tableWith([scorer, ...cards('daylight', 2)], [vial, ...cards('moonlit', 3)]);
-    state.seats[seat].guild.push({ adventurerId: 'vial', row: 0, col: 0 });
+    const { state, seat } = tableWith([scorer, ...cards('daylight', 2)], [treasury, ...cards('moonlit', 3)]);
+    state.seats[seat].guild.push({ adventurerId: 'treasury', row: 0, col: 0 });
     return { state, seat };
   };
 
   it("projects every Seat's score as its final score if the game ended now", () => {
     const { state, seat } = table();
-    // 15 Silver on the Vial + 2 Charms; the other Seat has only its 2 Charms.
+    // 15 Silver on the Treasury + 2 Charms; the other Seat has only its 2 Charms.
     expect(projectedScores(state)).toEqual([0, 1].map((s) => (s === seat ? 17 : 2)));
     expect(projectedScores(state)).toEqual(finalScores(state).map((s) => s.total));
   });
@@ -589,7 +589,7 @@ describe('projection', () => {
     const { state, seat } = table();
     const action: PlaceAction = { type: 'hire', adventurerId: 'scorer', row: 0, col: 1 };
     const preview = previewPlacement(state, seat, action);
-    // Pays 4, gains 2 Silver and 1 Charm: Vial 13 + Charms 3 + 3 points for the Hunter.
+    // Pays 4, gains 2 Silver and 1 Charm: Treasury 13 + Charms 3 + 3 points for the Hunter.
     expect(preview).toEqual({ silver: 2, charms: 1, projectedScore: 19, scoreChange: 2 });
     const next = play(state, seat, action);
     expect(projectedScores(next)[seat]).toBe(preview.projectedScore);
@@ -599,6 +599,6 @@ describe('projection', () => {
 
   it('previews a Bottled curse as its 6 Silver and 2 Charms', () => {
     const { state, seat } = table();
-    expect(previewPlacement(state, seat, { type: 'bottle', adventurerId: 'scorer', row: 0, col: 1 })).toEqual({ silver: 6, charms: 2, projectedScore: 24, scoreChange: 7 }); // the Vial holds only 20 of the 21 Silver
+    expect(previewPlacement(state, seat, { type: 'bottle', adventurerId: 'scorer', row: 0, col: 1 })).toEqual({ silver: 6, charms: 2, projectedScore: 24, scoreChange: 7 }); // the Treasury holds only 20 of the 21 Silver
   });
 });

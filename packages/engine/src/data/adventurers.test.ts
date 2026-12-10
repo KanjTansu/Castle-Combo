@@ -63,8 +63,8 @@ describe('the adventurer set', () => {
   it('gives every adventurer a scoring condition from a supported family', () => {
     for (const a of ADVENTURERS) {
       const s = a.scoring!;
-      expect(['per', 'distinct', 'missing', 'sets', 'vial'], a.id).toContain(s?.type);
-      expect(positive(s.type === 'vial' ? s.capacity : s.points), a.id).toBe(true);
+      expect(['per', 'distinct', 'missing', 'sets', 'treasury'], a.id).toContain(s?.type);
+      expect(positive(s.type === 'treasury' ? s.capacity : s.points), a.id).toBe(true);
       if ((s.type === 'per' || s.type === 'distinct') && s.area) expect(['row', 'column', 'cross'], a.id).toContain(s.area);
       // counting every adventurer is a flat bonus with no synergy: per always names a Suit or a market
       if (s.type === 'per') expect('suit' in s ? SUITS : ['moonlit', 'daylight'], a.id).toContain('suit' in s ? s.suit : s.market);

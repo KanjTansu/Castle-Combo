@@ -20,13 +20,13 @@ export type Area = 'row' | 'column' | 'cross';
 // An adventurer's end-game scoring condition, evaluated against its owner's Guild.
 // per: points per adventurer of a Suit or from a market, in the Guild or in an area (its row, column or both: the Cross); it counts itself.
 // distinct: points per distinct Suit, in the Guild or in an area. missing: points if the Suit is missing, or per missing Suit when none is given.
-// sets: points per complete set of the listed Suits (a Suit listed twice is a pair). vial: stores leftover Silver, 1 point each.
+// sets: points per complete set of the listed Suits (a Suit listed twice is a pair). treasury: stores leftover Silver, 1 point each.
 export type Scoring =
   | ({ type: 'per'; points: number; area?: Area } & ({ suit: Suit } | { market: Market }))
   | { type: 'distinct'; points: number; area?: Area }
   | { type: 'missing'; points: number; suit?: Suit }
   | { type: 'sets'; points: number; suits: Suit[] }
-  | { type: 'vial'; capacity: number };
+  | { type: 'treasury'; capacity: number };
 
 export interface AdventurerDef {
   id: string;
@@ -292,8 +292,8 @@ export const SUITS: Suit[] = ['seers', 'alchemists', 'enchanters', 'hunters', 'm
 export interface AdventurerScore {
   adventurerId: string;
   points: number;
-  // Silver stored on this Vial at game end.
-  vialSilver?: number;
+  // Silver stored on this Treasury at game end.
+  treasurySilver?: number;
 }
 
 export interface SeatScore {
@@ -307,7 +307,7 @@ export interface SeatScore {
   winner: boolean;
 }
 
-// Scores every seat: each adventurer against its owner's Guild, Silver stored on Vials, 1 point per Charm.
+// Scores every seat: each adventurer against its owner's Guild, Silver stored on Treasuries, 1 point per Charm.
 // Highest total wins; ties go to the most leftover Silver, then are shared.
 export function finalScores(state: Pick<GameState, 'adventurers' | 'seats'>): SeatScore[] {
   const def = (id: string) => state.adventurers.find((a) => a.id === id)!;
@@ -342,10 +342,10 @@ export function finalScores(state: Pick<GameState, 'adventurers' | 'seats'>): Se
           const sets = Math.min(...[...needed].map(([suit, n]) => Math.floor(count(suit) / n)));
           return { adventurerId: p.adventurerId, points: scoring.points * sets };
         }
-        case 'vial': {
+        case 'treasury': {
           const stored = Math.min(scoring.capacity, silverLeft);
           silverLeft -= stored;
-          return { adventurerId: p.adventurerId, points: stored, vialSilver: stored };
+          return { adventurerId: p.adventurerId, points: stored, treasurySilver: stored };
         }
       }
     });
