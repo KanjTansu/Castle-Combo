@@ -128,7 +128,7 @@ export class TableRoom extends Room {
     const seat = this.seats[this.seatOf(client)];
     if (!this.game || !seat) return;
     void this.allowReconnection(client, TableRoom.seatHoldMs / 1000);
-    seat.grace = this.clock.setTimeout(() => {
+    seat.grace = this.after(() => {
       seat.takeover = true;
       this.broadcastState();
     }, TableRoom.disconnectGraceMs);
@@ -186,6 +186,11 @@ export class TableRoom extends Room {
     this.startTurnTimer();
   }
 
+  // Runs a callback no sooner than `ms` from now. The room clock counts a timer from its last tick, which a slow AI turn can leave far behind.
+  after(callback: () => void, ms: number) {
+    return this.clock.setTimeout(callback, ms + Date.now() - this.clock.currentTime);
+  }
+
   // Runs the turn timer for the active Seat when a human is playing it. When it runs out, Takeover plays the turn.
   startTurnTimer() {
     this.turnTimeout?.clear();
@@ -194,7 +199,7 @@ export class TableRoom extends Room {
     if (!this.turnTimer || seat?.status !== 'human' || seat.takeover) return;
     const ms = this.turnTimer * 1000;
     this.turnEndsAt = Date.now() + ms;
-    this.turnTimeout = this.clock.setTimeout(() => {
+    this.turnTimeout = this.after(() => {
       this.turnEndsAt = 0;
       seat.takeover = true;
       this.broadcastState();
@@ -241,7 +246,7 @@ export class TableRoom extends Room {
   playAi() {
     if (this.aiThinking || this.game?.phase !== 'playing' || !this.aiLevel(this.game.activeSeat)) return;
     this.aiThinking = true;
-    this.clock.setTimeout(() => {
+    this.after(() => {
       this.aiThinking = false;
       // Read again after the pause: the Seat may have been handed back, or a Rematch may have dealt a new game.
       if (this.game?.phase !== 'playing') return;
