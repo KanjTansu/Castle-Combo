@@ -10,7 +10,7 @@ export const ADVENTURERS: AdventurerDef[] = [
   { id: 'moonlit-03', market: 'moonlit', cost: 3, suits: ['enchanters'], ability: [{ to: 'self', silver: 1 }], scoring: { type: 'missing', points: 4, suit: 'hunters' }, discount: { market: 'moonlit', amount: 1 } },
   { id: 'moonlit-04', market: 'moonlit', cost: 4, suits: ['seers'], ability: [{ to: 'self', silver: 1, per: { suit: 'seers' } }], scoring: { type: 'per', points: 2, suit: 'seers' } },
   { id: 'moonlit-05', market: 'moonlit', cost: 4, suits: ['enchanters'], ability: [{ to: 'self', fill: 2 }], scoring: { type: 'treasury', capacity: 4, points: 2 } },
-  { id: 'moonlit-06', market: 'moonlit', cost: 4, suits: ['alchemists'], ability: [{ to: 'self', fill: 2 }], scoring: { type: 'missing', points: 2 } },
+  { id: 'moonlit-06', market: 'moonlit', cost: 4, suits: ['alchemists'], ability: [{ to: 'self', fill: 3 }], scoring: { type: 'missing', points: 2 } },
   { id: 'moonlit-07', market: 'moonlit', cost: 5, suits: ['seers'], ability: [{ to: 'self', silver: 2 }], scoring: { type: 'per', points: 3, suit: 'seers', area: 'row' } },
   { id: 'moonlit-08', market: 'moonlit', cost: 5, suits: ['alchemists', 'mercenaries'], ability: [{ to: 'self', silver: 1, per: { market: 'daylight' } }], scoring: { type: 'sets', points: 4, suits: ['alchemists', 'mercenaries'] } },
   { id: 'moonlit-09', market: 'moonlit', cost: 5, suits: ['enchanters'], ability: [{ to: 'self', silver: 2 }, { to: 'neighbor', silver: 2 }], scoring: { type: 'per', points: 3, suit: 'enchanters', area: 'column' } },
@@ -85,5 +85,5 @@ export const ADVENTURERS: AdventurerDef[] = [
   { id: 'daylight-36', market: 'daylight', cost: 3, suits: ['hunters'], ability: [{ to: 'self', silver: 1, per: { cells: 'empty' } }], scoring: { type: 'per', points: 2, suit: 'hunters', area: 'cross' } },
   { id: 'daylight-37', market: 'daylight', cost: 4, suits: ['smiths'], ability: [{ to: 'self', silver: 1, per: { market: 'daylight' } }], scoring: { type: 'per', points: 3, suit: 'smiths' } },
   { id: 'daylight-38', market: 'daylight', cost: 4, suits: ['mercenaries'], ability: [{ to: 'self', charms: 1, per: { bottled: true } }], scoring: { type: 'sets', points: 6, suits: ['hunters', 'mercenaries', 'smiths'] } },
-  { id: 'daylight-39', market: 'daylight', cost: 4, suits: ['smiths'], ability: [{ to: 'self', silver: 2 }], scoring: { type: 'per', points: 2, costAtMost: 1 }, moon: 'daylight' },
+  { id: 'daylight-39', market: 'daylight', cost: 4, suits: ['smiths'], ability: [{ to: 'self', silver: 2 }], scoring: { type: 'per', points: 3, costAtMost: 1 }, moon: 'daylight' },
 ];
