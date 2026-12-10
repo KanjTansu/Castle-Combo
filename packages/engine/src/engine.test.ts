@@ -390,30 +390,37 @@ describe('Moonfall', () => {
       if (fell) falls.push({ turn, opens: next.activeSeat });
       game = next;
     }
-    return falls;
+    return { falls, firstSeat: game.firstSeat };
   };
 
-  it.each([[2, 6], [3, 6], [4, 4], [5, 5]])('happens a set number of times in a %i-Seat game (%i), at most once per Round, never after the last turn', (seatCount, count) => {
+  it.each([[2, 7], [3, 5], [4, 7], [5, 5]])('happens a set number of times in a %i-Seat game (%i), at most once per Round, never after the last turn', (seatCount, count) => {
     for (const seed of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
-      const falls = moonfallsOf(seatCount, seed);
+      const { falls } = moonfallsOf(seatCount, seed);
       expect(falls).toHaveLength(count);
       expect(new Set(falls.map((f) => Math.floor(f.turn / seatCount))).size).toBe(count);
       expect(falls.every((f) => f.turn < seatCount * 9 - 1)).toBe(true);
     }
   });
 
-  it.each([2, 3, 4, 5])('makes every Seat of a %i-Seat game open its turn after Moonfall equally often', (seatCount) => {
+  it.each([[2, 3, 4], [3, 1, 2], [4, 1, 2], [5, 1, 1]])('makes the opening Seat of a %i-Seat game open its turn after Moonfall %i times and every other Seat %i times', (seatCount, opening, other) => {
     for (const seed of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
-      const falls = moonfallsOf(seatCount, seed);
-      const perSeat = Array.from({ length: seatCount }, (_, seat) => falls.filter((f) => f.opens === seat).length);
-      expect(perSeat).toEqual(Array(seatCount).fill(falls.length / seatCount));
-      // and no Seat does so again before every Seat has
-      for (let i = 0; i < falls.length; i += seatCount) expect(new Set(falls.slice(i, i + seatCount).map((f) => f.opens)).size).toBe(seatCount);
+      const { falls, firstSeat } = moonfallsOf(seatCount, seed);
+      const perSeat = Array(seatCount).fill(0);
+      for (const { opens } of falls) {
+        perSeat[opens]++;
+        // at no point is another Seat ahead of the rest by more than one turn after Moonfall; the opening Seat,
+        // skipped once, is never ahead by more than one or behind by more than two
+        const others = perSeat.filter((_, seat) => seat !== firstSeat);
+        expect(Math.max(...others) - Math.min(...others)).toBeLessThanOrEqual(1);
+        expect(perSeat[firstSeat] - Math.min(...others)).toBeLessThanOrEqual(1);
+        expect(Math.max(...others) - perSeat[firstSeat]).toBeLessThanOrEqual(2);
+      }
+      expect(perSeat).toEqual(perSeat.map((_, seat) => (seat === firstSeat ? opening : other)));
     }
   });
 
   it('falls in different Rounds and after different Seats from game to game', () => {
-    const turns = [1, 2, 3, 4, 5].map((seed) => moonfallsOf(4, seed).map((f) => f.turn).join());
+    const turns = [1, 2, 3, 4, 5].map((seed) => moonfallsOf(4, seed).falls.map((f) => f.turn).join());
     expect(new Set(turns).size).toBeGreaterThan(1);
   });
 });

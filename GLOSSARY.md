@@ -63,7 +63,7 @@ The single token that marks which market is open for buying. Shown in Thai as �
 _Avoid_: Messenger, pawn, cursor
 
 **Moonfall**:
-The Moon's automatic switch to the other market after one seat's turn, in some rounds only. It happens a set number of times per game, at most once per round, and is announced at the start of its round. The seat that plays next opens its turn at the switched market; every seat is that seat equally often. Shown in Thai as เดือนลับ.
+The Moon's automatic switch to the other market after one seat's turn. It happens a set number of times per game, at most once per round, and is announced at the start of its round. The seat that plays next opens its turn at the switched market: every other seat is that seat equally often, and the opening seat as often or once less, depending on the number of seats. Shown in Thai as เดือนลับ.
 _Avoid_: Auto-move, moon phase, tide
 
 **Open market**:

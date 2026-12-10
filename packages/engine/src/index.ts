@@ -184,16 +184,22 @@ export function createGame(config: GameConfig, seed: number): GameState {
 
 // For each Round, the Seat whose turn Moonfall follows, or null. The Seats that open a turn after Moonfall are drawn
 // from a bag of all Seats that refills only when empty, so no Seat is that Seat again before every Seat has been.
+// When the count is not a whole number of bags, one bag, picked at random, leaves the opening Seat out: it opens a
+// turn after Moonfall once less than the others.
 function moonfallSchedule(seatCount: number, firstSeat: number, rng: number): [(number | null)[], number] {
   const roundCount = GUILD_SIZE * GUILD_SIZE;
   const count = Math.min(MOONFALLS_PER_GAME[seatCount] ?? 0, roundCount);
   let rounds: number[];
   [rounds, rng] = shuffle(Array.from({ length: roundCount }, (_, i) => i), rng);
   rounds = rounds.slice(0, count).sort((a, b) => a - b);
+  const seats = Array.from({ length: seatCount }, (_, i) => i);
+  let r: number;
+  [r, rng] = nextRandom(rng);
+  const shortBag = count % seatCount === 0 ? -1 : Math.floor(r * Math.ceil(count / seatCount));
   const opens: number[] = [];
-  while (opens.length < count) {
+  for (let b = 0; opens.length < count; b++) {
     let bag: number[];
-    [bag, rng] = shuffle(Array.from({ length: seatCount }, (_, i) => i), rng);
+    [bag, rng] = shuffle(b === shortBag ? seats.filter((seat) => seat !== firstSeat) : seats, rng);
     opens.push(...bag);
   }
   opens.length = count;
@@ -202,7 +208,7 @@ function moonfallSchedule(seatCount: number, firstSeat: number, rng: number): [(
   const last = count - 1;
   if (last > 0 && rounds[last] === roundCount - 1 && opens[last] === firstSeat) [opens[last], opens[last - 1]] = [opens[last - 1], opens[last]];
   const schedule: (number | null)[] = Array(roundCount).fill(null);
-  rounds.forEach((round, i) => (schedule[round] = (opens[i] - 1 + seatCount) % seatCount));
+  opens.forEach((seat, i) => (schedule[rounds[i]] = (seat - 1 + seatCount) % seatCount));
   return [schedule, rng];
 }
 
