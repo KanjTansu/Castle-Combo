@@ -1,5 +1,6 @@
 services:
   game:
+    image: verilyvision/night-bazaar
     build: .
     ports:
       - "2567:2567"
