@@ -61,7 +61,7 @@ describe('AI', () => {
       expect(scores.every((s) => Number.isInteger(s.total) && s.total >= 0)).toBe(true);
       expect(scores.some((s) => s.winner)).toBe(true);
     }
-  });
+  }, 30_000); // many whole games: about 6s on a busy machine, past the 5s default
 
   it('gives no action to a Seat that is not active or once the game has ended', () => {
     const state = createGame({ seatCount: 2, adventurers: variedSet }, 3);
