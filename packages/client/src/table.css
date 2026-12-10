@@ -382,6 +382,10 @@ button.secondary:disabled { opacity: 0.5; cursor: not-allowed; }
   box-shadow: var(--shadow-lift);
 }
 .opp-dialog::backdrop { background: var(--surface-overlay); }
+.legend { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: var(--space-2) var(--space-4); width: min(520px, 80vw); margin: 0; padding: 0; list-style: none; }
+.legend li { display: flex; align-items: center; gap: var(--space-2); }
+/* icons sit on a card-coloured chip: the grid and moon glyphs are drawn in the card's dark text colour */
+.legend .ct { flex: none; display: grid; place-items: center; width: 1.6em; height: 1.6em; font-size: 1.3em; color: var(--card-text); background: var(--card-box); border-radius: var(--radius-sm); }
 .opp-dialog-body { padding: var(--space-4); }
 .opp-dialog-head { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-3); }
 .opp-dialog-head h2 { flex: 1; margin: 0; font-size: var(--text-lg); }

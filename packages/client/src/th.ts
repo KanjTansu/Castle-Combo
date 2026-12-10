@@ -120,6 +120,7 @@ export const th = {
     charms: 'เครื่องราง',
     enlarge: (name: string) => `ขยายกิลด์ของ ${name}`,
     close: 'ปิด',
+    legend: 'ความหมายไอคอน',
     emptySpot: (row: number, col: number) => `ช่องว่าง แถว ${row} คอลัมน์ ${col}`,
     opponents: 'คู่แข่ง',
     projected: 'คะแนนคาดการณ์',
@@ -168,6 +169,19 @@ export const th = {
       sets: 'ต่อชุด {set}',
       vial: 'เก็บ {res} ได้ {cap} ละ 1 แต้ม',
     },
+  },
+  // What each card icon means, shown in the icon legend.
+  legend: {
+    silver: 'เหรียญเงิน',
+    charm: 'เครื่องราง',
+    moonlit: 'นักผจญภัยจากแผงจันทรา',
+    daylight: 'นักผจญภัยจากแผงสุริยัน',
+    bottle: 'ขวดต้องสาป',
+    kinds: 'อาชีพที่ไม่ซ้ำกัน (นับอาชีพละ 1 ครั้ง)',
+    row: 'ในแถวเดียวกับการ์ดนี้ (นับการ์ดนี้ด้วย)',
+    column: 'ในคอลัมน์เดียวกับการ์ดนี้ (นับการ์ดนี้ด้วย)',
+    cross: 'ในแถวและคอลัมน์เดียวกับการ์ดนี้ (นับการ์ดนี้ครั้งเดียว)',
+    moon: 'พระจันทร์',
   },
   // Development-only ?mock flow: the real rules in the browser, with bot Seats and the sample card catalog.
   mock: {
