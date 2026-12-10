@@ -1,6 +1,6 @@
 # Treasuries that fill during the game, and new ability and scoring families
 
-Status: ready-for-agent
+Status: done
 
 Grilled with the user on 2026-12-10 (23 questions, all confirmed). The rulebook shows the fill ability on card art
 ("2 on each purse", pages 2 and 11) but does not say whether stored Gold can be spent or counts for the tie-break;
