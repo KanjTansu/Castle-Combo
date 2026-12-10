@@ -99,7 +99,7 @@ An adventurer placed face down for free, giving 6 Silver and 2 Charms but no abi
 _Avoid_: Face-down card, flipped card
 
 **Suit**:
-One of six trades an adventurer belongs to: Seers (โหราจารย์), Alchemists (นักปรุงธาตุ) and Enchanters (นักร่ายมนตร์), mostly in the Moonlit Stalls; Hunters (นักล่า), Mercenaries (ทหารรับจ้าง) and Smiths (ช่างตีเหล็ก), mostly in the Daylight Stalls.
+One of six trades an adventurer belongs to: Seers (โหราจารย์), Alchemists (นักปรุงธาตุ) and Enchanters (นักร่ายมนตร์), mostly in the Moonlit Stalls; Hunters (นักล่า), Mercenaries (ทหารรับจ้าง) and Smiths (ช่างตีเหล็ก), mostly in the Daylight Stalls. An adventurer may show one Suit twice (a **doubled Suit**): it counts twice wherever Suits are counted (per Suit, Suit sets, abilities per Suit) and once wherever only presence matters (distinct and missing Suits).
 _Avoid_: Shield, type, faction, profession
 
 **Cross**:

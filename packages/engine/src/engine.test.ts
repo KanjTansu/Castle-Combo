@@ -407,6 +407,15 @@ describe('abilities', () => {
     expect(hireOf(state, seat, 'tracker').seats[seat].silver).toBe(15 + 2);
   });
 
+  it('gains twice for an adventurer with a doubled Suit', () => {
+    const { state, seat } = tableWith(
+      [hunter('tracker', [{ to: 'self', silver: 1, per: { suit: 'hunters' } }]), ...cards('daylight', 2)],
+      [{ id: 'twin', market: 'daylight', cost: 0, suits: ['hunters', 'hunters'] }, ...cards('moonlit', 3)],
+    );
+    state.seats[seat].guild.push({ adventurerId: 'twin', row: 0, col: 1 });
+    expect(hireOf(state, seat, 'tracker').seats[seat].silver).toBe(15 + 3);
+  });
+
   it('gains per adventurer from a market, and per Bottled curse', () => {
     const { state, seat } = tableWith(
       [
@@ -590,6 +599,14 @@ describe('finalScores', () => {
     ];
     expect(pointsOf(guild, 'set')).toBe(10);
     expect(pointsOf(guild, 'pair')).toBe(6);
+  });
+
+  it('counts a doubled Suit twice per Suit and in sets, but once for distinct and missing Suits', () => {
+    const twin: [AdventurerDef, number, number] = [card('twin', ['seers', 'seers']), 1, 1];
+    expect(pointsOf([[card('x', [], { type: 'per', points: 2, suit: 'seers' }), 0, 0], twin], 'x')).toBe(4);
+    expect(pointsOf([[card('x', [], { type: 'sets', points: 3, suits: ['seers', 'seers'] }), 0, 0], twin], 'x')).toBe(3);
+    expect(pointsOf([[card('x', [], { type: 'distinct', points: 1 }), 0, 0], twin], 'x')).toBe(1);
+    expect(pointsOf([[card('x', [], { type: 'missing', points: 1 }), 0, 0], twin], 'x')).toBe(5);
   });
 
   it('stores leftover Silver on Treasuries up to their capacity, 1 point each', () => {

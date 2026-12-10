@@ -211,14 +211,15 @@ const actionKey = (a: Action) => ('adventurerId' in a ? `${a.type}:${a.adventure
 export const needsNeighbor = (def: AdventurerDef) => def.ability?.some((e) => e.to === 'neighbor' || e.of === 'neighbor') ?? false;
 export const needsChoice = (def: AdventurerDef) => def.ability?.some((e) => e.or !== undefined) ?? false;
 
-function counts(adventurers: AdventurerDef[], p: Placement, per: Count): boolean {
-  if ('bottled' in per) return !!p.bottled;
-  if (p.bottled) return false;
+// How many times one placement counts: a doubled Suit counts twice.
+function counts(adventurers: AdventurerDef[], p: Placement, per: Count): number {
+  if ('bottled' in per) return Number(!!p.bottled);
+  if (p.bottled) return 0;
   const def = adventurers.find((a) => a.id === p.adventurerId)!;
-  if ('suit' in per) return !!def.suits?.includes(per.suit);
-  if ('market' in per) return def.market === per.market;
-  if ('discount' in per) return !!def.discount;
-  return 'costAtMost' in per ? def.cost <= per.costAtMost : def.cost >= per.costAtLeast;
+  if ('suit' in per) return def.suits?.filter((s) => s === per.suit).length ?? 0;
+  if ('market' in per) return Number(def.market === per.market);
+  if ('discount' in per) return Number(!!def.discount);
+  return Number('costAtMost' in per ? def.cost <= per.costAtMost : def.cost >= per.costAtLeast);
 }
 
 // Applies the just-placed adventurer's ability to the seats; counts come from the hiring player's Guild, or the chosen neighbor's.
@@ -229,7 +230,7 @@ function applyAbility(state: Pick<GameState, 'adventurers' | 'seats'>, seat: num
     if (effect.or !== undefined && effect.or !== action.choice) continue;
     const { guild } = state.seats[effect.of === 'neighbor' ? neighbor : seat];
     const per = effect.per;
-    const counted = !per ? 1 : 'cells' in per ? guild.length : guild.filter((p) => counts(state.adventurers, p, per)).length;
+    const counted = !per ? 1 : 'cells' in per ? guild.length : guild.reduce((n, p) => n + counts(state.adventurers, p, per), 0);
     const times = per && 'cells' in per && per.cells === 'empty' ? GUILD_SIZE * GUILD_SIZE - counted : counted;
     const targets =
       effect.to === 'self'
@@ -344,7 +345,7 @@ export function finalScores(state: Pick<GameState, 'adventurers' | 'seats'>): Se
   const scores = state.seats.map((seat, i): Omit<SeatScore, 'winner'> => {
     const faceUp = seat.guild.filter((p) => !p.bottled);
     const suitsOf = (p: Placement) => def(p.adventurerId).suits ?? [];
-    const count = (suit: Suit, among = faceUp) => among.filter((p) => suitsOf(p).includes(suit)).length;
+    const count = (suit: Suit, among = faceUp) => among.reduce((n, p) => n + suitsOf(p).filter((s) => s === suit).length, 0); // a doubled Suit counts twice
     const present = SUITS.filter((suit) => count(suit) > 0);
     const inArea = (p: Placement, area?: Area, among = faceUp) =>
       among.filter((q) => !area || (area !== 'column' && q.row === p.row) || (area !== 'row' && q.col === p.col));
@@ -365,7 +366,7 @@ export function finalScores(state: Pick<GameState, 'adventurers' | 'seats'>): Se
       switch (scoring.type) {
         case 'per': {
           const among = inArea(p, scoring.area, seat.guild); // the whole Guild: counts() keeps Bottled curses out unless they are what is counted
-          return { adventurerId: p.adventurerId, points: scoring.points * among.filter((q) => counts(state.adventurers, q, scoring)).length };
+          return { adventurerId: p.adventurerId, points: scoring.points * among.reduce((n, q) => n + counts(state.adventurers, q, scoring), 0) };
         }
         case 'cursed':
           return { adventurerId: p.adventurerId, points: seat.guild.some((q) => q.bottled) ? scoring.points : 0 };

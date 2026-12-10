@@ -39,10 +39,9 @@ describe('the adventurer set', () => {
     expect(Math.max(...ADVENTURERS.map((a) => a.cost))).toBe(7);
   });
 
-  it('gives every adventurer one or two different Suits', () => {
+  it('gives every adventurer one or two Suits, which may be one Suit doubled', () => {
     for (const a of ADVENTURERS) {
       expect([1, 2], a.id).toContain(a.suits?.length);
-      expect(new Set(a.suits).size, a.id).toBe(a.suits!.length);
       for (const suit of a.suits!) expect(SUITS, a.id).toContain(suit);
     }
   });

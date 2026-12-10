@@ -108,7 +108,7 @@ A host opens a Table, shares a Room code, fills empty seats with AI players, and
 ### Card set
 
 62. As a designer, I want 78 original adventurers (39 Moonlit, 39 Daylight) defined in a data file, so that balance changes are data edits.
-63. As a designer, I want each adventurer to have a cost of 0–7, 1–2 Suits, an optional Moon icon, an optional discount, one ability and one scoring condition, so that the set fits the rules.
+63. As a designer, I want each adventurer to have a cost of 0–7, 1–2 Suits (possibly one Suit doubled, which counts twice per Suit and in sets but once for distinct and missing Suits), an optional Moon icon, an optional discount, one ability and one scoring condition, so that the set fits the rules.
 64. As a designer, I want each Suit to appear about 15–20 times across the set, weighted toward its home market, so that suit strategies are viable.
 65. As a designer, I want to run about 1,000 Veteran-vs-Veteran games and get win rates and hire rates per adventurer, so that I can find over- and under-powered cards.
 
