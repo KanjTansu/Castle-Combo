@@ -82,6 +82,14 @@ _Avoid_: Key, token
 A card hired from a market, with a cost, an immediate ability and an end-game scoring condition. Shown in Thai as นักผจญภัย.
 _Avoid_: Merchant, character, card (when meaning a hired adventurer)
 
+**Ability**:
+What an adventurer does once, at the moment it is hired face up: it gives Silver or Charms. Printed on the top half of the card. Shown in Thai as ความสามารถ.
+_Avoid_: Effect, power, scoring (when meaning the immediate gain)
+
+**Scoring condition**:
+How an adventurer earns points at game end, printed on the bottom half of the card. A scoring condition that counts adventurers always names which ones: a Suit, a market, or distinct Suits; none counts every adventurer. Shown in Thai as เงื่อนไขแต้ม.
+_Avoid_: Ability (when meaning end-game points), objective
+
 **Guild**:
 A player's 3×3 grid of adventurers. Shown in Thai as กิลด์.
 _Avoid_: Shelf, tableau, board, grid
