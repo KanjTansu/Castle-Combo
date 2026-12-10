@@ -1,7 +1,7 @@
 import { randomInt } from 'node:crypto';
 import { Room, type Client } from '@colyseus/core';
 import { ADVENTURERS, aiAction, applyAction, createGame, type Action, type AiLevel, type GameState } from '@night-bazaar/engine';
-import { MIN_SEATS_TO_START, SEAT_SETTINGS, TURN_TIMERS, isAi, isFilled, toGameView, type SeatStatus, type TableView, type TurnTimer } from './view.ts';
+import { AI_NAME_COUNT, MIN_SEATS_TO_START, SEAT_SETTINGS, TURN_TIMERS, isAi, isFilled, toGameView, type SeatStatus, type TableView, type TurnTimer } from './view.ts';
 
 const MAX_SEATS = 5;
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -18,6 +18,8 @@ function newRoomCode(): string {
 interface Seat {
   status: SeatStatus;
   name: string;
+  /** an AI Seat's default name, by number; no two AI Seats share one */
+  aiName?: number;
   /** absent once the human has left the Table for good */
   sessionId?: string;
   /** Takeover: the Veteran AI is playing this human's Seat */
@@ -54,6 +56,21 @@ export class TableRoom extends Room {
         const status = message?.status;
         if (!seat || seat.status === 'human' || !SEAT_SETTINGS.includes(status as (typeof SEAT_SETTINGS)[number])) return false;
         seat.status = status as SeatStatus;
+        if (!isAi(seat.status)) Object.assign(seat, { name: '', aiName: undefined });
+        else if (seat.aiName === undefined) {
+          // a random default name no other AI Seat has (MAX_SEATS is below AI_NAME_COUNT, so one is always free)
+          const free = Array.from({ length: AI_NAME_COUNT }, (_, i) => i).filter((i) => !this.seats.some((s) => s.aiName === i));
+          seat.aiName = free[randomInt(free.length)];
+        }
+        return true;
+      }),
+    // The host names an AI Seat; humans bring their own name.
+    setName: (client: Client, message: { seat?: unknown; name?: unknown }) =>
+      this.hostSetting(client, () => {
+        const seat = Number.isInteger(message?.seat) ? this.seats[message.seat as number] : undefined;
+        const name = typeof message?.name === 'string' ? message.name.trim().slice(0, 20) : '';
+        if (!seat || !isAi(seat.status) || !name) return false;
+        seat.name = name;
         return true;
       }),
     setTurnTimer: (client: Client, message: { seconds?: unknown }) =>
@@ -204,7 +221,7 @@ export class TableRoom extends Room {
   sendState(client: Client) {
     const view: TableView = {
       roomCode: this.roomId,
-      seats: this.seats.map((s) => ({ status: s.status, name: s.name, ...(s.takeover && { takeover: true }) })),
+      seats: this.seats.map((s) => ({ status: s.status, name: s.name, ...(s.takeover && { takeover: true }), ...(s.aiName !== undefined && { aiName: s.aiName }) })),
       you: this.seatOf(client),
       host: this.seats.findIndex((s) => s.sessionId === this.hostId),
       turnTimer: this.turnTimer,

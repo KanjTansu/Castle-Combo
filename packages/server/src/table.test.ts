@@ -4,7 +4,7 @@ import type { Room } from '@colyseus/sdk';
 import { ADVENTURERS, legalActions, needsNeighbor, type GameState } from '@night-bazaar/engine';
 import { createServer } from './app.ts';
 import { TableRoom } from './TableRoom.ts';
-import type { TableView } from './view.ts';
+import { AI_NAME_COUNT, type TableView } from './view.ts';
 
 const AI_PAUSE_MS = 80;
 const GRACE_MS = 250;
@@ -210,6 +210,31 @@ describe('Table room', () => {
     await guest.leave();
   });
 
+  it('gives each AI Seat its own default name, which the host can replace', async () => {
+    const host = await colyseus.sdk.create('table', { name: 'Ann' });
+    for (const seat of [1, 2, 3, 4]) host.send('setSeat', { seat, status: 'veteran' });
+    const named = await nextState(host, (v) => v.seats[4].status === 'veteran');
+    const numbers = named.seats.slice(1).map((s) => s.aiName);
+    expect(new Set(numbers).size).toBe(4);
+    for (const n of numbers) expect(n).toBeLessThan(AI_NAME_COUNT);
+    expect(named.seats[0].aiName).toBeUndefined();
+
+    // changing the level keeps the name; emptying the Seat drops it
+    host.send('setSeat', { seat: 1, status: 'apprentice' });
+    host.send('setSeat', { seat: 2, status: 'open' });
+    host.send('setName', { seat: 3, name: '  Rex  ' });
+    const view = await nextState(host, (v) => v.seats[3].name === 'Rex');
+    expect(view.seats[1].aiName).toBe(numbers[0]);
+    expect(view.seats[2]).toEqual({ status: 'open', name: '' });
+
+    for (const message of [{ seat: 0, name: 'Zed' }, { seat: 2, name: 'Zed' }, { seat: 3, name: '   ' }, { seat: 9, name: 'Zed' }]) {
+      const rejected = new Promise((resolve) => host.onMessage('rejected', resolve));
+      host.send('setName', message);
+      expect(await rejected).toEqual({ error: 'illegal-setting' });
+    }
+    await host.leave();
+  });
+
   it('plays AI Seats by itself, each action after a short pause, through to the final scores', async () => {
     const host = await colyseus.sdk.create('table', { name: 'Ann' });
     host.send('setSeat', { seat: 1, status: 'veteran' });
@@ -271,7 +296,7 @@ describe('Table room', () => {
     expect(hostView.seats).toEqual([
       { status: 'human', name: 'Ann' },
       { status: 'human', name: 'Bee' },
-      { status: 'veteran', name: '' },
+      { status: 'veteran', name: '', aiName: expect.any(Number) },
     ]);
     expect([hostView.turnTimer, hostView.you, guestView.you, guestView.host]).toEqual([120, 0, 1, 0]);
     expect(guestView.game!.seats.map((s) => [s.guild.length, s.silver, s.charms])).toContainEqual([0, 15, 2]);

@@ -91,7 +91,8 @@ export function CardZoomProvider({ children, avoidRef }: Props) {
 
   const value = useMemo(() => ({ api, pinnedKey: pinned?.key ?? null }), [api, pinned]);
   const shown = hovered ?? focused ?? pinned ?? picked;
-  const onlyPicked = shown !== null && shown === picked;
+  // also while the picked card is hovered: its neighbor and OR choices sit right beside the market
+  const onlyPicked = shown !== null && shown.key === picked?.key;
 
   return (
     <CardZoomContext.Provider value={value}>

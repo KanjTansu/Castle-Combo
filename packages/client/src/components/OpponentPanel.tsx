@@ -9,6 +9,8 @@ interface Props {
   name: string;
   /** the Seat is under Takeover */
   takeover?: boolean;
+  /** set when this Seat is your neighbor: the Seat before you, after you, or both (2 Seats) */
+  neighbor?: 'before' | 'after' | 'both';
   active: boolean;
   placements: Placement[];
   silver: number;
@@ -19,7 +21,7 @@ interface Props {
 }
 
 // One opponent: name, resources and a mini Guild (placed cards only, in a fixed 3x3 frame). Activating it opens the Guild at normal size in a modal dialog.
-export function OpponentPanel({ name, takeover, active, placements, silver, charms, projected, defs }: Props) {
+export function OpponentPanel({ name, takeover, neighbor, active, placements, silver, charms, projected, defs }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
@@ -44,7 +46,7 @@ export function OpponentPanel({ name, takeover, active, placements, silver, char
         ref={opener}
         type="button"
         className="opp-open"
-        aria-label={th.table.enlarge(name)}
+        aria-label={th.table.enlarge(name) + (neighbor ? ` (${th.table.neighborMark[neighbor]})` : '')}
         onClick={() => {
           setOpen(true);
           // the dialog mounts its content this render; showModal needs the element, which already exists
@@ -54,6 +56,7 @@ export function OpponentPanel({ name, takeover, active, placements, silver, char
         <span className="opp-head">
           <strong className="opp-name">{name}</strong>
           {badges}
+          {neighbor && <span className="neighbor-mark">{th.table.neighborMark[neighbor]}</span>}
           {mark}
         </span>
         <GuildView placements={placements} defs={defs} size="mini" layout="frame" />

@@ -82,7 +82,11 @@ export const th = {
     apprentice: 'AI มือใหม่',
     veteran: 'AI ทหารผ่านศึก',
     seatSetting: (n: number) => `ตั้งค่าที่นั่ง ${n}`,
-    aiName: (level: 'apprentice' | 'veteran', n: number) => `${level === 'apprentice' ? 'มือใหม่' : 'ทหารผ่านศึก'} ${n}`,
+    // default names for AI Seats, picked by number by the server (AI_NAME_COUNT of them)
+    aiNames: ['มะลิ', 'ตะวัน', 'พิมพ์', 'ภูผา', 'ชบา', 'เมฆา', 'ลำดวน', 'สายฟ้า', 'บัวบูชา', 'อัคนี'],
+    // an AI Seat at the table: its name, marked as an AI
+    aiName: (name: string) => `${name} (AI)`,
+    aiNameLabel: (n: number) => `ชื่อ AI ที่นั่ง ${n}`,
     turnTimer: 'เวลาต่อตา',
     timer: (seconds: number) => (seconds === 0 ? 'ไม่จำกัดเวลา' : `${seconds} วินาที`),
     start: 'เริ่มเกม',
@@ -126,6 +130,8 @@ export const th = {
     neighborBefore: (name: string) => `เพื่อนบ้านก่อนหน้า (${name})`,
     neighborAfter: (name: string) => `เพื่อนบ้านถัดไป (${name})`,
     abilityChoice: 'เลือกรับ:',
+    // the mark on an opponent's panel; with 2 Seats the one opponent is both neighbors
+    neighborMark: { before: 'เพื่อนบ้านก่อนหน้า', after: 'เพื่อนบ้านถัดไป', both: 'เพื่อนบ้าน' },
     neighborBeforeShort: (name: string) => `ก่อนหน้า ${name}`,
     neighborAfterShort: (name: string) => `ถัดไป ${name}`,
     moonfallIn: (n: number) => `เดือนลับในอีก ${n} ตา`,

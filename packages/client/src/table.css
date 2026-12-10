@@ -23,14 +23,14 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
 }
 .home h1 { margin: 0; text-align: center; }
 .home label { color: var(--text-muted); font-size: var(--text-sm); }
-.home input, .waiting select {
+.home input, .waiting select, .waiting input {
   padding: var(--space-2) var(--space-3);
   background: var(--surface-sunken);
   color: var(--text);
   border: 2px solid var(--line-subtle);
   border-radius: var(--radius-md);
 }
-.home input:hover, .waiting select:hover { border-color: var(--moonlit-edge); }
+.home input:hover, .waiting select:hover, .waiting input:hover { border-color: var(--moonlit-edge); }
 .home button, button.primary {
   padding: var(--space-3);
   background: var(--gold);
@@ -70,6 +70,8 @@ button.secondary:disabled { opacity: 0.5; cursor: not-allowed; }
 }
 .waiting .seat.human { border-color: var(--moonlit-edge); }
 .waiting .seat > span { min-width: 5em; color: var(--text-muted); font-size: var(--text-sm); }
+/* the host's name field for an AI Seat takes the place of the Seat's name */
+.waiting .seat .ai-name { flex: 1; width: 0; min-width: 0; }
 .waiting .seat strong { font-family: var(--font-heading); font-weight: 600; }
 .waiting .seat button.secondary { padding: var(--space-1) var(--space-3); font-size: var(--text-xs); }
 .waiting .timer { display: flex; align-items: center; justify-content: center; gap: var(--space-2); color: var(--text-muted); font-size: var(--text-sm); }
@@ -358,7 +360,9 @@ button.secondary:disabled { opacity: 0.5; cursor: not-allowed; }
 .opp-open:hover { background: var(--surface-sunken); }
 .opp-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); min-width: 0; }
 /* a Seat under Takeover: the mark goes on its own line instead of squeezing the name out */
-.opp-head:has(.takeover-mark) { flex-wrap: wrap; }
+.opp-head:has(.takeover-mark, .neighbor-mark) { flex-wrap: wrap; }
+/* wraps to two lines where the head is a narrow column beside the mini Guild */
+.neighbor-mark { flex: none; max-width: 100%; box-sizing: border-box; padding: 0 var(--space-2); border: 1px solid var(--line-subtle); border-radius: var(--radius-md); color: var(--text-muted); font-size: var(--text-xs); text-align: left; }
 .opp-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-sm); }
 .opp-badges { display: inline-flex; flex-wrap: wrap; gap: var(--space-2); }
 .opp .guild-grid { align-self: center; }
@@ -649,23 +653,27 @@ button.adv[aria-disabled='true'] { color: var(--card-text); cursor: not-allowed;
   border: 1.5px solid var(--silver-edge);
   border-radius: 50%;
 }
-/* Moon icon: a small round crescent badge under the cost coin, coloured for the market the Moon moves to */
+/* Moon icon: a small crescent pill under the cost coin, coloured for the market the Moon moves to, with an arrow up (Moonlit) or down (Daylight) */
 .adv-moon {
   position: absolute;
   top: calc(var(--space-1) + var(--cost-coin) + 3px);
   left: var(--space-1);
-  display: grid;
-  place-items: center;
-  width: calc(var(--cost-coin) * 0.8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
   height: calc(var(--cost-coin) * 0.8);
+  padding: 0 calc(var(--cost-coin) * 0.12);
   background: var(--moonlit-deep);
   color: var(--gold);
   border: 1.5px solid var(--gold);
-  border-radius: 50%;
+  border-radius: var(--radius-pill);
   box-sizing: border-box;
+  font-size: calc(var(--cost-coin) * 0.6);
+  font-weight: 700;
+  line-height: 1;
 }
 .adv-moon.to-daylight { background: var(--daylight-deep); color: var(--daylight-orb); border-color: var(--daylight-orb); }
-.adv-moon svg { width: 70%; height: 70%; }
+.adv-moon svg { width: calc(var(--cost-coin) * 0.5); height: calc(var(--cost-coin) * 0.5); }
 
 /* ---------- Card text with inline icons ---------- */
 .ct { text-wrap: balance; overflow-wrap: anywhere; }
