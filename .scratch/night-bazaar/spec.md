@@ -85,7 +85,7 @@ A host opens a Table, shares a Room code, fills empty seats with AI players, and
 ### AI players
 
 48. As a host, I want Apprentice AI to play random legal moves while avoiding obvious blunders (it never spends a Charm, and never picks a placement that lowers its own projected score when another would not), so that new players have an easy opponent.
-49. As a host, I want Veteran AI to choose the move with the best projected final score from all its legal moves this turn (including moving the Moon with a Charm, but never refreshing the market, whose new cards it cannot see; ties go to a hire over a Bottled curse, then to the most Silver left), so that experienced players have a real opponent.
+49. As a host, I want Veteran AI to choose the move with the best projected final score from all its legal moves this turn (including moving the Moon with a Charm, but never refreshing the market, whose new cards it cannot see; ties go to a hire over a Bottled curse, then to the most Silver left), and, when even its best move leaves it behind the Seat with the highest projected score, to add to each placement a quarter of the points that Seat's best placement in the Open market would lose with that adventurer gone, so that experienced players have a real opponent.
 50. As a player, I want AI turns to take a short visible pause, so that I can follow what the AI did.
 
 ### Connection problems
