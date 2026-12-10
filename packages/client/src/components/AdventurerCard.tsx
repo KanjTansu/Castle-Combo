@@ -13,6 +13,8 @@ interface Props {
   cost?: number;
   /** a Bottled curse: drawn face down, with no cost, Suits or text */
   bottled?: boolean;
+  /** a Treasury in a Guild: the Silver stored on it so far, shown as stored/capacity */
+  stored?: number;
   size: 'normal' | 'mini';
   picked?: boolean;
   /** keeps the enlarged view up (the card is picked, as a hire or as a Bottled curse) */
@@ -28,16 +30,17 @@ export const nameOf = (def: AdventurerDef) => th.adventurers[def.id] ?? def.id;
 
 // One adventurer, drawn to the card anatomy in docs/art-direction.md, from the engine's card data. Spans only, so a card can sit inside a button.
 // The outer span is the frame; .adv-body is the light card body inside it (or the dark back of a Bottled curse).
-export function AdventurerCard({ def, cost = def.cost, bottled, size, picked, held, disabled, onClick, pinnable }: Props) {
-  const trigger = useZoomTrigger<HTMLElement>({ def, cost, bottled }, !!held || (!!picked && size === 'normal'));
+export function AdventurerCard({ def, cost = def.cost, bottled, stored, size, picked, held, disabled, onClick, pinnable }: Props) {
+  const trigger = useZoomTrigger<HTMLElement>({ def, cost, bottled, stored }, !!held || (!!picked && size === 'normal'));
   const { key } = trigger;
   const pickable = !!onClick && !disabled;
   const asButton = !!onClick || (size === 'normal' && !!pinnable);
   const pinOnly = asButton && !onClick;
   const name = bottled ? th.table.bottledCurse : nameOf(def);
   const lines = bottled ? [] : th.cardLines(def);
+  if (!bottled && stored !== undefined && def.scoring?.type === 'treasury') lines.push(th.table.treasuryStored(stored, def.scoring.capacity));
   const className = `adv adv-${size} ${def.market}${bottled ? ' adv-bottled' : ''}${picked ? ' picked' : ''}`;
-  const body = bottled ? <BottleBack /> : <CardFace def={def} cost={cost} size={size} nameId={pinOnly ? `${key}-name` : undefined} />;
+  const body = bottled ? <BottleBack /> : <CardFace def={def} cost={cost} stored={stored} size={size} nameId={pinOnly ? `${key}-name` : undefined} />;
   // normal size: the screen-reader wording of the whole card, one sentence per line of th.cardLines
   const sr =
     size === 'normal' && lines.length > 0 ? (
@@ -79,7 +82,7 @@ export function AdventurerCard({ def, cost = def.cost, bottled, size, picked, he
   );
 }
 
-function CardFace({ def, cost, size, nameId }: { def: AdventurerDef; cost: number; size: 'normal' | 'mini'; nameId?: string }) {
+function CardFace({ def, cost, stored, size, nameId }: { def: AdventurerDef; cost: number; stored?: number; size: 'normal' | 'mini'; nameId?: string }) {
   const suits = def.suits ?? [];
   const badges = size === 'mini' ? suits.slice(0, 1) : suits;
   return (
@@ -106,9 +109,9 @@ function CardFace({ def, cost, size, nameId }: { def: AdventurerDef; cost: numbe
           </span>
           {def.discount && (
             <span className={`adv-discount on-${def.discount.market}`} aria-hidden="true">
-              <MarketGlyph market={def.discount.market} />
+              <MarketGlyph market={def.discount.market === 'both' ? 'moonlit' : def.discount.market} />
               <span className="adv-discount-coin">−{def.discount.amount}</span>
-              <MarketGlyph market={def.discount.market} />
+              <MarketGlyph market={def.discount.market === 'both' ? 'daylight' : def.discount.market} />
             </span>
           )}
           {def.moon && (
@@ -124,7 +127,7 @@ function CardFace({ def, cost, size, nameId }: { def: AdventurerDef; cost: numbe
             ))}
           </span>
           <span className="adv-box" aria-hidden="true">
-            {def.scoring && <ScoringContent scoring={def.scoring} />}
+            {def.scoring && <ScoringContent scoring={def.scoring} stored={stored} />}
           </span>
         </>
       )}
@@ -132,16 +135,17 @@ function CardFace({ def, cost, size, nameId }: { def: AdventurerDef; cost: numbe
   );
 }
 
-function ScoringContent({ scoring }: { scoring: Scoring }) {
+function ScoringContent({ scoring, stored }: { scoring: Scoring; stored?: number }) {
   return (
     <>
-      {scoring.type === 'vial' ? (
-        <span className="adv-points adv-vial">
+      {scoring.type === 'treasury' ? (
+        <span className="adv-points adv-treasury">
           <svg viewBox="0 0 20 24" focusable="false">
-            <path d="M7.5 1.5H12.5V4.5H7.5Z" style={{ fill: 'var(--gold)', stroke: 'var(--ink)', strokeWidth: 1 }} />
-            <path d="M8 4.5H12V8.5Q18.5 11 18.5 16.5Q18.5 22.5 10 22.5Q1.5 22.5 1.5 16.5Q1.5 11 8 8.5Z" style={{ fill: 'var(--frame)', stroke: 'var(--ink)', strokeWidth: 1.2, strokeLinejoin: 'round' }} />
+            {/* a chest: domed gold lid over the box that holds the capacity number */}
+            <path d="M1.5 9.5Q1.5 2.5 10 2.5Q18.5 2.5 18.5 9.5Z" style={{ fill: 'var(--gold)', stroke: 'var(--ink)', strokeWidth: 1.2, strokeLinejoin: 'round' }} />
+            <path d="M1.5 9.5H18.5V22.5H1.5Z" style={{ fill: 'var(--frame)', stroke: 'var(--ink)', strokeWidth: 1.2, strokeLinejoin: 'round' }} />
           </svg>
-          <span>{scoring.capacity}</span>
+          <span>{stored === undefined ? scoring.capacity : `${stored}/${scoring.capacity}`}</span>
         </span>
       ) : (
         <span className="adv-points">{scoring.points}</span>

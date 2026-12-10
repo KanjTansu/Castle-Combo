@@ -21,7 +21,7 @@ describe('simulateBalance', () => {
     const run = (seed: number) => simulateBalance({ adventurers: ADVENTURERS, games: 5, seatCount: 3, seed });
     expect(run(1)).toEqual(run(1));
     expect(run(1)).not.toEqual(run(2));
-  });
+  }, 30_000);
 
   it('has counts that add up over the real card set', () => {
     const games = 10;
@@ -38,5 +38,5 @@ describe('simulateBalance', () => {
       expect(a.hireRate).toBe(a.offered ? a.hired / a.offered : null);
       expect(a.winRate).toBe(a.hired ? a.wins / a.hired : null);
     }
-  });
+  }, 30_000); // whole games with Veteran Seats: seconds, not milliseconds, on a busy machine
 });

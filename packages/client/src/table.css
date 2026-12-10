@@ -602,9 +602,9 @@ button.adv[aria-disabled='true'] { color: var(--card-text); cursor: not-allowed;
 /* one line per Effect; with two Effects each keeps to one line */
 .adv-line { display: block; max-width: 100%; }
 .adv-line + .adv-line, .adv-line:has(+ .adv-line) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.adv-vial svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.adv-vial { background: none; border-radius: 0; }
-.adv-vial span { position: relative; top: 12%; font-size: calc(var(--info-fs) * 1.1); }
+.adv-treasury svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.adv-treasury { background: none; border-radius: 0; }
+.adv-treasury span { position: relative; top: 12%; font-size: calc(var(--info-fs) * 1.1); }
 
 /* Discount ribbon: a notched band along the bottom edge of the portrait, in the colour of the market it discounts,
    with that market's tile on each side of a Silver coin showing the amount. No words, so it never overflows. */
@@ -629,6 +629,7 @@ button.adv[aria-disabled='true'] { color: var(--card-text); cursor: not-allowed;
 }
 .adv-discount.on-moonlit { --ribbon: var(--moonlit-edge); }
 .adv-discount.on-daylight { --ribbon: var(--daylight-edge); }
+.adv-discount.on-both { --ribbon: var(--gold); }
 .adv-discount svg { position: relative; width: calc(var(--cost-coin) * 0.42); height: calc(var(--cost-coin) * 0.42); }
 .adv-discount-coin {
   position: relative;
@@ -726,7 +727,7 @@ button.adv[aria-disabled='true'] { color: var(--card-text); cursor: not-allowed;
 .card-zoom .adv-cost { border-width: 4px; }
 .card-zoom .adv-moon { border-width: 3px; }
 .card-zoom .adv-box { padding: 4px; border-width: 2px; }
-.card-zoom .adv-vial span { font-size: calc(var(--info-fs) * 1.1); }
+.card-zoom .adv-treasury span { font-size: calc(var(--info-fs) * 1.1); }
 /* The enlarged card has room for the whole name: smaller type instead of an ellipsis. */
 .card-zoom .adv-name { font-size: calc(var(--card-w) * 0.075); }
 
@@ -765,7 +766,7 @@ button.adv[aria-disabled='true'] { color: var(--card-text); cursor: not-allowed;
 .final-cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--space-2) var(--space-4); }
 .final-card-row { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); }
 .final-card-name { flex: 1; min-width: 0; }
-.final-vial { color: var(--silver); font-size: var(--text-xs); }
+.final-treasury { color: var(--silver); font-size: var(--text-xs); }
 .final-card-points { font-family: var(--font-heading); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .final-extra { color: var(--text-muted); }
 .final-actions { display: flex; gap: var(--space-3); flex-wrap: wrap; align-items: center; justify-content: center; }

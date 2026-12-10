@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyAction, createGame, finalScores, legalActions, previewPlacement, projectedScores, turnsUntilMoonfall, type AdventurerDef, type GameState, type PlaceAction, type SeatState } from './index.ts';
+import { applyAction, createGame, finalScores, hireCost, legalActions, previewPlacement, projectedScores, turnsUntilMoonfall, type AdventurerDef, type GameState, type PlaceAction, type SeatState } from './index.ts';
 
 const cards = (market: 'moonlit' | 'daylight', n: number): AdventurerDef[] =>
   Array.from({ length: n }, (_, i) => ({ id: `${market}-${i + 1}`, market, cost: 0 }));
@@ -542,19 +542,19 @@ describe('finalScores', () => {
     expect(pointsOf(guild, 'pair')).toBe(6);
   });
 
-  it('stores leftover Silver on Vials up to their capacity, 1 point each', () => {
+  it('stores leftover Silver on Treasuries up to their capacity, 1 point each', () => {
     const [score] = scoresFor(
       [
-        [card('big', [], { type: 'vial', capacity: 3 }), 0, 0],
-        [card('small', [], { type: 'vial', capacity: 2 }), 0, 1],
+        [card('big', [], { type: 'treasury', capacity: 3 }), 0, 0],
+        [card('small', [], { type: 'treasury', capacity: 2 }), 0, 1],
       ],
       { silver: 7 },
     );
     expect(score.adventurers).toEqual([
-      { adventurerId: 'big', points: 3, vialSilver: 3 },
-      { adventurerId: 'small', points: 2, vialSilver: 2 },
+      { adventurerId: 'big', points: 3, treasurySilver: 3 },
+      { adventurerId: 'small', points: 2, treasurySilver: 2 },
     ]);
-    expect(scoresFor([[card('big', [], { type: 'vial', capacity: 3 }), 0, 0]], { silver: 1 })[0].total).toBe(1);
+    expect(scoresFor([[card('big', [], { type: 'treasury', capacity: 3 }), 0, 0]], { silver: 1 })[0].total).toBe(1);
   });
 
   it('adds 1 point per Charm to the adventurers\' points', () => {
@@ -571,16 +571,16 @@ describe('finalScores', () => {
 
 describe('projection', () => {
   const scorer: AdventurerDef = { id: 'scorer', market: 'daylight', cost: 4, suits: ['hunters'], ability: [{ to: 'self', silver: 2, charms: 1 }], scoring: { type: 'per', points: 3, suit: 'hunters' } };
-  const vial: AdventurerDef = { id: 'vial', market: 'moonlit', cost: 0, scoring: { type: 'vial', capacity: 20 } };
+  const treasury: AdventurerDef = { id: 'treasury', market: 'moonlit', cost: 0, scoring: { type: 'treasury', capacity: 20 } };
   const table = () => {
-    const { state, seat } = tableWith([scorer, ...cards('daylight', 2)], [vial, ...cards('moonlit', 3)]);
-    state.seats[seat].guild.push({ adventurerId: 'vial', row: 0, col: 0 });
+    const { state, seat } = tableWith([scorer, ...cards('daylight', 2)], [treasury, ...cards('moonlit', 3)]);
+    state.seats[seat].guild.push({ adventurerId: 'treasury', row: 0, col: 0 });
     return { state, seat };
   };
 
   it("projects every Seat's score as its final score if the game ended now", () => {
     const { state, seat } = table();
-    // 15 Silver on the Vial + 2 Charms; the other Seat has only its 2 Charms.
+    // 15 Silver on the Treasury + 2 Charms; the other Seat has only its 2 Charms.
     expect(projectedScores(state)).toEqual([0, 1].map((s) => (s === seat ? 17 : 2)));
     expect(projectedScores(state)).toEqual(finalScores(state).map((s) => s.total));
   });
@@ -589,7 +589,7 @@ describe('projection', () => {
     const { state, seat } = table();
     const action: PlaceAction = { type: 'hire', adventurerId: 'scorer', row: 0, col: 1 };
     const preview = previewPlacement(state, seat, action);
-    // Pays 4, gains 2 Silver and 1 Charm: Vial 13 + Charms 3 + 3 points for the Hunter.
+    // Pays 4, gains 2 Silver and 1 Charm: Treasury 13 + Charms 3 + 3 points for the Hunter.
     expect(preview).toEqual({ silver: 2, charms: 1, projectedScore: 19, scoreChange: 2 });
     const next = play(state, seat, action);
     expect(projectedScores(next)[seat]).toBe(preview.projectedScore);
@@ -599,6 +599,139 @@ describe('projection', () => {
 
   it('previews a Bottled curse as its 6 Silver and 2 Charms', () => {
     const { state, seat } = table();
-    expect(previewPlacement(state, seat, { type: 'bottle', adventurerId: 'scorer', row: 0, col: 1 })).toEqual({ silver: 6, charms: 2, projectedScore: 24, scoreChange: 7 }); // the Vial holds only 20 of the 21 Silver
+    expect(previewPlacement(state, seat, { type: 'bottle', adventurerId: 'scorer', row: 0, col: 1 })).toEqual({ silver: 6, charms: 2, projectedScore: 24, scoreChange: 7 }); // the Treasury holds only 20 of the 21 Silver
+  });
+});
+
+describe('Treasuries', () => {
+  const chest = (id: string, capacity: number, points?: number, ability?: AdventurerDef['ability']): AdventurerDef => ({ id, market: 'moonlit', cost: 0, ability, scoring: { type: 'treasury', capacity, ...(points && { points }) } });
+  const filler: AdventurerDef = { id: 'filler', market: 'daylight', cost: 0, ability: [{ to: 'self', fill: 2 }] };
+  // Seat 0 holds these Treasuries in one row, each with Silver already stored on it.
+  const scoresOf = (chests: [AdventurerDef, number?][], silver: number, rival: Partial<SeatState> = {}) => {
+    const state = createGame({ seatCount: 2, adventurers: chests.map(([def]) => def) }, 1);
+    state.seats[0] = { guild: chests.map(([def, stored], col) => ({ adventurerId: def.id, row: 0, col, ...(stored && { stored }) })), silver, charms: 0 };
+    state.seats[1] = { guild: [], silver: 0, charms: 0, ...rival };
+    return finalScores(state);
+  };
+
+  it('fills every face-up Treasury in the hiring Guild from the supply, losing what does not fit', () => {
+    const { state, seat } = tableWith([filler, ...cards('daylight', 2)], [chest('big', 5), chest('small', 1), chest('cursed', 5), ...cards('moonlit', 3)]);
+    state.seats[seat].guild.push({ adventurerId: 'big', row: 0, col: 0 }, { adventurerId: 'small', row: 0, col: 1 }, { adventurerId: 'cursed', row: 0, col: 2, bottled: true });
+    const next = play(state, seat, { type: 'hire', adventurerId: 'filler', row: 1, col: 0 });
+    expect(next.seats[seat].guild.map((p) => p.stored)).toEqual([2, 1, undefined, undefined]);
+    expect(next.seats.map((s) => s.silver)).toEqual([15, 15]);
+    expect(next.seats[1 - seat].guild).toEqual([]);
+  });
+
+  it('fills the Treasury that has the ability itself', () => {
+    const self: AdventurerDef = { ...chest('self', 5, undefined, [{ to: 'self', fill: 2 }]), market: 'daylight' };
+    const { state, seat } = tableWith([self, ...cards('daylight', 2)]);
+    expect(play(state, seat, { type: 'hire', adventurerId: 'self', row: 1, col: 1 }).seats[seat].guild[0].stored).toBe(2);
+  });
+
+  it('cannot spend stored Silver on a hire', () => {
+    const { state, seat } = tableWith([{ id: 'd-3', market: 'daylight', cost: 3 }, ...cards('daylight', 2)], [chest('full', 5), ...cards('moonlit', 3)]);
+    state.seats[seat].guild.push({ adventurerId: 'full', row: 0, col: 0, stored: 5 });
+    state.seats[seat].silver = 2;
+    expect(hires(state, seat).some((a) => a.adventurerId === 'd-3')).toBe(false);
+  });
+
+  it('scores each Treasury its own points per stored Silver, default 1', () => {
+    const [score] = scoresOf([[chest('rich', 4, 2), 3], [chest('plain', 4), 1]], 0);
+    expect(score.adventurers).toEqual([
+      { adventurerId: 'rich', points: 6, treasurySilver: 3 },
+      { adventurerId: 'plain', points: 1, treasurySilver: 1 },
+    ]);
+  });
+
+  it('puts leftover Silver only in the room that is left, best points per Silver first', () => {
+    // plain has room for 3, rich for 1: 3 Silver go 1 to rich, then 2 to plain.
+    const [score] = scoresOf([[chest('plain', 4), 1], [chest('rich', 4, 2), 3]], 3);
+    expect(score.adventurers).toEqual([
+      { adventurerId: 'plain', points: 3, treasurySilver: 3 },
+      { adventurerId: 'rich', points: 8, treasurySilver: 4 },
+    ]);
+    expect(score).toMatchObject({ total: 11, silver: 3 });
+  });
+
+  it('breaks ties on Silver in hand, not on Silver an ability stored', () => {
+    const scores = scoresOf([[chest('c', 9), 3]], 1, { charms: 4, silver: 2 });
+    expect(scores.map((s) => [s.total, s.silver, s.winner])).toEqual([
+      [4, 1, false],
+      [4, 2, true],
+    ]);
+  });
+
+  it('previews a fill through the projected score, not as Silver gained', () => {
+    const { state, seat } = tableWith([filler, ...cards('daylight', 2)], [chest('rich', 4, 2), ...cards('moonlit', 3)]);
+    state.seats[seat].guild.push({ adventurerId: 'rich', row: 0, col: 0 });
+    state.seats[seat].silver = 0;
+    // 2 Silver land on a 2-point Treasury: +4.
+    expect(previewPlacement(state, seat, { type: 'hire', adventurerId: 'filler', row: 0, col: 1 })).toEqual({ silver: 0, charms: 0, projectedScore: 6, scoreChange: 4 });
+  });
+});
+
+describe('counting cells, costs and Bottled curses', () => {
+  const priced = (id: string, cost: number, extra: Partial<AdventurerDef> = {}): AdventurerDef => ({ id, market: 'moonlit', cost, ...extra });
+  const gainer = (per: NonNullable<AdventurerDef['ability']>[number]['per']): AdventurerDef => ({ id: 'gainer', market: 'daylight', cost: 0, ability: [{ to: 'self', silver: 1, per }] });
+  // The hiring Seat already holds a 0-cost card, a 5-cost card and a Bottled curse that would cost 0; the gainer costs 0.
+  const silverAfter = (per: Parameters<typeof gainer>[0]) => {
+    const { state, seat } = tableWith([gainer(per), ...cards('daylight', 2)], [priced('cheap', 0), priced('dear', 5), priced('curse', 0), ...cards('moonlit', 3)]);
+    state.seats[seat].guild.push({ adventurerId: 'cheap', row: 0, col: 0 }, { adventurerId: 'dear', row: 0, col: 1 }, { adventurerId: 'curse', row: 0, col: 2, bottled: true });
+    return play(state, seat, { type: 'hire', adventurerId: 'gainer', row: 1, col: 0 }).seats[seat].silver - 15;
+  };
+
+  it('gains per filled Guild cell, counting itself and Bottled curses, or per empty cell', () => {
+    expect(silverAfter({ cells: 'filled' })).toBe(4);
+    expect(silverAfter({ cells: 'empty' })).toBe(5);
+  });
+
+  it('gains per face-up adventurer by printed cost, counting itself but not Bottled curses', () => {
+    expect(silverAfter({ costAtMost: 1 })).toBe(2);
+    expect(silverAfter({ costAtLeast: 5 })).toBe(1);
+  });
+
+  const pointsFor = (scoring: AdventurerDef['scoring'], bottled: number) => {
+    const defs = [priced('scorer', 5, { scoring }), priced('cheap', 1), priced('dear', 6), priced('curse-1', 0), priced('curse-2', 0)];
+    const state = createGame({ seatCount: 1, adventurers: defs }, 1);
+    state.seats[0].guild = defs.slice(0, 3 + bottled).map((d, i) => ({ adventurerId: d.id, row: Math.floor(i / 3), col: i % 3, ...(i >= 3 && { bottled: true as const }) }));
+    return finalScores(state)[0].adventurers[0].points;
+  };
+
+  it('scores per adventurer by printed cost, counting itself but not Bottled curses', () => {
+    expect(pointsFor({ type: 'per', points: 2, costAtLeast: 5 }, 2)).toBe(4);
+    expect(pointsFor({ type: 'per', points: 2, costAtMost: 1 }, 2)).toBe(2);
+  });
+
+  it('scores per Bottled curse', () => {
+    expect(pointsFor({ type: 'per', points: 2, bottled: true }, 2)).toBe(4);
+    expect(pointsFor({ type: 'per', points: 2, bottled: true }, 0)).toBe(0);
+  });
+
+  it('scores a flat bonus when the Guild has at least one Bottled curse', () => {
+    expect(pointsFor({ type: 'cursed', points: 6 }, 0)).toBe(0);
+    expect(pointsFor({ type: 'cursed', points: 6 }, 1)).toBe(6);
+    expect(pointsFor({ type: 'cursed', points: 6 }, 2)).toBe(6);
+  });
+});
+
+describe('a discount for both markets', () => {
+  const defs: AdventurerDef[] = [
+    { id: 'both', market: 'moonlit', cost: 2, discount: { market: 'both', amount: 1 } },
+    { id: 'day-2', market: 'moonlit', cost: 0, discount: { market: 'daylight', amount: 2 } },
+    { id: 'm', market: 'moonlit', cost: 3 },
+    { id: 'd', market: 'daylight', cost: 3 },
+    { id: 'd-2', market: 'daylight', cost: 2 },
+  ];
+  const guild = [{ adventurerId: 'both', row: 0, col: 0 }];
+
+  it('lowers the cost of hires from either market', () => {
+    expect([hireCost(defs, guild, 'm'), hireCost(defs, guild, 'd')]).toEqual([2, 2]);
+  });
+
+  it('stacks with other discounts, never below 0, and does not lower its own hire', () => {
+    const two = [...guild, { adventurerId: 'day-2', row: 0, col: 1 }];
+    expect([hireCost(defs, two, 'd'), hireCost(defs, two, 'd-2'), hireCost(defs, two, 'm')]).toEqual([0, 0, 2]);
+    expect(hireCost(defs, [], 'both')).toBe(2);
   });
 });

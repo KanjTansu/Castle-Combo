@@ -12,6 +12,20 @@ const HOME: Record<Suit, Market> = {
 const MARKETS = ['moonlit', 'daylight'];
 const positive = (n: unknown) => Number.isInteger(n) && (n as number) > 0;
 
+// One thing to count: a Suit, a market, Bottled curses, a cost limit or (abilities only) Guild cells.
+const expectCount = (count: Record<string, unknown>, id: string, ability: boolean) => {
+  expect(Object.keys(count), id).toHaveLength(1);
+  const [[key, value]] = Object.entries(count);
+  if (key === 'suit') expect(SUITS, id).toContain(value);
+  else if (key === 'market') expect(MARKETS, id).toContain(value);
+  else if (key === 'bottled') expect(value, id).toBe(true);
+  else if (key === 'cells' && ability) expect(['filled', 'empty'], id).toContain(value);
+  else {
+    expect(['costAtMost', 'costAtLeast'], id).toContain(key);
+    expect(Number.isInteger(value) && (value as number) >= 0, id).toBe(true);
+  }
+};
+
 describe('the adventurer set', () => {
   it('has 78 adventurers with unique ids, 39 per market', () => {
     expect(ADVENTURERS).toHaveLength(78);
@@ -48,14 +62,11 @@ describe('the adventurer set', () => {
       expect(a.ability?.length, a.id).toBeGreaterThan(0);
       for (const e of a.ability!) {
         expect(['self', 'neighbor', 'opponents'], a.id).toContain(e.to);
-        expect(positive(e.silver) || positive(e.charms), a.id).toBe(true);
-        for (const n of [e.silver, e.charms]) expect(n === undefined || positive(n), a.id).toBe(true);
-        if (e.per) {
-          expect(Object.keys(e.per), a.id).toHaveLength(1);
-          if ('suit' in e.per) expect(SUITS, a.id).toContain(e.per.suit);
-          else if ('market' in e.per) expect(MARKETS, a.id).toContain(e.per.market);
-          else expect(e.per, a.id).toEqual({ bottled: true });
-        }
+        expect(positive(e.silver) || positive(e.charms) || positive(e.fill), a.id).toBe(true);
+        for (const n of [e.silver, e.charms, e.fill]) expect(n === undefined || positive(n), a.id).toBe(true);
+        // a fill is its own line on the card: a fixed amount on the hiring player's own Treasuries
+        if (e.fill) expect([e.to, e.per, e.silver, e.charms], a.id).toEqual(['self', undefined, undefined, undefined]);
+        if (e.per) expectCount(e.per, a.id, true);
       }
     }
   });
@@ -63,11 +74,17 @@ describe('the adventurer set', () => {
   it('gives every adventurer a scoring condition from a supported family', () => {
     for (const a of ADVENTURERS) {
       const s = a.scoring!;
-      expect(['per', 'distinct', 'missing', 'sets', 'vial'], a.id).toContain(s?.type);
-      expect(positive(s.type === 'vial' ? s.capacity : s.points), a.id).toBe(true);
+      expect(['per', 'cursed', 'distinct', 'missing', 'sets', 'treasury'], a.id).toContain(s?.type);
+      expect(positive(s.type === 'treasury' ? s.capacity : s.points), a.id).toBe(true);
       if ((s.type === 'per' || s.type === 'distinct') && s.area) expect(['row', 'column', 'cross'], a.id).toContain(s.area);
-      // counting every adventurer is a flat bonus with no synergy: per always names a Suit or a market
-      if (s.type === 'per') expect('suit' in s ? SUITS : ['moonlit', 'daylight'], a.id).toContain('suit' in s ? s.suit : s.market);
+      // counting every adventurer is a flat bonus with no synergy: per always names what it counts
+      if (s.type === 'per') {
+        const { type, points, area, ...count } = s;
+        expectCount(count, a.id, false);
+        // a cost limit or Bottled curses count the whole Guild
+        if (!('suit' in s) && !('market' in s)) expect(area, a.id).toBeUndefined();
+      }
+      if (s.type === 'treasury') expect(s.points === undefined || positive(s.points), a.id).toBe(true);
       if (s.type === 'missing' && s.suit) expect(SUITS, a.id).toContain(s.suit);
       if (s.type === 'sets') {
         expect(s.suits.length, a.id).toBeGreaterThanOrEqual(2);
@@ -79,7 +96,7 @@ describe('the adventurer set', () => {
   it('keeps discounts and Moon icons to real markets and whole Silver', () => {
     for (const a of ADVENTURERS) {
       if (a.discount) {
-        expect(MARKETS, a.id).toContain(a.discount.market);
+        expect([...MARKETS, 'both'], a.id).toContain(a.discount.market);
         expect(positive(a.discount.amount), a.id).toBe(true);
       }
       if (a.moon) expect(MARKETS, a.id).toContain(a.moon);

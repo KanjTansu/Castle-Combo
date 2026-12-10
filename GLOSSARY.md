@@ -83,11 +83,11 @@ A card hired from a market, with a cost, an immediate ability and an end-game sc
 _Avoid_: Merchant, character, card (when meaning a hired adventurer)
 
 **Ability**:
-What an adventurer does once, at the moment it is hired face up: it gives Silver or Charms. Printed on the top half of the card. Shown in Thai as ความสามารถ.
+What an adventurer does once, at the moment it is hired face up: it gives Silver or Charms, or puts Silver from the supply on the Treasuries in its Guild. Printed on the top half of the card. Shown in Thai as ความสามารถ.
 _Avoid_: Effect, power, scoring (when meaning the immediate gain)
 
 **Scoring condition**:
-How an adventurer earns points at game end, printed on the bottom half of the card. A scoring condition that counts adventurers always names which ones: a Suit, a market, or distinct Suits; none counts every adventurer. Shown in Thai as เงื่อนไขแต้ม.
+How an adventurer earns points at game end, printed on the bottom half of the card. A scoring condition that counts cards always names which ones: a Suit, a market, distinct Suits, a printed cost limit, or Bottled curses; none counts every adventurer. Shown in Thai as เงื่อนไขแต้ม.
 _Avoid_: Ability (when meaning end-game points), objective
 
 **Guild**:
@@ -106,6 +106,6 @@ _Avoid_: Shield, type, faction, profession
 An adventurer's row and column in its Guild taken together, with the adventurer itself counted once.
 _Avoid_: Plus, row-and-column
 
-**Vial**:
-A scoring condition that stores leftover Silver on an adventurer at game end, up to its printed capacity; stored Silver still counts for the tie-break. Shown in Thai as ขวดยา.
-_Avoid_: Purse
+**Treasury**:
+A scoring condition that holds Silver on an adventurer, up to its printed capacity, and scores its printed points for each Silver held. An ability can put Silver from the supply on it during the game: that Silver is locked, so it cannot pay for a hire and does not count for the tie-break. At game end, leftover Silver fills the room that is left, the Treasury with the most points per Silver first; that Silver still counts for the tie-break. Shown in Thai as คลัง.
+_Avoid_: Purse, Vial

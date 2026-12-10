@@ -37,6 +37,10 @@ describe('effectTokens', () => {
     [{ to: 'self', silver: 1, per: { suit: 'seers' } }, [text('ได้ '), silver, text(' 1 ต่อ '), seers]],
     [{ to: 'self', silver: 1, per: { market: 'daylight' } }, [text('ได้ '), silver, text(' 1 ต่อ '), { type: 'market', market: 'daylight' }]],
     [{ to: 'self', charms: 1, per: { bottled: true } }, [text('ได้ '), charm, text(' 1 ต่อ '), { type: 'bottle' }]],
+    [{ to: 'self', silver: 1, per: { cells: 'empty' } }, [text('ได้ '), silver, text(' 1 ต่อ ช่องว่าง')]],
+    [{ to: 'self', silver: 1, per: { cells: 'filled' } }, [text('ได้ '), silver, text(' 1 ต่อ ช่องที่มีการ์ด')]],
+    [{ to: 'self', silver: 1, per: { costAtMost: 1 } }, [text('ได้ '), silver, text(' 1 ต่อ การ์ดราคา ≤ 1')]],
+    [{ to: 'self', fill: 2 }, [text('เติม '), silver, text(' 2 ลงคลังทุกใบ')]],
   ];
   it.each(cases)('%j', (effect, tokens) => {
     expect(effectTokens(effect)).toEqual(tokens);
@@ -66,7 +70,12 @@ describe('scoringTokens', () => {
     [{ type: 'missing', points: 4, suit: 'hunters' }, [text('ถ้าไม่มี '), hunters, text(' ในกิลด์')]],
     [{ type: 'sets', points: 4, suits: ['seers', 'hunters'] }, [text('ต่อชุด '), seers, hunters]],
     [{ type: 'sets', points: 3, suits: ['hunters', 'hunters'] }, [text('ต่อชุด '), hunters, hunters]],
-    [{ type: 'vial', capacity: 4 }, [text('เก็บ '), silver, text(' ได้ 4 ละ 1 แต้ม')]],
+    [{ type: 'treasury', capacity: 4 }, [text('เก็บ '), silver, text(' ได้ 4 ละ 1 แต้ม')]],
+    [{ type: 'treasury', capacity: 4, points: 2 }, [text('เก็บ '), silver, text(' ได้ 4 ละ 2 แต้ม')]],
+    [{ type: 'per', points: 2, bottled: true }, [text('ต่อ '), { type: 'bottle' }, text(' ในกิลด์')]],
+    [{ type: 'per', points: 2, costAtLeast: 5 }, [text('ต่อ การ์ดราคา ≥ 5 ในกิลด์')]],
+    [{ type: 'per', points: 2, costAtMost: 1 }, [text('ต่อ การ์ดราคา ≤ 1 ในกิลด์')]],
+    [{ type: 'cursed', points: 6 }, [text('ถ้ามี '), { type: 'bottle' }, text(' ในกิลด์')]],
   ];
   it.each(cases)('%j', (scoring, tokens) => {
     expect(scoringTokens(scoring)).toEqual(tokens);
