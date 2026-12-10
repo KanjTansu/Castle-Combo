@@ -87,7 +87,7 @@ What an adventurer does once, at the moment it is hired face up: it gives Silver
 _Avoid_: Effect, power, scoring (when meaning the immediate gain)
 
 **Scoring condition**:
-How an adventurer earns points at game end, printed on the bottom half of the card. A scoring condition that counts cards always names which ones: a Suit, a market, distinct Suits, a printed cost limit, or Bottled curses; none counts every adventurer. Shown in Thai as เงื่อนไขแต้ม.
+How an adventurer earns points at game end, printed on the bottom half of the card. A scoring condition that counts cards always names which ones: a Suit, a market, distinct Suits, a printed cost limit, adventurers with a discount, or Bottled curses; none counts every adventurer. Shown in Thai as เงื่อนไขแต้ม.
 _Avoid_: Ability (when meaning end-game points), objective
 
 **Guild**:

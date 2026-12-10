@@ -703,6 +703,14 @@ describe('counting cells, costs and Bottled curses', () => {
     expect(pointsFor({ type: 'per', points: 2, costAtMost: 1 }, 2)).toBe(2);
   });
 
+  it('scores per face-up adventurer with a discount, counting itself but not Bottled curses', () => {
+    const disc = (id: string) => priced(id, 2, { discount: { market: 'moonlit', amount: 1 } });
+    const defs = [{ ...disc('scorer'), scoring: { type: 'per', points: 2, discount: true } as const }, disc('other'), priced('plain', 2), disc('curse')];
+    const state = createGame({ seatCount: 1, adventurers: defs }, 1);
+    state.seats[0].guild = defs.map((d, i) => ({ adventurerId: d.id, row: 0, col: i, ...(i === 3 && { bottled: true as const }) }));
+    expect(finalScores(state)[0].adventurers[0].points).toBe(4);
+  });
+
   it('scores per Bottled curse', () => {
     expect(pointsFor({ type: 'per', points: 2, bottled: true }, 2)).toBe(4);
     expect(pointsFor({ type: 'per', points: 2, bottled: true }, 0)).toBe(0);

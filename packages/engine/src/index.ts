@@ -4,9 +4,9 @@ export type Market = 'moonlit' | 'daylight';
 
 export type Suit = 'seers' | 'alchemists' | 'enchanters' | 'hunters' | 'mercenaries' | 'smiths';
 
-// Which cards of a Guild something counts: a Suit, a market, a printed cost limit (not the discounted cost), or Bottled curses.
+// Which cards of a Guild something counts: a Suit, a market, a printed cost limit (not the discounted cost), a discount, or Bottled curses.
 // A Bottled curse counts only as a Bottled curse.
-export type Count = { suit: Suit } | { market: Market } | { bottled: true } | { costAtMost: number } | { costAtLeast: number };
+export type Count = { suit: Suit } | { market: Market } | { bottled: true } | { costAtMost: number } | { costAtLeast: number } | { discount: true };
 
 // One part of an adventurer's ability, applied right after placement: who gains, how much, and optionally per what.
 export interface Effect {
@@ -209,6 +209,7 @@ function counts(adventurers: AdventurerDef[], p: Placement, per: Count): boolean
   const def = adventurers.find((a) => a.id === p.adventurerId)!;
   if ('suit' in per) return !!def.suits?.includes(per.suit);
   if ('market' in per) return def.market === per.market;
+  if ('discount' in per) return !!def.discount;
   return 'costAtMost' in per ? def.cost <= per.costAtMost : def.cost >= per.costAtLeast;
 }
 

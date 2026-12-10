@@ -570,6 +570,7 @@ button.adv[aria-disabled='true'] { color: var(--card-text); cursor: not-allowed;
   grid-row: 4;
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: var(--space-1);
   min-width: 0;
   margin: 0 var(--space-1) var(--space-1);
@@ -598,7 +599,7 @@ button.adv[aria-disabled='true'] { color: var(--card-text); cursor: not-allowed;
   line-height: 1;
   border-radius: 50%;
 }
-.adv-condition { flex: 1; min-width: 0; text-align: left; }
+.adv-condition { min-width: 0; text-align: center; }
 /* one line per Effect; with two Effects each keeps to one line */
 .adv-line { display: block; max-width: 100%; }
 .adv-line + .adv-line, .adv-line:has(+ .adv-line) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

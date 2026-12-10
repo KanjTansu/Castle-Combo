@@ -4,6 +4,7 @@ import { abilityTokens, effectTokens, fillTemplate, scoringTokens, type Token } 
 
 const text = (t: string) => ({ type: 'text', text: t }) as const;
 const silver = { type: 'resource', resource: 'silver' } as const;
+const card = { type: 'card' } as const;
 const charm = { type: 'resource', resource: 'charm' } as const;
 const seers = { type: 'suit', suit: 'seers' } as const;
 const hunters = { type: 'suit', suit: 'hunters' } as const;
@@ -39,7 +40,7 @@ describe('effectTokens', () => {
     [{ to: 'self', charms: 1, per: { bottled: true } }, [text('ได้ '), charm, text(' 1 ต่อ '), { type: 'bottle' }]],
     [{ to: 'self', silver: 1, per: { cells: 'empty' } }, [text('ได้ '), silver, text(' 1 ต่อ ช่องว่าง')]],
     [{ to: 'self', silver: 1, per: { cells: 'filled' } }, [text('ได้ '), silver, text(' 1 ต่อ ช่องที่มีการ์ด')]],
-    [{ to: 'self', silver: 1, per: { costAtMost: 1 } }, [text('ได้ '), silver, text(' 1 ต่อ การ์ดราคา ≤ 1')]],
+    [{ to: 'self', silver: 1, per: { costAtMost: 1 } }, [text('ได้ '), silver, text(' 1 ต่อ '), card, silver, text(' ≤ 1')]],
     [{ to: 'self', fill: 2 }, [text('เติม '), silver, text(' 2 ลงคลังทุกใบ')]],
   ];
   it.each(cases)('%j', (effect, tokens) => {
@@ -58,24 +59,25 @@ describe('scoringTokens', () => {
   const grid = (scope: 'row' | 'column' | 'cross') => ({ type: 'grid', scope }) as const;
   const kinds = { type: 'kinds' } as const;
   const cases: [Scoring, Token[]][] = [
-    [{ type: 'per', points: 2, suit: 'seers' }, [text('ต่อ '), seers, text(' ในกิลด์')]],
+    [{ type: 'per', points: 2, suit: 'seers' }, [text('ต่อ '), seers]],
     [{ type: 'per', points: 2, suit: 'hunters', area: 'row' }, [text('ต่อ '), hunters, text(' '), grid('row')]],
     [{ type: 'per', points: 2, suit: 'seers', area: 'column' }, [text('ต่อ '), seers, text(' '), grid('column')]],
     [{ type: 'per', points: 2, suit: 'hunters', area: 'cross' }, [text('ต่อ '), hunters, text(' '), grid('cross')]],
     [{ type: 'per', points: 1, market: 'moonlit', area: 'cross' }, [text('ต่อ '), { type: 'market', market: 'moonlit' }, text(' '), grid('cross')]],
-    [{ type: 'distinct', points: 1 }, [text('ต่อ '), kinds, text(' ในกิลด์')]],
+    [{ type: 'distinct', points: 1 }, [text('ต่อ '), kinds]],
     [{ type: 'distinct', points: 2, area: 'row' }, [text('ต่อ '), kinds, text(' '), grid('row')]],
     [{ type: 'distinct', points: 1, area: 'cross' }, [text('ต่อ '), kinds, text(' '), grid('cross')]],
-    [{ type: 'missing', points: 1 }, [text('ต่ออาชีพที่ไม่มีในกิลด์')]],
-    [{ type: 'missing', points: 4, suit: 'hunters' }, [text('ถ้าไม่มี '), hunters, text(' ในกิลด์')]],
-    [{ type: 'sets', points: 4, suits: ['seers', 'hunters'] }, [text('ต่อชุด '), seers, hunters]],
-    [{ type: 'sets', points: 3, suits: ['hunters', 'hunters'] }, [text('ต่อชุด '), hunters, hunters]],
-    [{ type: 'treasury', capacity: 4 }, [text('เก็บ '), silver, text(' ได้ 4 ละ 1 แต้ม')]],
-    [{ type: 'treasury', capacity: 4, points: 2 }, [text('เก็บ '), silver, text(' ได้ 4 ละ 2 แต้ม')]],
-    [{ type: 'per', points: 2, bottled: true }, [text('ต่อ '), { type: 'bottle' }, text(' ในกิลด์')]],
-    [{ type: 'per', points: 2, costAtLeast: 5 }, [text('ต่อ การ์ดราคา ≥ 5 ในกิลด์')]],
-    [{ type: 'per', points: 2, costAtMost: 1 }, [text('ต่อ การ์ดราคา ≤ 1 ในกิลด์')]],
-    [{ type: 'cursed', points: 6 }, [text('ถ้ามี '), { type: 'bottle' }, text(' ในกิลด์')]],
+    [{ type: 'missing', points: 1 }, [text('ต่อ '), { type: 'missing' }]],
+    [{ type: 'missing', points: 4, suit: 'hunters' }, [text('ถ้าไม่มี '), hunters]],
+    [{ type: 'sets', points: 4, suits: ['seers', 'hunters'] }, [text('ต่อ '), seers, hunters]],
+    [{ type: 'sets', points: 3, suits: ['hunters', 'hunters'] }, [text('ต่อ '), hunters, hunters]],
+    [{ type: 'treasury', capacity: 4 }, [silver, text(' ละ 1')]],
+    [{ type: 'treasury', capacity: 4, points: 2 }, [silver, text(' ละ 2')]],
+    [{ type: 'per', points: 2, bottled: true }, [text('ต่อ '), { type: 'bottle' }]],
+    [{ type: 'per', points: 2, costAtLeast: 5 }, [text('ต่อ '), card, silver, text(' ≥ 5')]],
+    [{ type: 'per', points: 2, costAtMost: 1 }, [text('ต่อ '), card, silver, text(' ≤ 1')]],
+    [{ type: 'per', points: 2, discount: true }, [text('ต่อ '), { type: 'discount' }]],
+    [{ type: 'cursed', points: 6 }, [text('ถ้ามี '), { type: 'bottle' }]],
   ];
   it.each(cases)('%j', (scoring, tokens) => {
     expect(scoringTokens(scoring)).toEqual(tokens);

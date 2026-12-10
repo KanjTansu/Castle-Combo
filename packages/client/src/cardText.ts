@@ -12,6 +12,9 @@ export type Token =
   | { type: 'market'; market: Market }
   | { type: 'bottle' }
   | { type: 'kinds' }
+  | { type: 'missing' }
+  | { type: 'card' }
+  | { type: 'discount' }
   | { type: 'moon' };
 
 type Icon = Exclude<Token, { type: 'text' }>;
@@ -44,13 +47,15 @@ const silver: Icon = { type: 'resource', resource: 'silver' };
 const charm: Icon = { type: 'resource', resource: 'charm' };
 const suitIcon = (suit: Suit): Icon => ({ type: 'suit', suit });
 
-/** What is counted: an icon for a Suit, a market or Bottled curses; words for a cost limit or Guild cells. */
+/** What is counted: an icon for a Suit, a market, a discount or Bottled curses; a card and coin for a cost limit; words for Guild cells. */
 function countSlot(count: NonNullable<Effect['per']>): Slot {
   if ('suit' in count) return suitIcon(count.suit);
   if ('market' in count) return { type: 'market', market: count.market };
   if ('bottled' in count) return { type: 'bottle' };
+  if ('discount' in count) return { type: 'discount' };
   if ('cells' in count) return th.card.cells[count.cells];
-  return 'costAtMost' in count ? fillTemplate(th.card.costAtMost, { n: count.costAtMost }) : fillTemplate(th.card.costAtLeast, { n: count.costAtLeast });
+  const cost = { card: { type: 'card' } as const, res: silver };
+  return 'costAtMost' in count ? fillTemplate(th.card.costAtMost, { ...cost, n: count.costAtMost }) : fillTemplate(th.card.costAtLeast, { ...cost, n: count.costAtLeast });
 }
 
 /** One ability part: who gains, Silver and/or Charms, and what it counts; or a fill of the Treasuries. */
@@ -90,10 +95,10 @@ export function scoringTokens(scoring: Scoring): Token[] {
         ...(scoring.area && { grid: { type: 'grid', scope: scoring.area } as const }),
       });
     case 'missing':
-      return scoring.suit ? fillTemplate(s.missingSuit, { suit: suitIcon(scoring.suit) }) : fillTemplate(s.missingAny, {});
+      return scoring.suit ? fillTemplate(s.missingSuit, { suit: suitIcon(scoring.suit) }) : fillTemplate(s.missingAny, { missing: { type: 'missing' } });
     case 'sets':
       return fillTemplate(s.sets, { set: scoring.suits.map(suitIcon) });
     case 'treasury':
-      return fillTemplate(s.treasury, { res: silver, cap: scoring.capacity, n: scoring.points ?? 1 });
+      return fillTemplate(s.treasury, { res: silver, n: scoring.points ?? 1 });
   }
 }
