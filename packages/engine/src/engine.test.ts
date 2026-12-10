@@ -16,13 +16,12 @@ describe('createGame', () => {
     expect(state.moon).toBe('daylight');
   });
 
-  it('gives every Seat 15 Silver and 2 Charms', () => {
-    const state = createGame({ seatCount: 3, adventurers }, 42);
-    expect(state.seats.map((s) => [s.silver, s.charms])).toEqual([
-      [15, 2],
-      [15, 2],
-      [15, 2],
-    ]);
+  it('gives every Seat 15 Silver and 2 Charms, and the Seat that opens the Rounds 1 Charm more', () => {
+    // Between them these seeds let every Seat of a 3-Seat Table open.
+    const games = [1, 2, 3, 4, 5, 6, 7, 8].map((seed) => createGame({ seatCount: 3, adventurers }, seed));
+    expect(new Set(games.map((g) => g.firstSeat))).toEqual(new Set([0, 1, 2]));
+    for (const { seats, firstSeat } of games)
+      expect(seats.map((s) => [s.silver, s.charms])).toEqual([0, 1, 2].map((i) => [15, i === firstSeat ? 3 : 2]));
   });
 
   it('is deterministic for a seed and shuffles differently for another seed', () => {
@@ -84,8 +83,10 @@ describe('applyAction: hire', () => {
 });
 
 // A Table whose Open market is exactly the given Daylight adventurers, all face up.
+// Every Seat has 2 Charms, the opening Seat's extra one included, so tests read the same from any Seat.
 const tableWith = (daylight: AdventurerDef[], moonlit: AdventurerDef[] = cards('moonlit', 3), seatCount = 2) => {
   const state = createGame({ seatCount, adventurers: [...moonlit, ...daylight] }, 42);
+  for (const s of state.seats) s.charms = 2;
   return { state, seat: state.activeSeat };
 };
 const hires = (state: GameState, seat: number) => legalActions(state, seat).filter((a): a is PlaceAction => a.type === 'hire');

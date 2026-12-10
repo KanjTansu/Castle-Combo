@@ -44,6 +44,10 @@ _Avoid_: Replay, restart, new round
 One turn taken by every seat, in seat order.
 _Avoid_: Cycle, lap
 
+**Opening Seat**:
+The seat, chosen at random when the game starts, that takes the first turn of every round. It starts with 1 Charm more than the others.
+_Avoid_: First player, starting player, dealer
+
 ## Markets
 
 **Moonlit Stalls**:

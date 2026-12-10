@@ -33,8 +33,8 @@ A host opens a Table, shares a Room code, fills empty seats with AI players, and
 
 11. As a player, I want each market to start with its deck shuffled and 3 face-up adventurers, so that the game begins like the reference game.
 12. As a player, I want the Moon to start at the Daylight Stalls, so that the opening is the same every game.
-13. As a player, I want every Seat to start with 15 Silver and 2 Charms, so that everyone starts equal.
-14. As a player, I want the first Seat chosen at random and turns to go in Seat order, so that turn order is fair.
+13. As a player, I want every Seat to start with 15 Silver and 2 Charms, and the opening Seat with 1 Charm more, so that opening every Round right after Moonfall is not a disadvantage.
+14. As a player, I want the opening Seat chosen at random and turns to go in Seat order, so that turn order is fair.
 
 ### Taking a turn
 
