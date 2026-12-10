@@ -52,13 +52,16 @@ describe('effectTokens', () => {
 
 describe('scoringTokens', () => {
   const grid = (scope: 'row' | 'column' | 'cross') => ({ type: 'grid', scope }) as const;
+  const kinds = { type: 'kinds' } as const;
   const cases: [Scoring, Token[]][] = [
     [{ type: 'per', points: 2, suit: 'seers' }, [text('ต่อ '), seers, text(' ในกิลด์')]],
-    [{ type: 'per', points: 1 }, [text('ต่อ นักผจญภัย ในกิลด์')]],
-    [{ type: 'per', points: 2, suit: 'hunters', area: 'row' }, [text('ต่อ '), hunters, text(' ในแถว '), grid('row')]],
-    [{ type: 'per', points: 2, suit: 'seers', area: 'column' }, [text('ต่อ '), seers, text(' ในคอลัมน์ '), grid('column')]],
-    [{ type: 'per', points: 1, area: 'cross' }, [text('ต่อ นักผจญภัย '), grid('cross')]],
-    [{ type: 'distinct', points: 1 }, [text('ต่ออาชีพที่ไม่ซ้ำกัน')]],
+    [{ type: 'per', points: 2, suit: 'hunters', area: 'row' }, [text('ต่อ '), hunters, text(' '), grid('row')]],
+    [{ type: 'per', points: 2, suit: 'seers', area: 'column' }, [text('ต่อ '), seers, text(' '), grid('column')]],
+    [{ type: 'per', points: 2, suit: 'hunters', area: 'cross' }, [text('ต่อ '), hunters, text(' '), grid('cross')]],
+    [{ type: 'per', points: 1, market: 'moonlit', area: 'cross' }, [text('ต่อ '), { type: 'market', market: 'moonlit' }, text(' '), grid('cross')]],
+    [{ type: 'distinct', points: 1 }, [text('ต่อ '), kinds, text(' ในกิลด์')]],
+    [{ type: 'distinct', points: 2, area: 'row' }, [text('ต่อ '), kinds, text(' '), grid('row')]],
+    [{ type: 'distinct', points: 1, area: 'cross' }, [text('ต่อ '), kinds, text(' '), grid('cross')]],
     [{ type: 'missing', points: 1 }, [text('ต่ออาชีพที่ไม่มีในกิลด์')]],
     [{ type: 'missing', points: 4, suit: 'hunters' }, [text('ถ้าไม่มี '), hunters, text(' ในกิลด์')]],
     [{ type: 'sets', points: 4, suits: ['seers', 'hunters'] }, [text('ต่อชุด '), seers, hunters]],
@@ -74,7 +77,8 @@ describe('no empty text tokens', () => {
   it('holds for every kind', () => {
     const all = [
       ...effectTokens({ to: 'opponents', charms: 1, per: { market: 'moonlit' } }),
-      ...scoringTokens({ type: 'per', points: 1, area: 'cross' }),
+      ...scoringTokens({ type: 'per', points: 1, market: 'daylight', area: 'cross' }),
+      ...scoringTokens({ type: 'distinct', points: 1, area: 'cross' }),
       ...scoringTokens({ type: 'sets', points: 1, suits: ['smiths', 'seers', 'smiths'] }),
     ];
     for (const t of all) if (t.type === 'text') expect(t.text.length).toBeGreaterThan(0);

@@ -65,10 +65,10 @@ describe('the adventurer set', () => {
       const s = a.scoring!;
       expect(['per', 'distinct', 'missing', 'sets', 'vial'], a.id).toContain(s?.type);
       expect(positive(s.type === 'vial' ? s.capacity : s.points), a.id).toBe(true);
-      if (s.type === 'per' && s.area) expect(['row', 'column', 'cross'], a.id).toContain(s.area);
-      // counting every adventurer in the Guild is a flat bonus with no synergy: no card uses it
-      if (s.type === 'per') expect(s.suit ?? s.area, a.id).toBeDefined();
-      if ((s.type === 'per' || s.type === 'missing') && s.suit) expect(SUITS, a.id).toContain(s.suit);
+      if ((s.type === 'per' || s.type === 'distinct') && s.area) expect(['row', 'column', 'cross'], a.id).toContain(s.area);
+      // counting every adventurer is a flat bonus with no synergy: per always names a Suit or a market
+      if (s.type === 'per') expect('suit' in s ? SUITS : ['moonlit', 'daylight'], a.id).toContain('suit' in s ? s.suit : s.market);
+      if (s.type === 'missing' && s.suit) expect(SUITS, a.id).toContain(s.suit);
       if (s.type === 'sets') {
         expect(s.suits.length, a.id).toBeGreaterThanOrEqual(2);
         for (const suit of s.suits) expect(SUITS, a.id).toContain(suit);

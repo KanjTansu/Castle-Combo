@@ -22,9 +22,9 @@ const areas = { row: 'ในแถวนี้', column: 'ในคอลัม�
 const scoringText = (s: Scoring) => {
   switch (s.type) {
     case 'per':
-      return `${s.points} แต้ม ต่อ${s.suit ? suits[s.suit] : 'นักผจญภัย'} ${s.area ? areas[s.area] : 'ในกิลด์'}`;
+      return `${s.points} แต้ม ต่อ${'suit' in s ? suits[s.suit] : `นักผจญภัย${markets[s.market]}`} ${s.area ? areas[s.area] : 'ในกิลด์'}`;
     case 'distinct':
-      return `${s.points} แต้ม ต่ออาชีพที่ต่างกัน`;
+      return `${s.points} แต้ม ต่ออาชีพที่ต่างกัน ${s.area ? areas[s.area] : 'ในกิลด์'}`;
     case 'missing':
       return s.suit ? `${s.points} แต้ม ถ้าไม่มี${suits[s.suit]}` : `${s.points} แต้ม ต่ออาชีพที่ไม่มีในกิลด์`;
     case 'sets':
@@ -147,7 +147,7 @@ export const th = {
   },
   markets,
   suits,
-  // Card text templates for the drawn card (cardText.ts): {res} {suit} {who} {grid} {count} {set} {icon} become inline icons, {n} {cap} {market} text, {gains} a filled part.
+  // Card text templates for the drawn card (cardText.ts): {res} {suit} {who} {grid} {kinds} {count} {set} {icon} become inline icons, {n} {cap} {market} text, {gains} a filled part.
   card: {
     effect: { self: 'ได้ {gains}', neighbor: 'เพื่อนบ้านได้ {gains}', opponents: 'คู่แข่งทุกคนได้ {gains}' },
     gain: '{res} {n}',
@@ -156,12 +156,13 @@ export const th = {
     scoring: {
       per: {
         guild: 'ต่อ {who} ในกิลด์',
-        row: 'ต่อ {who} ในแถว {grid}',
-        column: 'ต่อ {who} ในคอลัมน์ {grid}',
+        // the grid icon shows the area, so the words stay off the card to keep the condition on one line
+        row: 'ต่อ {who} {grid}',
+        column: 'ต่อ {who} {grid}',
         cross: 'ต่อ {who} {grid}',
       },
-      anyone: 'นักผจญภัย',
-      distinct: 'ต่ออาชีพที่ไม่ซ้ำกัน',
+      distinct: 'ต่อ {kinds} ในกิลด์',
+      distinctArea: 'ต่อ {kinds} {grid}',
       missingAny: 'ต่ออาชีพที่ไม่มีในกิลด์',
       missingSuit: 'ถ้าไม่มี {suit} ในกิลด์',
       sets: 'ต่อชุด {set}',

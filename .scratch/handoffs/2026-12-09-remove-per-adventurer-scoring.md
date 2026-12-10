@@ -1,7 +1,9 @@
 # Handoff: replace "per adventurer" scoring, fit the scoring box on one line
 
 Written 2026-12-09; Task 1 was grilled with the user on 2026-12-10 and the decisions below are confirmed.
-`GLOSSARY.md`, ADR 0002 and the spec already match them. No card data or code has changed yet.
+`GLOSSARY.md`, ADR 0002 and the spec already match them. Both tasks are implemented on branch
+`claude/review-per-adventurer-scoring-handoff-2ee73e`; the new cards have not been looked at in the gallery, because
+the worktree's client reads card data from the main checkout. Check them in `?gallery` after merging.
 
 ## State of the repo
 
@@ -18,8 +20,8 @@ Scope: scoring conditions only. Abilities stay as they are. `daylight-36` (2 poi
 | `moonlit-21` | 1 point per adventurer in the cross | 1 point per Moonlit adventurer in the cross |
 | `moonlit-02` | 1 point per adventurer in the cross | 1 point per distinct Suit in the cross |
 | `daylight-18` | 1 point per adventurer in the cross | 1 point per distinct Suit in the cross |
-| `moonlit-20` | 2 points per adventurer in the cross | 2 points per distinct Suit in the cross |
-| `daylight-35` | 2 points per Enchanter in the Guild | 2 points per distinct Suit in its row |
+| `moonlit-20` | 2 points per adventurer in the cross | 1 point per distinct Suit in the cross, cost 6 → 5 |
+| `daylight-35` | 2 points per Enchanter in the Guild | 1 point per distinct Suit in its row |
 | `moonlit-33` | 2 points per Smith in the Guild | 2 points per distinct Suit in its column |
 
 The last two were added by the user to cut the 18 "per Suit in the Guild" cards and to weaken two overpowered ones.
@@ -36,8 +38,10 @@ Rules:
 
 Card text (Thai), each followed by the area grid icon:
 
-- Distinct in an area: "ต่ออาชีพที่ไม่ซ้ำกัน" (no "ในแถว" / "ในคอลัมน์" words on the card).
-- Per market in the cross: "ต่อ แผงจันทรา" / "ต่อ แผงสุริยัน".
+- Distinct Suits: "ต่อ" and a distinct-Suits icon (three badges in three Suit colours), then the grid icon, or
+  "ในกิลด์" for the whole-Guild cards. The user chose an icon over the words "อาชีพที่ไม่ซ้ำกัน" so it fits one line.
+- Per market in the cross: "ต่อ", the market icon (the same one abilities use), the grid icon.
+- A "?" button in the Table's top bar opens an icon legend (`IconLegend.tsx`) that explains every card icon.
 - Screen-reader sentences keep the full words, for example "1 แต้ม ต่อนักผจญภัยแผงจันทรา ในแถวและคอลัมน์นี้" and
   "2 แต้ม ต่ออาชีพที่ต่างกัน ในแถวนี้".
 
@@ -57,6 +61,11 @@ seconds) and compare with this baseline, taken on unchanged data on 2026-12-10 (
 For the first five, propose new points to the user if a win rate moves more than 5 points from its baseline. For
 `daylight-35` and `moonlit-33` the goal is a drop toward 25%; propose new points if either ends above 35% or below 15%.
 Do not change points without asking.
+
+Result on 2026-12-10, after the user set `moonlit-20` to cost 5 and 1 point and `daylight-35` to 1 point (same
+command, win rates): `moonlit-20` 19.0%, `daylight-18` 23.7%, `daylight-03` 22.8%, `moonlit-02` 18.7%, `moonlit-21`
+17.4%, `daylight-35` 35.7%, `moonlit-33` 33.4%. The first five are within 5 points of the baseline. `daylight-35` is
+0.7 above the 35% line; the user has not been asked about it again.
 
 Out of scope, filed separately: an ability that puts Silver on Vials during the game
 (`.scratch/backlog/issues/03-fill-vials-ability.md`).
@@ -95,8 +104,5 @@ Nobody has listened to the turn chime. The code runs without console errors, and
 
 ## Next steps
 
-Grilling and the doc updates are done. Follow `instruction.md` section 3 from step 3:
-
-- `/implement`: only the user can start it. Ask them to type it, then wait.
-- `mattpocock-skills:tdd`: for the engine scoring, the data test and the card-text tests.
-- `commit-kanj`: one commit for task 1, one for task 2; it runs `fable:fable-judge` first.
+Merge the branch into `main` when the user says to (version bump in the merge commit), run the full suite there,
+then open `?gallery` and check the seven cards and the icon legend (`?preview=3`, the "?" button).

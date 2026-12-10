@@ -469,7 +469,7 @@ describe('finalScores', () => {
     const guild: Parameters<typeof scoresFor>[0] = [
       [card('scorer', ['hunters'], { type: 'per', points: 2, suit: 'hunters' }), 0, 0],
       [card('both', ['hunters', 'smiths']), 0, 1],
-      [card('hidden', ['hunters'], { type: 'per', points: 9 }), 0, 2, true],
+      [card('hidden', ['hunters'], { type: 'per', points: 9, suit: 'hunters' }), 0, 2, true],
     ];
     expect(pointsOf(guild, 'scorer')).toBe(4);
     expect(pointsOf(guild, 'hidden')).toBe(0);
@@ -480,7 +480,32 @@ describe('finalScores', () => {
     const others = [hunter('w', 1, 0), hunter('e', 1, 2), hunter('n', 0, 1), hunter('far', 2, 2), [card('plain', ['smiths']), 2, 1] as [AdventurerDef, number, number]];
     const at = (area: 'row' | 'column' | 'cross') => pointsOf([[card('s', ['hunters'], { type: 'per', points: 1, suit: 'hunters', area }), 1, 1], ...others], 's');
     expect([at('row'), at('column'), at('cross')]).toEqual([3, 2, 4]);
-    expect(pointsOf([[card('any', [], { type: 'per', points: 1, area: 'column' }), 1, 1], ...others], 'any')).toBe(3);
+  });
+
+  it('scores per adventurer from a market in an area, counting itself, but not Bottled curses', () => {
+    const from = (market: 'moonlit' | 'daylight', id: string, row: number, col: number, bottled?: boolean): [AdventurerDef, number, number, boolean?] => [{ ...card(id, []), market }, row, col, bottled];
+    const guild = (market: 'moonlit' | 'daylight'): Parameters<typeof scoresFor>[0] => [
+      [{ ...card('s', [], { type: 'per', points: 2, market, area: 'cross' }), market: 'moonlit' }, 1, 1],
+      from('moonlit', 'w', 1, 0),
+      from('daylight', 'e', 1, 2),
+      from('moonlit', 'n', 0, 1),
+      from('moonlit', 'curse', 2, 1, true),
+      from('moonlit', 'far', 0, 0),
+    ];
+    expect(pointsOf(guild('moonlit'), 's')).toBe(6); // itself, w and n
+    expect(pointsOf(guild('daylight'), 's')).toBe(2); // e only
+  });
+
+  it('scores per distinct Suit in its row, its column, or the cross, counting its own Suits', () => {
+    const others: Parameters<typeof scoresFor>[0] = [
+      [card('w', ['hunters', 'seers']), 1, 0],
+      [card('e', ['smiths']), 1, 2],
+      [card('n', ['alchemists']), 0, 1],
+      [card('curse', ['enchanters']), 2, 1, true],
+      [card('far', ['mercenaries']), 0, 0],
+    ];
+    const at = (area: 'row' | 'column' | 'cross') => pointsOf([[card('s', ['hunters'], { type: 'distinct', points: 2, area }), 1, 1], ...others], 's');
+    expect([at('row'), at('column'), at('cross')]).toEqual([6, 4, 8]);
   });
 
   it('scores per distinct Suit in the Guild', () => {

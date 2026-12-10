@@ -15,13 +15,15 @@ export interface Effect {
   per?: Count;
 }
 
+export type Area = 'row' | 'column' | 'cross';
+
 // An adventurer's end-game scoring condition, evaluated against its owner's Guild.
-// per: points per adventurer (of a Suit, if given) in the Guild, or in its row, column or both (cross); it counts itself.
-// distinct: points per distinct Suit. missing: points if the Suit is missing, or per missing Suit when none is given.
+// per: points per adventurer of a Suit or from a market, in the Guild or in an area (its row, column or both: the Cross); it counts itself.
+// distinct: points per distinct Suit, in the Guild or in an area. missing: points if the Suit is missing, or per missing Suit when none is given.
 // sets: points per complete set of the listed Suits (a Suit listed twice is a pair). vial: stores leftover Silver, 1 point each.
 export type Scoring =
-  | { type: 'per'; points: number; suit?: Suit; area?: 'row' | 'column' | 'cross' }
-  | { type: 'distinct'; points: number }
+  | ({ type: 'per'; points: number; area?: Area } & ({ suit: Suit } | { market: Market }))
+  | { type: 'distinct'; points: number; area?: Area }
   | { type: 'missing'; points: number; suit?: Suit }
   | { type: 'sets'; points: number; suits: Suit[] }
   | { type: 'vial'; capacity: number };
@@ -314,23 +316,22 @@ export function finalScores(state: Pick<GameState, 'adventurers' | 'seats'>): Se
     const suitsOf = (p: Placement) => def(p.adventurerId).suits ?? [];
     const count = (suit: Suit, among = faceUp) => among.filter((p) => suitsOf(p).includes(suit)).length;
     const present = SUITS.filter((suit) => count(suit) > 0);
+    const inArea = (p: Placement, area?: Area) =>
+      faceUp.filter((q) => !area || (area !== 'column' && q.row === p.row) || (area !== 'row' && q.col === p.col));
     let silverLeft = seat.silver;
     const adventurers = seat.guild.map((p): AdventurerScore => {
       const scoring = p.bottled ? undefined : def(p.adventurerId).scoring;
       if (!scoring) return { adventurerId: p.adventurerId, points: 0 };
       switch (scoring.type) {
         case 'per': {
-          const { area, suit } = scoring;
-          const among = faceUp.filter(
-            (q) =>
-              !area ||
-              (area !== 'column' && q.row === p.row) ||
-              (area !== 'row' && q.col === p.col),
-          );
-          return { adventurerId: p.adventurerId, points: scoring.points * (suit ? count(suit, among) : among.length) };
+          const among = inArea(p, scoring.area);
+          const matches = 'suit' in scoring ? count(scoring.suit, among) : among.filter((q) => def(q.adventurerId).market === scoring.market).length;
+          return { adventurerId: p.adventurerId, points: scoring.points * matches };
         }
-        case 'distinct':
-          return { adventurerId: p.adventurerId, points: scoring.points * present.length };
+        case 'distinct': {
+          const among = inArea(p, scoring.area);
+          return { adventurerId: p.adventurerId, points: scoring.points * SUITS.filter((suit) => count(suit, among) > 0).length };
+        }
         case 'missing': {
           const missing = scoring.suit ? Number(!present.includes(scoring.suit)) : SUITS.length - present.length;
           return { adventurerId: p.adventurerId, points: scoring.points * missing };

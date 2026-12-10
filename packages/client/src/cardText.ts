@@ -11,6 +11,7 @@ export type Token =
   | { type: 'grid'; scope: 'row' | 'column' | 'cross' }
   | { type: 'market'; market: Market }
   | { type: 'bottle' }
+  | { type: 'kinds' }
   | { type: 'moon' };
 
 type Icon = Exclude<Token, { type: 'text' }>;
@@ -67,11 +68,14 @@ export function scoringTokens(scoring: Scoring): Token[] {
   switch (scoring.type) {
     case 'per':
       return fillTemplate(s.per[scoring.area ?? 'guild'], {
-        who: scoring.suit ? suitIcon(scoring.suit) : s.anyone,
+        who: 'suit' in scoring ? suitIcon(scoring.suit) : { type: 'market', market: scoring.market },
         ...(scoring.area && { grid: { type: 'grid', scope: scoring.area } as const }),
       });
     case 'distinct':
-      return fillTemplate(s.distinct, {});
+      return fillTemplate(scoring.area ? s.distinctArea : s.distinct, {
+        kinds: { type: 'kinds' },
+        ...(scoring.area && { grid: { type: 'grid', scope: scoring.area } as const }),
+      });
     case 'missing':
       return scoring.suit ? fillTemplate(s.missingSuit, { suit: suitIcon(scoring.suit) }) : fillTemplate(s.missingAny, {});
     case 'sets':
