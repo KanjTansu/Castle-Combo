@@ -12,6 +12,8 @@ export interface GameView {
   seats: { guild: Placement[]; silver: number; charms: number }[];
   activeSeat: number;
   firstSeat: number;
+  /** This Round's Moonfall only: the Seat whose turn it follows, or null. */
+  moonfallAfter: number | null;
   charmSpent: boolean;
   phase: GameState['phase'];
 }
@@ -45,7 +47,7 @@ export interface TableView {
   game: GameView | null;
 }
 
-// Builds the state a client may see: deck order and the random state stay on the server.
+// Builds the state a client may see: deck order, the random state and later Rounds' Moonfalls stay on the server.
 export function toGameView(state: GameState): GameView {
   const market = (m: Market): MarketView => ({
     faceUp: state.markets[m].faceUp,
@@ -58,6 +60,7 @@ export function toGameView(state: GameState): GameView {
     seats: state.seats,
     activeSeat: state.activeSeat,
     firstSeat: state.firstSeat,
+    moonfallAfter: state.moonfallAfter,
     charmSpent: state.charmSpent,
     phase: state.phase,
   };

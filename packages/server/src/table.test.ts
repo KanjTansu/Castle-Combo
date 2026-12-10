@@ -88,7 +88,7 @@ describe('Table room', () => {
     await guest.leave();
   });
 
-  it('never sends deck order or the seed to clients', async () => {
+  it("never sends deck order, the seed or later Rounds' Moonfalls to clients", async () => {
     const { host, guest, hostView } = await openTable();
     const room = colyseus.getRoomById(host.roomId) as unknown as { game: { rng: number; markets: Record<string, { deck: string[] }> } };
     const json = JSON.stringify(hostView);
@@ -96,7 +96,8 @@ describe('Table room', () => {
 
     expect(hidden.length).toBeGreaterThan(0);
     for (const id of hidden) expect(json).not.toContain(`"${id}"`);
-    expect(json).not.toMatch(/"rng"|"seed"|"deck"/);
+    expect(json).not.toMatch(/"rng"|"seed"|"deck"|"moonfallSchedule"/);
+    expect(hostView.game).toHaveProperty('moonfallAfter');
     expect(json).not.toContain(String(room.game.rng));
     await host.leave();
     await guest.leave();

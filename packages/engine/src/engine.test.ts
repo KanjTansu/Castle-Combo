@@ -16,12 +16,11 @@ describe('createGame', () => {
     expect(state.moon).toBe('daylight');
   });
 
-  it('gives every Seat 15 Silver and 2 Charms, and the Seat that opens the Rounds 1 Charm more', () => {
+  it('gives every Seat 15 Silver and 2 Charms, the opening Seat included', () => {
     // Between them these seeds let every Seat of a 3-Seat Table open.
     const games = [1, 2, 3, 4, 5, 6, 7, 8].map((seed) => createGame({ seatCount: 3, adventurers }, seed));
     expect(new Set(games.map((g) => g.firstSeat))).toEqual(new Set([0, 1, 2]));
-    for (const { seats, firstSeat } of games)
-      expect(seats.map((s) => [s.silver, s.charms])).toEqual([0, 1, 2].map((i) => [15, i === firstSeat ? 3 : 2]));
+    for (const { seats } of games) expect(seats.map((s) => [s.silver, s.charms])).toEqual([[15, 2], [15, 2], [15, 2]]);
   });
 
   it('is deterministic for a seed and shuffles differently for another seed', () => {
@@ -83,10 +82,11 @@ describe('applyAction: hire', () => {
 });
 
 // A Table whose Open market is exactly the given Daylight adventurers, all face up.
-// Every Seat has 2 Charms, the opening Seat's extra one included, so tests read the same from any Seat.
 const tableWith = (daylight: AdventurerDef[], moonlit: AdventurerDef[] = cards('moonlit', 3), seatCount = 2) => {
   const state = createGame({ seatCount, adventurers: [...moonlit, ...daylight] }, 42);
-  for (const s of state.seats) s.charms = 2;
+  // no Moonfall unless a test schedules one
+  state.moonfallAfter = null;
+  state.moonfallSchedule = [];
   return { state, seat: state.activeSeat };
 };
 const hires = (state: GameState, seat: number) => legalActions(state, seat).filter((a): a is PlaceAction => a.type === 'hire');
@@ -180,8 +180,7 @@ describe('Bottled curse', () => {
     ]);
     const bottled = play(state, seat, { type: 'bottle', adventurerId: 'disc', row: 1, col: 1 });
     const back = play(bottled, 1 - seat, hires(bottled, 1 - seat).find((a) => a.adventurerId !== 'd-4')!);
-    // Moonfall moved the Moon to the Moonlit Stalls; a Charm brings it back.
-    const next = play(play(back, seat, { type: 'moveMoon' }), seat, { type: 'hire', adventurerId: 'd-4', row: 1, col: 0 });
+    const next = play(back, seat, { type: 'hire', adventurerId: 'd-4', row: 1, col: 0 });
     expect(next.seats[seat].silver).toBe(15 + 6 - 4);
   });
 });
@@ -332,6 +331,8 @@ describe('market refill', () => {
     hireFirst();
     expect(game.markets.daylight.faceUp).toEqual([]);
     expect(game.moon).toBe('moonlit');
+    // A Moonfall still scheduled for this Round no longer happens.
+    game.moonfallAfter = game.activeSeat;
     expect(turnsUntilMoonfall(game)).toBeNull();
     expect(legalActions(game, game.activeSeat).some((a) => a.type === 'moveMoon')).toBe(false);
     expect(legalActions(game, game.activeSeat).some((a) => a.type === 'refreshMarket')).toBe(true);
@@ -347,30 +348,80 @@ describe('Moonfall', () => {
   const plain = cards('daylight', 9);
   const hireFirst = (game: GameState) => play(game, game.activeSeat, hires(game, game.activeSeat)[0]);
 
-  it('switches the Moon to the other market after the last Seat of every Round, and only then', () => {
+  it("switches the Moon to the other market after the scheduled Seat's turn, and only then", () => {
     const { state } = tableWith(plain, cards('moonlit', 9), 3);
+    state.moonfallAfter = (state.activeSeat + 1) % 3;
     const afterOne = hireFirst(state);
     const afterTwo = hireFirst(afterOne);
-    expect([afterOne.moon, afterTwo.moon]).toEqual(['daylight', 'daylight']);
-    const roundTwo = hireFirst(afterTwo);
-    expect(roundTwo.moon).toBe('moonlit');
-    expect(roundTwo.activeSeat).toBe(state.activeSeat);
-    expect(hireFirst(hireFirst(hireFirst(roundTwo))).moon).toBe('daylight');
+    const afterThree = hireFirst(afterTwo);
+    expect([afterOne.moon, afterTwo.moon, afterThree.moon]).toEqual(['daylight', 'moonlit', 'moonlit']);
+    // the next Round has none scheduled
+    expect(hireFirst(hireFirst(hireFirst(afterThree))).moon).toBe('moonlit');
   });
 
-  it("fires after the last Seat's Moon icon, so the next Round opens at the other market", () => {
+  it("fires after that Seat's Moon icon, so the next Seat opens its turn at the other market", () => {
     const { state } = tableWith([{ id: 'to-moon', market: 'daylight', cost: 0, moon: 'moonlit' }, ...cards('daylight', 8)]);
     const first = play(state, state.activeSeat, hires(state, state.activeSeat).find((a) => a.adventurerId !== 'to-moon')!);
+    first.moonfallAfter = first.activeSeat;
     const last = play(first, first.activeSeat, { type: 'hire', adventurerId: 'to-moon', row: 0, col: 0 });
     expect(last.moon).toBe('daylight');
   });
 
-  it('counts the turns left until the next Moonfall, the current turn included', () => {
+  it("counts the turns until this Round's Moonfall, the current turn included, and null when the Round has none left", () => {
     const { state } = tableWith(plain, cards('moonlit', 9), 3);
+    state.moonfallAfter = (state.activeSeat + 1) % 3;
+    state.moonfallSchedule = [state.activeSeat, null];
     const counts = [state];
-    for (let i = 0; i < 4; i++) counts.push(hireFirst(counts[i]));
-    expect(counts.map(turnsUntilMoonfall)).toEqual([3, 2, 1, 3, 2]);
-    expect(turnsUntilMoonfall(play(state, state.activeSeat, { type: 'moveMoon' }))).toBe(3);
+    for (let i = 0; i < 7; i++) counts.push(hireFirst(counts[i]));
+    expect(counts.map(turnsUntilMoonfall)).toEqual([2, 1, null, 1, null, null, null, null]);
+    expect(turnsUntilMoonfall(play(state, state.activeSeat, { type: 'moveMoon' }))).toBe(2);
+  });
+
+  // Plays a whole game of plain adventurers (no Moon icons, markets never close) and lists every Moonfall.
+  const moonfallsOf = (seatCount: number, seed: number) => {
+    let game = createGame({ seatCount, adventurers: [...cards('moonlit', 60), ...cards('daylight', 60)] }, seed);
+    const falls: { turn: number; opens: number }[] = [];
+    for (let turn = 0; game.phase === 'playing'; turn++) {
+      const next = hireFirst(game);
+      const fell = next.moon !== game.moon;
+      // the counter announces exactly the Moonfalls that happen
+      expect(turnsUntilMoonfall(game) === 1).toBe(fell);
+      if (game.activeSeat === game.firstSeat && turnsUntilMoonfall(game) !== null) expect(turnsUntilMoonfall(game)).toBeLessThanOrEqual(seatCount);
+      if (fell) falls.push({ turn, opens: next.activeSeat });
+      game = next;
+    }
+    return { falls, firstSeat: game.firstSeat };
+  };
+
+  it.each([[2, 7], [3, 5], [4, 7], [5, 5]])('happens a set number of times in a %i-Seat game (%i), at most once per Round, never after the last turn', (seatCount, count) => {
+    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
+      const { falls } = moonfallsOf(seatCount, seed);
+      expect(falls).toHaveLength(count);
+      expect(new Set(falls.map((f) => Math.floor(f.turn / seatCount))).size).toBe(count);
+      expect(falls.every((f) => f.turn < seatCount * 9 - 1)).toBe(true);
+    }
+  });
+
+  it.each([[2, 3, 4], [3, 1, 2], [4, 1, 2], [5, 1, 1]])('makes the opening Seat of a %i-Seat game open its turn after Moonfall %i times and every other Seat %i times', (seatCount, opening, other) => {
+    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
+      const { falls, firstSeat } = moonfallsOf(seatCount, seed);
+      const perSeat = Array(seatCount).fill(0);
+      for (const { opens } of falls) {
+        perSeat[opens]++;
+        // at no point is another Seat ahead of the rest by more than one turn after Moonfall; the opening Seat,
+        // skipped once, is never ahead by more than one or behind by more than two
+        const others = perSeat.filter((_, seat) => seat !== firstSeat);
+        expect(Math.max(...others) - Math.min(...others)).toBeLessThanOrEqual(1);
+        expect(perSeat[firstSeat] - Math.min(...others)).toBeLessThanOrEqual(1);
+        expect(Math.max(...others) - perSeat[firstSeat]).toBeLessThanOrEqual(2);
+      }
+      expect(perSeat).toEqual(perSeat.map((_, seat) => (seat === firstSeat ? opening : other)));
+    }
+  });
+
+  it('falls in different Rounds and after different Seats from game to game', () => {
+    const turns = [1, 2, 3, 4, 5].map((seed) => moonfallsOf(4, seed).falls.map((f) => f.turn).join());
+    expect(new Set(turns).size).toBeGreaterThan(1);
   });
 });
 

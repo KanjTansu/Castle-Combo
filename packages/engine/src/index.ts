@@ -1,4 +1,4 @@
-import { BOTTLED_CHARMS, BOTTLED_SILVER, MARKET_SIZE, OPENING_SEAT_CHARMS, STARTING_CHARMS, STARTING_SILVER } from './data/rules.ts';
+import { BOTTLED_CHARMS, BOTTLED_SILVER, MARKET_SIZE, MOONFALLS_PER_GAME, STARTING_CHARMS, STARTING_SILVER } from './data/rules.ts';
 
 export type Market = 'moonlit' | 'daylight';
 
@@ -114,6 +114,10 @@ export interface GameState {
   activeSeat: number;
   // The opening Seat: it opens every Round; the Seat before it ends the Round.
   firstSeat: number;
+  // This Round's Moonfall: the Seat whose turn it follows; null when the Round has none or it has happened.
+  moonfallAfter: number | null;
+  // The same for each later Round, in order. Players must not see it: they learn a Moonfall at the start of its Round.
+  moonfallSchedule: (number | null)[];
   // Whether the active seat has spent its one Charm this turn.
   charmSpent: boolean;
   phase: 'playing' | 'ended';
@@ -139,7 +143,7 @@ export function nextRandom(rng: number): [number, number] {
   return [((t ^ (t >>> 14)) >>> 0) / 4294967296, next];
 }
 
-function shuffle(items: string[], rng: number): [string[], number] {
+function shuffle<T>(items: T[], rng: number): [T[], number] {
   const out = [...items];
   for (let i = out.length - 1; i > 0; i--) {
     let r: number;
@@ -161,17 +165,51 @@ export function createGame(config: GameConfig, seed: number): GameState {
   let r: number;
   [r, rng] = nextRandom(rng);
   const firstSeat = Math.floor(r * config.seatCount);
+  let schedule: (number | null)[];
+  [schedule, rng] = moonfallSchedule(config.seatCount, firstSeat, rng);
   return {
     rng,
     adventurers: config.adventurers,
     markets,
     moon: 'daylight',
-    seats: Array.from({ length: config.seatCount }, (_, i) => ({ guild: [], silver: STARTING_SILVER, charms: STARTING_CHARMS + (i === firstSeat ? OPENING_SEAT_CHARMS : 0) })),
+    seats: Array.from({ length: config.seatCount }, () => ({ guild: [], silver: STARTING_SILVER, charms: STARTING_CHARMS })),
     activeSeat: firstSeat,
     firstSeat,
+    moonfallAfter: schedule[0],
+    moonfallSchedule: schedule.slice(1),
     charmSpent: false,
     phase: 'playing',
   };
+}
+
+// For each Round, the Seat whose turn Moonfall follows, or null. The Seats that open a turn after Moonfall are drawn
+// from a bag of all Seats that refills only when empty, so no Seat is that Seat again before every Seat has been.
+// When the count is not a whole number of bags, one bag, picked at random, leaves the opening Seat out: it opens a
+// turn after Moonfall once less than the others.
+function moonfallSchedule(seatCount: number, firstSeat: number, rng: number): [(number | null)[], number] {
+  const roundCount = GUILD_SIZE * GUILD_SIZE;
+  const count = Math.min(MOONFALLS_PER_GAME[seatCount] ?? 0, roundCount);
+  let rounds: number[];
+  [rounds, rng] = shuffle(Array.from({ length: roundCount }, (_, i) => i), rng);
+  rounds = rounds.slice(0, count).sort((a, b) => a - b);
+  const seats = Array.from({ length: seatCount }, (_, i) => i);
+  let r: number;
+  [r, rng] = nextRandom(rng);
+  const shortBag = count % seatCount === 0 ? -1 : Math.floor(r * Math.ceil(count / seatCount));
+  const opens: number[] = [];
+  for (let b = 0; opens.length < count; b++) {
+    let bag: number[];
+    [bag, rng] = shuffle(b === shortBag ? seats.filter((seat) => seat !== firstSeat) : seats, rng);
+    opens.push(...bag);
+  }
+  opens.length = count;
+  // The opening Seat opens its turn after a Moonfall that follows the last turn of the Round before. After the
+  // game's last turn nobody would, so that draw trades Rounds with the one before it: another Seat from the same bag.
+  const last = count - 1;
+  if (last > 0 && rounds[last] === roundCount - 1 && opens[last] === firstSeat) [opens[last], opens[last - 1]] = [opens[last - 1], opens[last]];
+  const schedule: (number | null)[] = Array(roundCount).fill(null);
+  opens.forEach((seat, i) => (schedule[rounds[i]] = (seat - 1 + seatCount) % seatCount));
+  return [schedule, rng];
 }
 
 // The Silver paid to hire an adventurer into this Guild: printed cost minus the Guild's discounts for its market.
@@ -330,18 +368,21 @@ export function applyAction(state: GameState, seat: number, requested: Action): 
   for (const market of MARKETS) refill(next, market);
   // A market that cannot reveal anything more is closed: the Moon stays at the other one for the rest of the game.
   if (next.markets[next.moon].faceUp.length === 0) next.moon = otherMarket(next.moon);
-  else if (turnsUntilMoonfall(next) === 1) next.moon = otherMarket(next.moon); // Moonfall ends the Round
+  else if (turnsUntilMoonfall(next) === 1) next.moon = otherMarket(next.moon); // Moonfall
+  if (next.moonfallAfter === seat) next.moonfallAfter = null;
   next.activeSeat = (seat + 1) % next.seats.length;
+  if (next.activeSeat === next.firstSeat) next.moonfallAfter = next.moonfallSchedule.shift() ?? null;
   next.charmSpent = false;
   if (next.seats.every((s) => s.guild.length === GUILD_SIZE * GUILD_SIZE)) next.phase = 'ended';
   return { ok: true, state: next };
 }
 
-// How many turns are left until the next Moonfall, the current one included; null once a market has closed.
-export function turnsUntilMoonfall(state: { markets: Record<Market, { faceUp: string[] }>; activeSeat: number; firstSeat: number; seats: unknown[] }): number | null {
-  if (MARKETS.some((m) => state.markets[m].faceUp.length === 0)) return null;
+// How many turns are left until this Round's Moonfall, the current one included; null when the Round has none left
+// or a market has closed.
+export function turnsUntilMoonfall(state: { markets: Record<Market, { faceUp: string[] }>; activeSeat: number; moonfallAfter: number | null; seats: unknown[] }): number | null {
+  if (state.moonfallAfter === null || MARKETS.some((m) => state.markets[m].faceUp.length === 0)) return null;
   const n = state.seats.length;
-  return ((state.firstSeat - state.activeSeat + n - 1) % n) + 1;
+  return ((state.moonfallAfter - state.activeSeat + n) % n) + 1;
 }
 
 export const SUITS: Suit[] = ['seers', 'alchemists', 'enchanters', 'hunters', 'mercenaries', 'smiths'];
