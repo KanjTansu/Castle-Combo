@@ -630,7 +630,8 @@ button.adv[aria-disabled='true'] { color: var(--card-text); cursor: not-allowed;
 }
 .adv-discount.on-moonlit { --ribbon: var(--moonlit-edge); }
 .adv-discount.on-daylight { --ribbon: var(--daylight-edge); }
-.adv-discount.on-both { --ribbon: var(--gold); }
+/* both markets: Moonlit colour on the Moonlit tile's half, Daylight colour on the other */
+.adv-discount.on-both { --ribbon: linear-gradient(90deg, var(--moonlit-edge) 50%, var(--daylight-edge) 50%); }
 .adv-discount svg { position: relative; width: calc(var(--cost-coin) * 0.42); height: calc(var(--cost-coin) * 0.42); }
 .adv-discount-coin {
   position: relative;
