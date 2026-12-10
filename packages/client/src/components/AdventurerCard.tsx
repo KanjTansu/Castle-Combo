@@ -130,7 +130,7 @@ function CardFace({ def, cost, stored, size, nameId }: { def: AdventurerDef; cos
               </span>
             ))}
           </span>
-          <span className="adv-box" aria-hidden="true">
+          <span className="adv-score" aria-hidden="true">
             {def.scoring && <ScoringContent scoring={def.scoring} stored={stored} />}
           </span>
         </>

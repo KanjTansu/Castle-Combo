@@ -605,7 +605,8 @@ button.adv[aria-disabled='true'] { color: var(--card-text); cursor: not-allowed;
   line-height: var(--info-lh);
   text-align: center;
 }
-.adv-box {
+/* not "adv-box": ad blockers hide that class as an advert */
+.adv-score {
   grid-row: 4;
   display: flex;
   align-items: center;
@@ -786,7 +787,7 @@ button.adv[aria-disabled='true'] { color: var(--card-text); cursor: not-allowed;
 }
 .card-zoom .adv-cost { border-width: 4px; }
 .card-zoom .adv-moon { border-width: 3px; }
-.card-zoom .adv-box { padding: 4px; border-width: 2px; }
+.card-zoom .adv-score { padding: 4px; border-width: 2px; }
 .card-zoom .adv-treasury span { font-size: calc(var(--info-fs) * 1.1); }
 /* The enlarged card has room for the whole name: smaller type instead of an ellipsis. */
 .card-zoom .adv-name { font-size: calc(var(--card-w) * 0.075); }
