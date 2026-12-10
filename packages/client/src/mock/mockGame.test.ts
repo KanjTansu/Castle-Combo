@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createGame, legalActions, type GameState } from '@night-bazaar/engine';
+import { createGame, legalActions, needsChoice, needsNeighbor, type GameState } from '@night-bazaar/engine';
 import { sampleCatalog } from '../preview/sampleCatalog.ts';
 import { botStep, pickBotAction } from './mockGame.ts';
 
@@ -17,7 +17,7 @@ function playBots(seatCount: number, seed: number) {
 }
 
 describe('bot', () => {
-  it('only ever picks actions that legalActions contains, with a neighbor when the ability names one', () => {
+  it('only ever picks actions that legalActions contains, with a neighbor and an OR side when the ability needs one', () => {
     let game = createGame({ seatCount: 3, adventurers: sampleCatalog }, 21);
     let rng = 5;
     while (game.phase === 'playing') {
@@ -25,7 +25,8 @@ describe('bot', () => {
       const [picked] = pickBotAction(legal, rng);
       expect(legal).toContainEqual(picked);
       const def = sampleCatalog.find((a) => 'adventurerId' in picked && a.id === picked.adventurerId);
-      if (picked.type === 'hire' && def?.ability?.some((e) => e.to === 'neighbor')) expect(picked.neighbor).toMatch(/before|after/);
+      if (picked.type === 'hire' && def && needsNeighbor(def)) expect(picked.neighbor).toMatch(/before|after/);
+      if (picked.type === 'hire' && def && needsChoice(def)) expect([0, 1]).toContain(picked.choice);
       ({ game, rng } = botStep(game, rng)!);
     }
   });

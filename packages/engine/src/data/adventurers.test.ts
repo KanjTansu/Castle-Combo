@@ -67,7 +67,12 @@ describe('the adventurer set', () => {
         // a fill is its own line on the card: a fixed amount on the hiring player's own Treasuries
         if (e.fill) expect([e.to, e.per, e.silver, e.charms], a.id).toEqual(['self', undefined, undefined, undefined]);
         if (e.per) expectCount(e.per, a.id, true);
+        // a neighbor-Guild count: the hiring player gains per card of the neighbor, never per Guild cell
+        if (e.of) expect([e.of, e.to, !!e.per && !('cells' in e.per)], a.id).toEqual(['neighbor', 'self', true]);
       }
+      // an OR offers exactly two sides and nothing else on the card, both counting the chosen neighbor's Guild
+      const sides = a.ability!.map((e) => e.or);
+      if (sides.some((s) => s !== undefined)) expect(a.ability!.map((e) => [e.or, e.of]), a.id).toEqual([[0, 'neighbor'], [1, 'neighbor']]);
     }
   });
 

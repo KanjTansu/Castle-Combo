@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GUILD_SIZE, hireCost, legalSpots, turnsUntilMoonfall, type Placement } from '@night-bazaar/engine';
+import { GUILD_SIZE, hireCost, legalSpots, needsNeighbor, turnsUntilMoonfall, type Placement } from '@night-bazaar/engine';
 import { indexById } from '../catalog.ts';
 import { guildWindow } from '../guildCells.ts';
 import { buildFixture } from './fixture.ts';
@@ -79,7 +79,7 @@ describe.each([2, 3, 4, 5])('preview fixture with %i Seats', (n) => {
     const open = game.markets[game.moon].faceUp;
     const me = game.seats[0];
     const cost = (id: string) => hireCost(sampleCatalog, me.guild, id);
-    expect(open.some((id) => defs[id].ability?.some((e) => e.to === 'neighbor') && cost(id) <= me.silver)).toBe(true);
+    expect(open.some((id) => needsNeighbor(defs[id]) && cost(id) <= me.silver)).toBe(true);
     expect(open.some((id) => cost(id) > me.silver)).toBe(true);
   });
 

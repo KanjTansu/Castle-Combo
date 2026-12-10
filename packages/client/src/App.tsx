@@ -16,7 +16,9 @@ import {
 import { isAi, type TableView } from '../../server/src/view.ts';
 import { indexById } from './catalog.ts';
 import { AdventurerCard, nameOf } from './components/AdventurerCard.tsx';
-import { BottleGlyph, MoonGlyph } from './components/CardText.tsx';
+import { effectTokens } from './cardText.ts';
+import { startHire, type Picked } from './hirePick.ts';
+import { BottleGlyph, CardText, MoonGlyph } from './components/CardText.tsx';
 import { CardZoomProvider } from './components/CardZoom.tsx';
 import { useZoomTrigger } from './components/cardZoomContext.ts';
 import { GuildView } from './components/GuildView.tsx';
@@ -147,8 +149,6 @@ export function Home(props: { notice: string; busy: boolean; onCreate: (name: st
   );
 }
 
-type Picked = Pick<PlaceAction, 'adventurerId' | 'type' | 'neighbor'>;
-
 interface TableProps {
   view: TableView;
   notice: string;
@@ -162,6 +162,7 @@ export function Table({ view, notice, onAction, adventurers = ADVENTURERS }: Tab
   const [picked, setPicked] = useState<Picked | null>(null);
   const mine = useRef<HTMLDivElement>(null);
   const neighborLabel = useId();
+  const choiceLabel = useId();
   const { game, you } = view;
   const [moonfall, setMoonfall] = useState(false);
   const [muted, setMutedState] = useState(isMuted);
@@ -274,9 +275,7 @@ export function Table({ view, notice, onAction, adventurers = ADVENTURERS }: Tab
                         canHire={canAct && cost <= me.silver}
                         canBottle={canAct}
                         picked={pick?.adventurerId === id ? pick.type : null}
-                        onHire={() =>
-                          setPicked({ adventurerId: id, type: 'hire', ...(def.ability?.some((e) => e.to === 'neighbor') && { neighbor: 'after' as const }) })
-                        }
+                        onHire={() => setPicked(startHire(def))}
                         onBottle={() => setPicked({ adventurerId: id, type: 'bottle' })}
                       />
                     );
@@ -334,6 +333,28 @@ export function Table({ view, notice, onAction, adventurers = ADVENTURERS }: Tab
                       onClick={() => setPicked({ ...pick, neighbor: side })}
                     >
                       {(side === 'before' ? th.table.neighborBeforeShort : th.table.neighborAfterShort)(name)}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+            {pick?.choice !== undefined && (
+              <div className="neighbor-choice" role="group" aria-labelledby={choiceLabel}>
+                <span id={choiceLabel}>{th.table.abilityChoice}</span>
+                {defs[pick.adventurerId].ability!.map((effect) => {
+                  if (effect.or === undefined) return null;
+                  const side = { ...effect, or: 0 as const }; // worded without the leading "or"
+                  return (
+                    <button
+                      key={effect.or}
+                      type="button"
+                      className={`chip-btn${pick.choice === effect.or ? ' picked' : ''}`}
+                      aria-pressed={pick.choice === effect.or}
+                      aria-label={th.effectLine(side)}
+                      title={th.effectLine(side)}
+                      onClick={() => setPicked({ ...pick, choice: effect.or })}
+                    >
+                      <CardText tokens={effectTokens(side)} />
                     </button>
                   );
                 })}

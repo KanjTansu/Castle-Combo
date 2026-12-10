@@ -66,9 +66,10 @@ export function effectTokens(effect: Effect): Token[] {
     effect.charms ? fillTemplate(th.card.gain, { res: charm, n: effect.charms }) : null,
   ].filter((p): p is Token[] => p !== null);
   const gains = parts.flatMap((p, i) => (i === 0 ? p : [{ type: 'text', text: th.card.gainJoin } as Token, ...p]));
-  const line = fillTemplate(th.card.effect[effect.to], { gains });
+  // the second side of an OR reads as a continuation of the first
+  const line = fillTemplate(effect.or === 1 ? th.card.or : th.card.effect[effect.to], { gains });
   if (!effect.per) return line;
-  return fillTemplate('{line}{per}', { line, per: fillTemplate(th.card.per, { count: countSlot(effect.per) }) });
+  return fillTemplate('{line}{per}', { line, per: fillTemplate(effect.of ? th.card.perNeighbor : th.card.per, { count: countSlot(effect.per) }) });
 }
 
 /** One line per Effect. */

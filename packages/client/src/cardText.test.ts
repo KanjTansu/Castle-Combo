@@ -42,6 +42,9 @@ describe('effectTokens', () => {
     [{ to: 'self', silver: 1, per: { cells: 'filled' } }, [text('ได้ '), silver, text(' 1 ต่อ ช่องที่มีการ์ด')]],
     [{ to: 'self', silver: 1, per: { costAtMost: 1 } }, [text('ได้ '), silver, text(' 1 ต่อ '), card, silver, text(' ≤ 1')]],
     [{ to: 'self', fill: 2 }, [text('เติม '), silver, text(' 2 ลงคลังทุกใบ')]],
+    [{ to: 'self', charms: 1, per: { suit: 'seers' }, of: 'neighbor' }, [text('ได้ '), charm, text(' 1 ต่อ '), seers, text(' เพื่อนบ้าน')]],
+    [{ to: 'self', silver: 1, per: { suit: 'seers' }, of: 'neighbor', or: 0 }, [text('ได้ '), silver, text(' 1 ต่อ '), seers, text(' เพื่อนบ้าน')]],
+    [{ to: 'self', charms: 1, per: { suit: 'seers' }, of: 'neighbor', or: 1 }, [text('หรือ '), charm, text(' 1 ต่อ '), seers, text(' เพื่อนบ้าน')]],
   ];
   it.each(cases)('%j', (effect, tokens) => {
     expect(effectTokens(effect)).toEqual(tokens);

@@ -24,7 +24,8 @@ const countText = (c: NonNullable<Effect['per']>) => {
 const effectText = (e: Effect) => {
   if (e.fill) return `เติมเหรียญเงิน ${e.fill} ลงคลังทุกใบในกิลด์`;
   const gains = [e.silver && `เหรียญเงิน ${e.silver}`, e.charms && `เครื่องราง ${e.charms}`].filter(Boolean).join(' + ');
-  return `${targets[e.to]}ได้ ${gains}${e.per ? ` ต่อ ${countText(e.per)} ในกิลด์` : ''}`;
+  const where = e.of ? 'ในกิลด์ของเพื่อนบ้าน 1 คน' : 'ในกิลด์';
+  return `${e.or === 1 ? 'หรือ' : ''}${targets[e.to]}ได้ ${gains}${e.per ? ` ต่อ ${countText(e.per)} ${where}` : ''}`;
 };
 const areas = { row: 'ในแถวนี้', column: 'ในคอลัมน์นี้', cross: 'ในแถวและคอลัมน์นี้' };
 const scoringText = (s: Scoring) => {
@@ -120,9 +121,11 @@ export const th = {
     refreshMarketShort: 'เปิดแผงใหม่',
     charmActions: 'ใช้เครื่องราง 1 อันต่อตา',
     discard: (n: number) => `กองทิ้ง ${n} ใบ`,
-    neighborChoice: 'ให้เพื่อนบ้าน:',
-    neighborBefore: (name: string) => `ให้เพื่อนบ้านก่อนหน้า (${name})`,
-    neighborAfter: (name: string) => `ให้เพื่อนบ้านถัดไป (${name})`,
+    // one wording for both neighbor families: the neighbor gains, or the neighbor's Guild is counted
+    neighborChoice: 'เพื่อนบ้าน:',
+    neighborBefore: (name: string) => `เพื่อนบ้านก่อนหน้า (${name})`,
+    neighborAfter: (name: string) => `เพื่อนบ้านถัดไป (${name})`,
+    abilityChoice: 'เลือกรับ:',
     neighborBeforeShort: (name: string) => `ก่อนหน้า ${name}`,
     neighborAfterShort: (name: string) => `ถัดไป ${name}`,
     moonfallIn: (n: number) => `เดือนลับในอีก ${n} ตา`,
@@ -164,7 +167,10 @@ export const th = {
     effect: { self: 'ได้ {gains}', neighbor: 'เพื่อนบ้านได้ {gains}', opponents: 'คู่แข่งทุกคนได้ {gains}' },
     gain: '{res} {n}',
     gainJoin: ' + ',
+    or: 'หรือ {gains}',
     per: ' ต่อ {count}',
+    // counted in the chosen neighbor's Guild; short, so the line still fits the card
+    perNeighbor: ' ต่อ {count} เพื่อนบ้าน',
     fill: 'เติม {res} {n} ลงคลังทุกใบ',
     cells: { filled: 'ช่องที่มีการ์ด', empty: 'ช่องว่าง' },
     costAtMost: '{card}{res} ≤ {n}',
@@ -219,6 +225,8 @@ export const th = {
   cardText: Object.fromEntries(ADVENTURERS.map((a) => [a.id, cardText(a)])) as Record<string, string[]>,
   /** the same lines for any catalog entry (the dev pages use a sample catalog) */
   cardLines: cardText,
+  /** the screen-reader wording of one ability part */
+  effectLine: effectText,
   adventurers: {
     'moonlit-01': 'ผู้เฝ้าตะเกียงดาว',
     'moonlit-02': 'เด็กฝึกปรุงยา',

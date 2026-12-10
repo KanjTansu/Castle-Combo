@@ -14,7 +14,7 @@ const MINE: Placement[] = [
   { adventurerId: 'daylight-05', row: 1, col: 1, bottled: true },
 ];
 const FACE_UP: Record<Market, string[]> = {
-  moonlit: ['moonlit-09', 'moonlit-02', 'moonlit-11'],
+  moonlit: ['moonlit-09', 'moonlit-02', 'moonlit-23'],
   daylight: ['daylight-01', 'daylight-03', 'daylight-08'],
 };
 const DISCARD: Record<Market, string[]> = { moonlit: ['moonlit-04', 'moonlit-06'], daylight: ['daylight-06'] };
