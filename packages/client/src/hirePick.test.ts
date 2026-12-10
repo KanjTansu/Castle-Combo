@@ -6,7 +6,7 @@ describe('startHire', () => {
   it('preselects a neighbor and an OR side only for the adventurers that need them', () => {
     const pick = (id: string) => startHire(ADVENTURERS.find((a) => a.id === id)!);
     expect(pick('moonlit-01')).toEqual({ adventurerId: 'moonlit-01', type: 'hire' });
-    expect(pick('daylight-01')).toEqual({ adventurerId: 'daylight-01', type: 'hire', neighbor: 'after' });
+    expect(pick('moonlit-30')).toEqual({ adventurerId: 'moonlit-30', type: 'hire', neighbor: 'after' });
     expect(pick('daylight-31')).toEqual({ adventurerId: 'daylight-31', type: 'hire', neighbor: 'after' });
     expect(pick('moonlit-23')).toEqual({ adventurerId: 'moonlit-23', type: 'hire', neighbor: 'after', choice: 0 });
   });
