@@ -153,6 +153,10 @@ export const th = {
     neighborMark: { before: 'เพื่อนบ้านก่อนหน้า', after: 'เพื่อนบ้านถัดไป', both: 'เพื่อนบ้าน' },
     neighborBeforeShort: (name: string) => `ก่อนหน้า ${name}`,
     neighborAfterShort: (name: string) => `ถัดไป ${name}`,
+    // the mark on the opening Seat: why it started with more Charms than the others
+    openingSeat: 'เปิดรอบ: เครื่องราง +1',
+    openingSeatShort: 'เปิดรอบ',
+    openingSeatWhy: 'ที่นั่งเปิดรอบเล่นก่อนทุกรอบ ซึ่งเสียเปรียบเพราะเดือนลับเพิ่งย้ายพระจันทร์ จึงเริ่มเกมด้วยเครื่องรางมากกว่าคนอื่น 1 อัน',
     moonfallIn: (n: number) => `เดือนลับในอีก ${n} ตา`,
     moonfall: (market: string) => `เดือนลับ! พระจันทร์ย้ายไปที่${market}`,
     silver: 'เหรียญเงิน',

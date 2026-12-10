@@ -83,4 +83,4 @@ Position scoring replaced scoring conditions that counted Smiths on four cards. 
 - daylight-24 was out on one seed at first, and on both (143 / 133) once the other cards changed.
 - Raising moonlit-31's cost to 5 instead left it at 141 / 135.
 - After: no card is out on both seeds. daylight-12 is out on one (75 / 78). Smiths are at 95 / 93, and the average score stays at 67.
-- Still open: the opening Seat wins at 69 / 72 at 4 Seats (backlog 04).
+- The opening Seat won at 69 / 72 at 4 Seats; fixed afterwards with 1 extra starting Charm (backlog 04).

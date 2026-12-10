@@ -345,6 +345,7 @@ export function Table({ view, notice, onAction, adventurers = ADVENTURERS }: Tab
             <h2>
               {th.table.guild} {view.seats[you].name} ({th.table.you})
             </h2>
+            {game.firstSeat === you && <span className="neighbor-mark" title={th.table.openingSeatWhy}>{th.table.openingSeat}</span>}
             {view.seats[you].takeover && <span className="takeover-mark">{th.table.takeover}</span>}
             <ResourceBadge kind="silver" amount={me.silver} label={th.table.silver} />
             <ResourceBadge kind="charm" amount={me.charms} label={th.table.charms} />
@@ -439,6 +440,7 @@ export function Table({ view, notice, onAction, adventurers = ADVENTURERS }: Tab
               name={view.seats[i].name}
               takeover={view.seats[i].takeover}
               neighbor={n === 2 ? 'both' : i === neighborSeat('after') ? 'after' : i === neighborSeat('before') ? 'before' : undefined}
+              opening={i === game.firstSeat}
               active={i === game.activeSeat}
               placements={game.seats[i].guild}
               silver={game.seats[i].silver}

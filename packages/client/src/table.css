@@ -409,6 +409,9 @@ button.secondary:disabled { opacity: 0.5; cursor: not-allowed; }
 /* a Seat under Takeover: the mark goes on its own line instead of squeezing the name out */
 .opp-head:has(.takeover-mark, .neighbor-mark) { flex-wrap: wrap; }
 /* wraps to two lines where the head is a narrow column beside the mini Guild */
+/* the note under the icon legend wraps at the legend's width instead of widening the dialog (the dialog sits in the top bar, whose text is one line) */
+.topbar .legend + p { contain: inline-size; margin: var(--space-3) 0 0; white-space: normal; }
+/* also the opening Seat's mark */
 .neighbor-mark { flex: none; max-width: 100%; box-sizing: border-box; padding: 0 var(--space-2); border: 1px solid var(--line-subtle); border-radius: var(--radius-md); color: var(--text-muted); font-size: var(--text-xs); text-align: left; }
 .opp-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-sm); }
 .opp-badges { display: inline-flex; flex-wrap: wrap; gap: var(--space-2); }

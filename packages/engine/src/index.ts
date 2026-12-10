@@ -1,4 +1,4 @@
-import { BOTTLED_CHARMS, BOTTLED_SILVER, MARKET_SIZE, STARTING_CHARMS, STARTING_SILVER } from './data/rules.ts';
+import { BOTTLED_CHARMS, BOTTLED_SILVER, MARKET_SIZE, OPENING_SEAT_CHARMS, STARTING_CHARMS, STARTING_SILVER } from './data/rules.ts';
 
 export type Market = 'moonlit' | 'daylight';
 
@@ -112,7 +112,7 @@ export interface GameState {
   moon: Market;
   seats: SeatState[];
   activeSeat: number;
-  // The Seat that opens every Round; the Seat before it ends the Round.
+  // The opening Seat: it opens every Round; the Seat before it ends the Round.
   firstSeat: number;
   // Whether the active seat has spent its one Charm this turn.
   charmSpent: boolean;
@@ -166,7 +166,7 @@ export function createGame(config: GameConfig, seed: number): GameState {
     adventurers: config.adventurers,
     markets,
     moon: 'daylight',
-    seats: Array.from({ length: config.seatCount }, () => ({ guild: [], silver: STARTING_SILVER, charms: STARTING_CHARMS })),
+    seats: Array.from({ length: config.seatCount }, (_, i) => ({ guild: [], silver: STARTING_SILVER, charms: STARTING_CHARMS + (i === firstSeat ? OPENING_SEAT_CHARMS : 0) })),
     activeSeat: firstSeat,
     firstSeat,
     charmSpent: false,

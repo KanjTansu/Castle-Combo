@@ -11,6 +11,8 @@ interface Props {
   takeover?: boolean;
   /** set when this Seat is your neighbor: the Seat before you, after you, or both (2 Seats) */
   neighbor?: 'before' | 'after' | 'both';
+  /** the opening Seat */
+  opening: boolean;
   active: boolean;
   placements: Placement[];
   silver: number;
@@ -21,7 +23,7 @@ interface Props {
 }
 
 // One opponent: name, resources and a mini Guild (placed cards only, in a fixed 3x3 frame). Activating it opens the Guild at normal size in a modal dialog.
-export function OpponentPanel({ name, takeover, neighbor, active, placements, silver, charms, projected, defs }: Props) {
+export function OpponentPanel({ name, takeover, neighbor, opening, active, placements, silver, charms, projected, defs }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
@@ -32,6 +34,7 @@ export function OpponentPanel({ name, takeover, neighbor, active, placements, si
     if (open) closeButton.current?.focus();
   }, [open]);
   const mark = takeover && <span className="takeover-mark">{th.table.takeover}</span>;
+  const openingMark = (text: string) => opening && <span className="neighbor-mark" title={th.table.openingSeatWhy}>{text}</span>;
   const badges = (
     <span className="opp-badges">
       <ResourceBadge kind="silver" amount={silver} label={th.table.silver} />
@@ -46,7 +49,7 @@ export function OpponentPanel({ name, takeover, neighbor, active, placements, si
         ref={opener}
         type="button"
         className="opp-open"
-        aria-label={th.table.enlarge(name) + (neighbor ? ` (${th.table.neighborMark[neighbor]})` : '')}
+        aria-label={th.table.enlarge(name) + (neighbor ? ` (${th.table.neighborMark[neighbor]})` : '') + (opening ? ` (${th.table.openingSeat})` : '')}
         onClick={() => {
           setOpen(true);
           // the dialog mounts its content this render; showModal needs the element, which already exists
@@ -57,6 +60,7 @@ export function OpponentPanel({ name, takeover, neighbor, active, placements, si
           <strong className="opp-name">{name}</strong>
           {badges}
           {neighbor && <span className="neighbor-mark">{th.table.neighborMark[neighbor]}</span>}
+          {openingMark(th.table.openingSeatShort)}
           {mark}
         </span>
         <GuildView placements={placements} defs={defs} size="mini" layout="frame" />
@@ -79,6 +83,7 @@ export function OpponentPanel({ name, takeover, neighbor, active, placements, si
               <h2 id={headingId}>
                 {th.table.guild} {name}
               </h2>
+              {openingMark(th.table.openingSeat)}
               {mark}
               {badges}
               <button ref={closeButton} type="button" className="opp-close" onClick={() => dialog.current?.close()}>

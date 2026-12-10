@@ -55,6 +55,7 @@ export function IconLegend() {
               </li>
             ))}
           </ul>
+          <p>{th.table.openingSeatWhy}</p>
         </div>
       </dialog>
     </>
