@@ -37,6 +37,8 @@ Changes 1 and 2 also take a little from the Enchanters and from the set-of-own-S
 
 ## Open questions for the user (rules, not card data)
 
+Tracked as backlog issues: `.scratch/backlog/issues/04-opening-seat-disadvantage.md`, `05-bottled-curse-payout.md` and `06-leftover-silver.md`.
+
 1. **Opening-Seat disadvantage.** Is it a rule problem or a Veteran problem? The Seat that opens always buys first after Moonfall, and the trailing Veteran blocks the leader. Two checks would tell them apart: rerun with `BLOCK_WEIGHT = 0` in `ai.ts`, and rerun with the opening Seat rotating each Round. A fix (for example extra starting Silver for early Seats) is a rule change: it needs `GLOSSARY.md`, the spec and `tdd`.
 2. **Bottled curse payout.** A Bottled curse is close to a lost game. Is that intended, or should `BOTTLED_SILVER` / `BOTTLED_CHARMS` in `rules.ts` go up?
 3. **Leftover Silver.** 9.7 Silver per Seat scores nothing. Is that acceptable?
