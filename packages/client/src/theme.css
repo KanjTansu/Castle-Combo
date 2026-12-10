@@ -81,7 +81,7 @@
   --gold: #f2c45a;
   --gold-soft: rgb(242 196 90 / 0.28);
   --silver: #d7dbe6; /* Silver coin face */
-  --silver-edge: #8a90a6;
+  --silver-edge: #4a5170; /* the coin's outline on a card: >= 6.6:1 on both card bodies (the face alone is 1.2:1) */
   --silver-shine: #ffffff;
   --charm: #e6a3ff;
   --danger: #ff8a7a; /* on the dark Table */
