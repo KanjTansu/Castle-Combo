@@ -1,5 +1,5 @@
 import type { Room } from '@colyseus/sdk';
-import { MIN_SEATS_TO_START, SEAT_SETTINGS, TURN_TIMERS, isFilled, type TableView } from '../../server/src/view.ts';
+import { MIN_SEATS_TO_START, SEAT_SETTINGS, TURN_TIMERS, isAi, isFilled, type TableView } from '../../server/src/view.ts';
 import { th } from './th.ts';
 
 export function WaitingRoom({ view, room, notice }: { view: TableView; room: Room; notice: string }) {
@@ -16,11 +16,29 @@ export function WaitingRoom({ view, room, notice }: { view: TableView; room: Roo
         {view.seats.map((seat, i) => (
           <li key={i} className={`seat ${seat.status}`}>
             <span>{th.waiting.seat(i + 1)}</span>
-            <strong>
+            {/* for the host an AI Seat shows its name field instead; the level is in the select beside it */}
+            <strong hidden={isHost && isAi(seat.status)}>
               {seat.status === 'human' ? seat.name : th.waiting[seat.status]}
               {i === view.host && ` (${th.waiting.host})`}
               {i === view.you && ` (${th.table.you})`}
+              {!isHost && isAi(seat.status) && `: ${seat.name}`}
             </strong>
+            {isHost && isAi(seat.status) && (
+              // uncontrolled, remounted when the server's name changes; the new name is sent on blur or Enter
+              <input
+                key={seat.name}
+                className="ai-name"
+                aria-label={th.waiting.aiNameLabel(i + 1)}
+                defaultValue={seat.name}
+                maxLength={20}
+                onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+                onBlur={(e) => {
+                  const name = e.target.value.trim();
+                  if (name && name !== seat.name) room.send('setName', { seat: i, name });
+                  else e.target.value = seat.name;
+                }}
+              />
+            )}
             {isHost && seat.status !== 'human' && (
               <select aria-label={th.waiting.seatSetting(i + 1)} value={seat.status} onChange={(e) => room.send('setSeat', { seat: i, status: e.target.value })}>
                 {SEAT_SETTINGS.map((status) => (

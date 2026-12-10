@@ -20,6 +20,8 @@ export interface GameView {
 export type SeatStatus = 'open' | 'closed' | 'human' | AiLevel;
 /** What the Host may set a Seat without a human to. */
 export const SEAT_SETTINGS: Exclude<SeatStatus, 'human'>[] = ['open', 'closed', 'apprentice', 'veteran'];
+// How many default AI names the client's language file holds; an AI Seat gets one of them by number.
+export const AI_NAME_COUNT = 10;
 export const isAi = (status: SeatStatus): status is AiLevel => status === 'apprentice' || status === 'veteran';
 /** A Seat that will play: a human or an AI. */
 export const isFilled = (status: SeatStatus) => status === 'human' || isAi(status);
@@ -33,7 +35,8 @@ export interface TableView {
   roomCode: string;
   /** Every Seat in the waiting room; once the game starts, only the filled Seats in game Seat order. */
   /** `takeover` is set while the Veteran AI plays a human's Seat (Takeover). */
-  seats: { status: SeatStatus; name: string; takeover?: boolean }[];
+  /** aiName: an AI Seat's default name, by number, shown while the host has not typed a name for it */
+  seats: { status: SeatStatus; name: string; takeover?: boolean; aiName?: number }[];
   you: number;
   host: number;
   turnTimer: TurnTimer;

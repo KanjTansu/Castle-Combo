@@ -56,8 +56,9 @@ export function App() {
       const joined = await open();
       joined.onMessage('state', (v: TableView) => {
         sessionStorage.setItem(RESUME_KEY, joined.reconnectionToken);
-        // an AI Seat has no name of its own: it is shown by its level and Seat number
-        setView({ ...v, seats: v.seats.map((s, i) => (isAi(s.status) ? { ...s, name: th.waiting.aiName(s.status, i + 1) } : s)) });
+        // an AI Seat goes by the name the host typed, or its default name; once the game runs it is marked as an AI
+        const aiName = (s: TableView['seats'][number]) => s.name || th.waiting.aiNames[(s.aiName ?? 0) % th.waiting.aiNames.length];
+        setView({ ...v, seats: v.seats.map((s) => (isAi(s.status) ? { ...s, name: v.game ? th.waiting.aiName(aiName(s)) : aiName(s) } : s)) });
         setNotice('');
       });
       joined.onMessage('rejected', () => setNotice(th.table.rejected));
@@ -160,7 +161,8 @@ interface TableProps {
 // Three columns under a top bar: Markets | your Guild | opponent rail (docs/art-direction.md).
 export function Table({ view, notice, onAction, adventurers = ADVENTURERS }: TableProps) {
   const [picked, setPicked] = useState<Picked | null>(null);
-  const mine = useRef<HTMLDivElement>(null);
+  // the picked card's enlarged view keeps off your whole column (neighbor and OR choices, Guild) when a side allows it
+  const mine = useRef<HTMLElement>(null);
   const neighborLabel = useId();
   const choiceLabel = useId();
   const { game, you } = view;
@@ -289,7 +291,7 @@ export function Table({ view, notice, onAction, adventurers = ADVENTURERS }: Tab
             );
           })}
         </section>
-        <section className={`mine${game.activeSeat === you ? ' active' : ''}`}>
+        <section ref={mine} className={`mine${game.activeSeat === you ? ' active' : ''}`}>
           <div className="mine-head">
             <h2>
               {th.table.guild} {view.seats[you].name} ({th.table.you})
@@ -362,8 +364,7 @@ export function Table({ view, notice, onAction, adventurers = ADVENTURERS }: Tab
             )}
           </div>
           <div className="guild-fit">
-            {/* the picked card's enlarged view keeps off this box (the drawn Guild window) when a side allows it */}
-            <div ref={mine} className="guild-box">
+            <div className="guild-box">
               <GuildView
                 placements={me.guild}
                 defs={defs}
@@ -388,6 +389,7 @@ export function Table({ view, notice, onAction, adventurers = ADVENTURERS }: Tab
               key={i}
               name={view.seats[i].name}
               takeover={view.seats[i].takeover}
+              neighbor={n === 2 ? 'both' : i === neighborSeat('after') ? 'after' : i === neighborSeat('before') ? 'before' : undefined}
               active={i === game.activeSeat}
               placements={game.seats[i].guild}
               silver={game.seats[i].silver}

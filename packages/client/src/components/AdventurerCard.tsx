@@ -117,6 +117,8 @@ function CardFace({ def, cost, stored, size, nameId }: { def: AdventurerDef; cos
           {def.moon && (
             <span className={`adv-moon to-${def.moon}`} aria-hidden="true">
               <MoonGlyph />
+              {/* Moonlit Stalls are drawn above Daylight Stalls: the arrow is the way the Moon goes */}
+              {def.moon === 'moonlit' ? '↑' : '↓'}
             </span>
           )}
           <span className="adv-ability" aria-hidden="true">
