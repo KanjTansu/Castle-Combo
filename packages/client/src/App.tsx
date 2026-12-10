@@ -23,6 +23,7 @@ import { GuildView } from './components/GuildView.tsx';
 import { OpponentPanel } from './components/OpponentPanel.tsx';
 import { ProjectedScore, ResourceBadge, ResourcePip } from './components/ResourceBadge.tsx';
 import { FinalScores } from './FinalScores.tsx';
+import { IconLegend } from './components/IconLegend.tsx';
 import { isMuted, setMuted, turnChime } from './sound.ts';
 import { th } from './th.ts';
 import { WaitingRoom } from './WaitingRoom.tsx';
@@ -229,6 +230,7 @@ export function Table({ view, notice, onAction, adventurers = ADVENTURERS }: Tab
           >
             {muted ? '🔕' : '🔔'}
           </button>
+          <IconLegend />
           {moonfallIn !== null && (
             <span className="moonfall-in">
               <MoonGlyph />

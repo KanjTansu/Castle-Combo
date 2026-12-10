@@ -10,7 +10,7 @@ const variedSet: AdventurerDef[] = (['moonlit', 'daylight'] as const).flatMap((m
     const suit = SUITS[i % 6];
     const scorings: AdventurerDef['scoring'][] = [
       { type: 'per', points: 2, suit },
-      { type: 'per', points: 1, area: 'cross' },
+      { type: 'distinct', points: 1, area: 'cross' },
       { type: 'distinct', points: 1 },
       { type: 'missing', points: 3, suit: SUITS[(i + 3) % 6] },
       { type: 'sets', points: 4, suits: [suit, SUITS[(i + 1) % 6]] },
@@ -69,7 +69,7 @@ describe('AI', () => {
 
   it('Veteran takes the placement with the clearly best projected final score', () => {
     const star: AdventurerDef = { id: 'star', market: 'daylight', cost: 3, suits: ['hunters'], scoring: { type: 'per', points: 4, suit: 'hunters' } };
-    const hunter: AdventurerDef = { id: 'hunter', market: 'moonlit', cost: 0, suits: ['hunters'], scoring: { type: 'per', points: 1, area: 'row' } };
+    const hunter: AdventurerDef = { id: 'hunter', market: 'moonlit', cost: 0, suits: ['hunters'], scoring: { type: 'per', points: 1, suit: 'hunters', area: 'row' } };
     const state = createGame({ seatCount: 2, adventurers: [star, ...plain('daylight', 2), hunter, ...plain('moonlit', 3)] }, 5);
     const seat = state.activeSeat;
     state.seats[seat].guild.push({ adventurerId: 'hunter', row: 0, col: 0 });
@@ -78,7 +78,7 @@ describe('AI', () => {
   });
 
   it('Veteran spends a Charm to move the Moon when the other market holds the better hire, then hires it', () => {
-    const jackpot: AdventurerDef = { id: 'jackpot', market: 'moonlit', cost: 0, scoring: { type: 'per', points: 9 } };
+    const jackpot: AdventurerDef = { id: 'jackpot', market: 'moonlit', cost: 0, scoring: { type: 'per', points: 9, market: 'moonlit' } };
     const state = createGame({ seatCount: 2, adventurers: [jackpot, ...plain('moonlit', 2), ...plain('daylight', 6)] }, 5);
     const seat = state.activeSeat;
     const moved = turn(state, seat, 'veteran');

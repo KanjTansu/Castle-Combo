@@ -57,6 +57,18 @@ export function MarketGlyph({ market }: { market: Market }) {
   );
 }
 
+/** Distinct Suits: three small badges in three different Suit colours. */
+export function KindsGlyph() {
+  const hex = (cx: number, cy: number) => `M${cx} ${cy - 4}L${cx + 3.5} ${cy - 2}V${cy + 2}L${cx} ${cy + 4}L${cx - 3.5} ${cy + 2}V${cy - 2}Z`;
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+      {(['seers', 'mercenaries', 'hunters'] as const).map((suit, i) => (
+        <path key={suit} d={hex([4.2, 11.8, 8][i], [5, 5, 11][i])} style={{ fill: `var(--suit-${suit})`, stroke: 'var(--ink)', strokeWidth: 0.8, strokeLinejoin: 'round' }} />
+      ))}
+    </svg>
+  );
+}
+
 /** A Bottled curse: a small stoppered bottle. */
 export function BottleGlyph() {
   return (
@@ -91,6 +103,12 @@ export function CardText({ tokens }: { tokens: Token[] }) {
             return (
               <span key={i} className="ct-icon">
                 <MarketGlyph market={t.market} />
+              </span>
+            );
+          case 'kinds':
+            return (
+              <span key={i} className="ct-icon">
+                <KindsGlyph />
               </span>
             );
           case 'bottle':

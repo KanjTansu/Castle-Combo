@@ -1,61 +1,74 @@
-# Handoff: remove "per adventurer" scoring, fit the scoring box on one line
+# Handoff: replace "per adventurer" scoring, fit the scoring box on one line
 
-Date: 2026-12-09. Written in worktree `game-logo-sound-alert-9f66b7`; reviewed against the code the same day.
+Written 2026-12-09; Task 1 was grilled with the user on 2026-12-10 and the decisions below are confirmed.
+`GLOSSARY.md`, ADR 0002 and the spec already match them. Both tasks are implemented on branch
+`claude/review-per-adventurer-scoring-handoff-2ee73e`; the new cards have not been looked at in the gallery, because
+the worktree's client reads card data from the main checkout. Check them in `?gallery` after merging.
 
 ## State of the repo
 
-`main` is at `c932f73` (v0.13.1), which only adds this file. The work is in `d255418` (v0.13.0), tests 178/178 green
-at that commit. That merge holds everything from the previous session
-(favicon and logo kit, turn chime with mute button, card hover on the final scores, and the first scoring change below).
-Read the commit for details: `git show d255418`.
+`main` is at `5c8cffd` (v0.13.2), tests 178/178 green. The earlier scoring change (whole-Guild "per adventurer"
+removed from `moonlit-32` and `daylight-20`) is in `d255418`.
 
-Already done there: the whole-Guild form "1 point per adventurer in the Guild" was removed from `moonlit-32` and
-`daylight-20` (now 2 points per Smith / per Seer), and `packages/engine/src/data/adventurers.test.ts` fails if any card
-uses `per` scoring with neither `suit` nor `area`.
+## Task 1: new scoring conditions for seven cards (decided)
 
-## Task 1: remove the remaining "per adventurer" scoring
+Scope: scoring conditions only. Abilities stay as they are. `daylight-36` (2 points per Hunter in the cross) stays.
 
-The user's words: "Remove Per adventurer ability because it is too easy to use it."
+| id | scoring today | new scoring condition |
+|---|---|---|
+| `daylight-03` | 1 point per adventurer in the cross | 1 point per Daylight adventurer in the cross |
+| `moonlit-21` | 1 point per adventurer in the cross | 1 point per Moonlit adventurer in the cross |
+| `moonlit-02` | 1 point per adventurer in the cross | 1 point per distinct Suit in the cross |
+| `daylight-18` | 1 point per adventurer in the cross | 1 point per distinct Suit in the cross |
+| `moonlit-20` | 2 points per adventurer in the cross | 1 point per distinct Suit in the cross, cost 6 → 5 |
+| `daylight-35` | 2 points per Enchanter in the Guild | 1 point per distinct Suit in its row |
+| `moonlit-33` | 2 points per Smith in the Guild | 2 points per distinct Suit in its column |
 
-The user attached a screenshot of `daylight-03` (ยามเฝ้าแผง), whose scoring box reads "1 ต่อ นักผจญภัย" with the cross
-grid icon. So this is `per` scoring with no `suit`, which now only exists with `area: 'cross'`. Five cards have it in
-`packages/engine/src/data/adventurers.ts`:
+The last two were added by the user to cut the 18 "per Suit in the Guild" cards and to weaken two overpowered ones.
 
-| id | Suits | ability | scoring today |
+Rules:
+
+- Counting follows the existing area rules: the card counts itself (its own market, its own Suits), Bottled curses
+  count for nothing.
+- Engine: `distinct` gains an optional `area` (`row`, `column`, `cross`); `per` gains a `market` alternative to `suit`.
+- `per` scoring always names a Suit or a market. Tighten the data test (`adventurers.test.ts`, the `s.suit ?? s.area`
+  line) to enforce it, and remove what becomes unused in `packages/client/src/th.ts`: `th.card.scoring.anyone` and the
+  `'นักผจญภัย'` fallback in `scoringText`. Fixtures in `ai.test.ts`, `engine.test.ts`, `simulate.test.ts` and
+  `cardText.test.ts` use unsuited `per` and need updating.
+
+Card text (Thai), each followed by the area grid icon:
+
+- Distinct Suits: "ต่อ" and a distinct-Suits icon (three badges in three Suit colours), then the grid icon, or
+  "ในกิลด์" for the whole-Guild cards. The user chose an icon over the words "อาชีพที่ไม่ซ้ำกัน" so it fits one line.
+- Per market in the cross: "ต่อ", the market icon (the same one abilities use), the grid icon.
+- A "?" button in the Table's top bar opens an icon legend (`IconLegend.tsx`) that explains every card icon.
+- Screen-reader sentences keep the full words, for example "1 แต้ม ต่อนักผจญภัยแผงจันทรา ในแถวและคอลัมน์นี้" and
+  "2 แต้ม ต่ออาชีพที่ต่างกัน ในแถวนี้".
+
+Points: start with the values in the table, then run `npm run simulate -- --games 1000 --seats 4 --seed 1` (about 200
+seconds) and compare with this baseline, taken on unchanged data on 2026-12-10 (a neutral win rate is 25%):
+
+| id | cost | hire rate | win rate |
 |---|---|---|---|
-| `moonlit-02` | Alchemists | 1 Silver per Alchemist | 1 point per adventurer in the cross |
-| `moonlit-20` | Alchemists, Hunters | 2 Silver | 2 points per adventurer in the cross |
-| `moonlit-21` | Seers | 1 Charm | 1 point per adventurer in the cross |
-| `daylight-03` | Mercenaries | 1 Silver per Daylight adventurer | 1 point per adventurer in the cross |
-| `daylight-18` | Smiths | 1 Charm | 1 point per adventurer in the cross |
+| `moonlit-20` | 6 | 91.8% | 23.6% |
+| `daylight-18` | 2 | 88.0% | 22.7% |
+| `daylight-03` | 1 | 87.2% | 19.7% |
+| `moonlit-02` | 3 | 83.7% | 17.6% |
+| `moonlit-21` | 4 | 77.8% | 21.3% |
+| `daylight-35` | 3 | 88.5% | 49.3% |
+| `moonlit-33` | 5 | 84.8% | 43.5% |
 
-Confirm first, in one question: the user wrote "ability" but the screenshot shows the scoring box. Abilities of the
-form "Silver per X" also exist, so check that only scoring is meant.
+For the first five, propose new points to the user if a win rate moves more than 5 points from its baseline. For
+`daylight-35` and `moonlit-33` the goal is a drop toward 25%; propose new points if either ends above 35% or below 15%.
+Do not change points without asking.
 
-Open decision, not yet asked: every adventurer must keep a scoring condition (the data test requires it), so each of
-the five needs a replacement. Grill the user on this before editing. Last time the user picked "2 points per
-adventurer of the card's own Suit" for the two whole-Guild cards; do not assume the same answer here:
+Result on 2026-12-10, after the user set `moonlit-20` to cost 5 and 1 point and `daylight-35` to 1 point (same
+command, win rates): `moonlit-20` 19.0%, `daylight-18` 23.7%, `daylight-03` 22.8%, `moonlit-02` 18.7%, `moonlit-21`
+17.4%, `daylight-35` 35.7%, `moonlit-33` 33.4%. The first five are within 5 points of the baseline. `daylight-35` is
+0.7 above the 35% line; the user has not been asked about it again.
 
-- `moonlit-20` has two Suits, so "its own Suit" needs a choice.
-- `moonlit-02` already gains Silver per Alchemist, so scoring per Alchemist would double up on one Suit.
-
-The suited cross card `daylight-36` (2 points per Hunter in the cross) is out of scope and stays.
-
-Before editing any card, run the balance simulation on the unchanged data and keep the numbers for the five cards:
-`npm run simulate -- --games 1000 --seats 4 --seed 1` (about 200 seconds). No baseline is saved in the repo.
-
-Follow-up once the five are changed:
-
-- Tighten the data test so `per` scoring always needs a `suit` (`adventurers.test.ts`, the `s.suit ?? s.area` line and
-  its comment).
-- `suit` could then become required on the `per` variant of `Scoring` in `packages/engine/src/index.ts`. Several engine
-  tests use unsuited `per` as a fixture (`ai.test.ts`, `engine.test.ts`, `simulate.test.ts`) and
-  `packages/client/src/cardText.test.ts` checks its Thai text, so that is a wider change. Ask before doing it.
-- If the type is tightened, two things in `packages/client/src/th.ts` become unused: `th.card.scoring.anyone`, and the
-  `'นักผจญภัย'` fallback in `scoringText` (the screen-reader sentence).
-- Re-run the same simulation and compare the five cards with the baseline taken above.
-- Record the rule "`per` scoring always names a Suit" in `GLOSSARY.md` or an ADR. `docs/adr/0002` lists
-  "row/column/cross" as a scoring family; that stays true because of `daylight-36`.
+Out of scope, filed separately: an ability that puts Silver on Vials during the game
+(`.scratch/backlog/issues/03-fill-vials-ability.md`).
 
 ## Task 2: scoring box on one line
 
@@ -68,7 +81,8 @@ wraps to two lines at normal card size (140px wide, condition text 10px in a 98p
 - `daylight-01` (พรานหนุ่มใจกว้าง, the element the user selected): "ต่อ [Hunter icon] ในแถว" on line one, the row grid
   icon on line two.
 
-My reading, to confirm with the user: after task 1, check every `per` card and make the condition fit one line. The
+Confirmed with the user on 2026-12-10: do this in the same piece of work as task 1, as a separate commit. After task 1,
+check every card and make the condition fit one line. The
 selected element was a suited row card, so the request likely covers row and column cards too, not only the five above.
 The cheapest fix is in the templates at `th.card.scoring.per` in `packages/client/src/th.ts`: the grid icon already
 shows the area, so the words "ในแถว" / "ในคอลัมน์" could go, leaving "ต่อ {who} {grid}". The screen-reader sentence comes
@@ -88,12 +102,7 @@ enlarged card, with the `client-dev` entry in `.claude/launch.json`.
 
 Nobody has listened to the turn chime. The code runs without console errors, and the mute button toggles and persists.
 
-## Suggested skills
+## Next steps
 
-Follow the everyday loop in `instruction.md` section 3, in this order:
-
-- `mattpocock-skills:grilling`: first, for the replacement scoring of the five cards and the one-line wording.
-- `mattpocock-skills:domain-modeling`: to record the rule change in `GLOSSARY.md` or an ADR.
-- `/implement`: only the user can start it. Ask them to type it, then wait.
-- `mattpocock-skills:tdd`: for the data test and the card-text tests.
-- `commit-kanj`: to commit; it runs `fable:fable-judge` first.
+Merge the branch into `main` when the user says to (version bump in the merge commit), run the full suite there,
+then open `?gallery` and check the seven cards and the icon legend (`?preview=3`, the "?" button).

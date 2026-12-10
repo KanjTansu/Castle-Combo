@@ -3,7 +3,7 @@ import { ADVENTURERS, GUILD_SIZE, type AdventurerDef } from './index.ts';
 import { simulateBalance } from './simulate.ts';
 
 // One adventurer that decides the game, and 17 nobody can afford: every game reveals all 18 and places all 18.
-const ace: AdventurerDef = { id: 'ace', market: 'daylight', cost: 0, scoring: { type: 'per', points: 100 } };
+const ace: AdventurerDef = { id: 'ace', market: 'daylight', cost: 0, scoring: { type: 'per', points: 100, market: 'daylight' } };
 const duds: AdventurerDef[] = Array.from({ length: 17 }, (_, i) => ({ id: `dud-${i + 1}`, market: 'daylight', cost: 1000 }));
 
 describe('simulateBalance', () => {
