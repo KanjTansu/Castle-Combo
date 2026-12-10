@@ -83,7 +83,7 @@ A card hired from a market, with a cost, an immediate ability and an end-game sc
 _Avoid_: Merchant, character, card (when meaning a hired adventurer)
 
 **Ability**:
-What an adventurer does once, at the moment it is hired face up: it gives Silver or Charms, or puts Silver from the supply on the Treasuries in its Guild. Printed on the top half of the card. Shown in Thai as ความสามารถ.
+What an adventurer does once, at the moment it is hired face up: it gives Silver or Charms, or puts Silver from the supply on the Treasuries in its Guild. A gain can be counted per adventurer in the hiring Seat's Guild or in the Guild of one neighbor (the Seat before or after it, chosen when hiring), and an ability can offer two gains joined by OR, of which the hiring Seat picks one. Printed on the top half of the card. Shown in Thai as ความสามารถ.
 _Avoid_: Effect, power, scoring (when meaning the immediate gain)
 
 **Scoring condition**:

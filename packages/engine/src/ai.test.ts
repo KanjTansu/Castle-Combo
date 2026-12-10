@@ -21,6 +21,8 @@ const variedSet: AdventurerDef[] = (['moonlit', 'daylight'] as const).flatMap((m
       [{ to: 'self', silver: 2 }],
       [{ to: 'neighbor', silver: 1 }, { to: 'self', charms: 1 }],
       [{ to: 'opponents', silver: 1 }, { to: 'self', silver: 1, per: { suit } }],
+      [{ to: 'self', silver: 1, per: { suit }, of: 'neighbor' }],
+      [{ to: 'self', silver: 1, per: { suit }, of: 'neighbor', or: 0 }, { to: 'self', charms: 1, per: { market }, of: 'neighbor', or: 1 }],
       undefined,
     ];
     return {

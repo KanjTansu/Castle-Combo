@@ -437,6 +437,56 @@ describe('abilities', () => {
     expect(hireOf(state, seat, 'friend', 1, 1, 'after').seats[1 - seat].charms).toBe(3);
   });
 
+  it('gains per matching adventurer in the chosen neighbor\'s Guild, not the hiring player\'s own', () => {
+    const { state, seat } = tableWith(
+      [hunter('spy', [{ to: 'self', silver: 1, per: { suit: 'hunters' } }, { to: 'self', charms: 1, per: { suit: 'seers' }, of: 'neighbor' }]), ...cards('daylight', 2)],
+      [{ id: 's-1', market: 'moonlit', cost: 0, suits: ['seers'] }, { id: 's-2', market: 'moonlit', cost: 0, suits: ['seers'] }, { id: 's-3', market: 'moonlit', cost: 0, suits: ['seers'] }, ...cards('moonlit', 3)],
+      3,
+    );
+    const [before, after] = [(seat + 2) % 3, (seat + 1) % 3];
+    state.seats[seat].guild.push({ adventurerId: 's-3', row: 0, col: 1 });
+    state.seats[before].guild.push({ adventurerId: 's-1', row: 0, col: 0 }, { adventurerId: 's-2', row: 0, col: 1 });
+    state.seats[after].guild.push({ adventurerId: 's-1', row: 0, col: 0 }, { adventurerId: 's-2', row: 0, col: 1, bottled: true });
+
+    expect(hires(state, seat).filter((a) => a.adventurerId === 'spy' && a.row === 1 && a.col === 1).map((a) => a.neighbor)).toEqual(['before', 'after']);
+    expect(applyAction(state, seat, { type: 'hire', adventurerId: 'spy', row: 1, col: 1 })).toEqual({ ok: false, error: 'illegal-action' });
+    // 1 Silver for the spy itself (a Hunter in its own Guild); Charms for the neighbor's face-up Seers only
+    const viaBefore = hireOf(state, seat, 'spy', 1, 1, 'before');
+    expect(viaBefore.seats[seat]).toMatchObject({ silver: 16, charms: 2 + 2 });
+    expect(viaBefore.seats[before]).toMatchObject({ silver: 15, charms: 2 });
+    expect(hireOf(state, seat, 'spy', 1, 1, 'after').seats[seat]).toMatchObject({ silver: 16, charms: 2 + 1 });
+  });
+
+  it('an OR ability gives exactly the side the hiring player picks, both counted in the chosen neighbor\'s Guild', () => {
+    const smith = (id: string): AdventurerDef => ({ id, market: 'moonlit', cost: 0, suits: ['smiths'] });
+    const { state, seat } = tableWith(
+      [
+        hunter('blacksmith', [
+          { to: 'self', silver: 1, per: { suit: 'hunters' }, of: 'neighbor', or: 0 },
+          { to: 'self', charms: 1, per: { suit: 'smiths' }, of: 'neighbor', or: 1 },
+        ]),
+        hunter('h-1'),
+        ...cards('daylight', 1),
+      ],
+      [smith('m-1'), smith('m-2'), smith('m-3'), ...cards('moonlit', 3)],
+      3,
+    );
+    const after = (seat + 1) % 3;
+    state.seats[after].guild.push({ adventurerId: 'h-1', row: 0, col: 0 }, { adventurerId: 'm-1', row: 0, col: 1 }, { adventurerId: 'm-2', row: 0, col: 2 }, { adventurerId: 'm-3', row: 1, col: 0 });
+
+    const offered = hires(state, seat).filter((a) => a.adventurerId === 'blacksmith' && a.row === 1 && a.col === 1);
+    expect(offered.map((a) => [a.neighbor, a.choice])).toEqual([['before', 0], ['before', 1], ['after', 0], ['after', 1]]);
+    expect(applyAction(state, seat, { type: 'hire', adventurerId: 'blacksmith', row: 1, col: 1, neighbor: 'after' })).toEqual({ ok: false, error: 'illegal-action' });
+
+    const hire = (neighbor: 'before' | 'after', choice: 0 | 1): PlaceAction => ({ type: 'hire', adventurerId: 'blacksmith', row: 1, col: 1, neighbor, choice });
+    expect(play(state, seat, hire('after', 0)).seats[seat]).toMatchObject({ silver: 15 + 1, charms: 2 });
+    expect(play(state, seat, hire('after', 1)).seats[seat]).toMatchObject({ silver: 15, charms: 2 + 3 });
+    expect(play(state, seat, hire('before', 1)).seats[seat]).toMatchObject({ silver: 15, charms: 2 });
+    expect(previewPlacement(state, seat, hire('after', 1))).toMatchObject({ silver: 0, charms: 3 });
+    // a Bottled curse applies no ability, so it needs no neighbor and no side
+    expect(legalActions(state, seat)).toContainEqual({ type: 'bottle', adventurerId: 'blacksmith', row: 1, col: 1 });
+  });
+
   it('gives every opponent their gain, counted in the hiring player\'s Guild, alongside the player\'s own', () => {
     const { state, seat } = tableWith(
       [hunter('feast', [{ to: 'opponents', silver: 1, per: { suit: 'hunters' } }, { to: 'self', silver: 4 }]), ...cards('daylight', 2)],

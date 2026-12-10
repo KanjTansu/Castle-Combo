@@ -18,6 +18,10 @@ export interface Effect {
   // Counted in the hiring player's Guild after placement, so the placed adventurer counts itself. cells: the filled
   // cells of the 3×3 Guild (Bottled curses included) or the empty ones.
   per?: Count | { cells: 'filled' | 'empty' };
+  // Counts `per` in the chosen neighbor's Guild instead of the hiring player's.
+  of?: 'neighbor';
+  // One side of an OR: applied only when the hire picks this side. An ability has both sides or neither.
+  or?: 0 | 1;
 }
 
 export type Area = 'row' | 'column' | 'cross';
@@ -90,8 +94,8 @@ export interface GameState {
 }
 
 // Hire an adventurer (or take it as a Bottled curse) and place it in the Guild; this ends the turn.
-// An ability that names one neighbor needs the choice of the Seat before or after the hiring player.
-export type PlaceAction = { type: 'hire' | 'bottle'; adventurerId: string; row: number; col: number; neighbor?: 'before' | 'after' };
+// An ability that names one neighbor needs the choice of the Seat before or after the hiring player; an OR ability needs the side picked.
+export type PlaceAction = { type: 'hire' | 'bottle'; adventurerId: string; row: number; col: number; neighbor?: 'before' | 'after'; choice?: 0 | 1 };
 // Spend a Charm: move the Moon to the other market, or discard the Open market and reveal 3 new adventurers.
 export type CharmAction = { type: 'moveMoon' | 'refreshMarket' };
 export type Action = PlaceAction | CharmAction;
@@ -180,9 +184,12 @@ export function legalActions(state: GameState, seat: number): Action[] {
   for (const adventurerId of state.markets[state.moon].faceUp) {
     const affordable = hireCost(state.adventurers, guild, adventurerId) <= silver;
     for (const { row, col } of legalSpots(guild)) {
-      if (affordable && hasNeighborEffect(state.adventurers, adventurerId))
-        for (const neighbor of ['before', 'after'] as const) actions.push({ type: 'hire', adventurerId, row, col, neighbor });
-      else if (affordable) actions.push({ type: 'hire', adventurerId, row, col });
+      if (affordable) {
+        const def = state.adventurers.find((a) => a.id === adventurerId)!;
+        for (const neighbor of needsNeighbor(def) ? (['before', 'after'] as const) : [undefined])
+          for (const choice of needsChoice(def) ? ([0, 1] as const) : [undefined])
+            actions.push({ type: 'hire', adventurerId, row, col, ...(neighbor && { neighbor }), ...(choice !== undefined && { choice }) });
+      }
       actions.push({ type: 'bottle', adventurerId, row, col });
     }
   }
@@ -198,10 +205,11 @@ export type ActionResult = { ok: true; state: GameState } | { ok: false; error: 
 
 export const otherMarket = (market: Market): Market => (market === 'moonlit' ? 'daylight' : 'moonlit');
 
-const actionKey = (a: Action) => ('adventurerId' in a ? `${a.type}:${a.adventurerId}:${a.row}:${a.col}:${a.neighbor}` : a.type);
+const actionKey = (a: Action) => ('adventurerId' in a ? `${a.type}:${a.adventurerId}:${a.row}:${a.col}:${a.neighbor}:${a.choice}` : a.type);
 
-const hasNeighborEffect = (adventurers: AdventurerDef[], id: string) =>
-  adventurers.find((a) => a.id === id)!.ability?.some((e) => e.to === 'neighbor') ?? false;
+// Whether hiring this adventurer needs a neighbor chosen (one gains, or its Guild is counted), or one side of an OR picked.
+export const needsNeighbor = (def: AdventurerDef) => def.ability?.some((e) => e.to === 'neighbor' || e.of === 'neighbor') ?? false;
+export const needsChoice = (def: AdventurerDef) => def.ability?.some((e) => e.or !== undefined) ?? false;
 
 function counts(adventurers: AdventurerDef[], p: Placement, per: Count): boolean {
   if ('bottled' in per) return !!p.bottled;
@@ -213,11 +221,13 @@ function counts(adventurers: AdventurerDef[], p: Placement, per: Count): boolean
   return 'costAtMost' in per ? def.cost <= per.costAtMost : def.cost >= per.costAtLeast;
 }
 
-// Applies the just-placed adventurer's ability to the seats; counts come from the hiring player's Guild.
+// Applies the just-placed adventurer's ability to the seats; counts come from the hiring player's Guild, or the chosen neighbor's.
 function applyAbility(state: Pick<GameState, 'adventurers' | 'seats'>, seat: number, action: PlaceAction) {
   const n = state.seats.length;
+  const neighbor = (seat + (action.neighbor === 'before' ? n - 1 : 1)) % n;
   for (const effect of state.adventurers.find((a) => a.id === action.adventurerId)!.ability ?? []) {
-    const { guild } = state.seats[seat];
+    if (effect.or !== undefined && effect.or !== action.choice) continue;
+    const { guild } = state.seats[effect.of === 'neighbor' ? neighbor : seat];
     const per = effect.per;
     const counted = !per ? 1 : 'cells' in per ? guild.length : guild.filter((p) => counts(state.adventurers, p, per)).length;
     const times = per && 'cells' in per && per.cells === 'empty' ? GUILD_SIZE * GUILD_SIZE - counted : counted;
@@ -225,7 +235,7 @@ function applyAbility(state: Pick<GameState, 'adventurers' | 'seats'>, seat: num
       effect.to === 'self'
         ? [seat]
         : effect.to === 'neighbor'
-          ? [(seat + (action.neighbor === 'before' ? n - 1 : 1)) % n]
+          ? [neighbor]
           : state.seats.map((_, i) => i).filter((i) => i !== seat);
     for (const t of targets) {
       state.seats[t].silver += (effect.silver ?? 0) * times;
