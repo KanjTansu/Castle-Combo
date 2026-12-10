@@ -62,3 +62,25 @@ Same command with `--suffix=-v2` on the changed data: `.scratch/balance-dashboar
 - No adventurer is outside 76–132 over all seat counts. At 4 Seats two remain: daylight-34 (133, one point over, inside one standard error) and moonlit-06 (73, the bot-projection case above).
 - No unchanged adventurer moved more than 6 points; the largest are moonlit-19 (+5.8) and moonlit-15 (−4.6).
 - The macro numbers did not move: average score 68.6 → 68.4, Bottled curses per Seat 0.67 → 0.73, Enchanters still 111, and the opening Seat at 4 Seats 63 → 66.
+
+# Round 3 (after Position scoring, card data v0.27.0)
+
+Status: done. The user approved all six changes on 2026-12-10.
+
+Method: `npm run balance -- --games 3360` on seeds 1 and 2, Veteran against Veteran. A card is out only when its 4-Seat win index is outside 76–132 on both seeds. `.scratch/balance-dashboard-v3.html` is before the changes and `.scratch/balance-dashboard-v4.html` after, both seed 1.
+
+Position scoring replaced scoring conditions that counted Smiths on four cards. A Guild that shows Smiths most fell from 101 to 71 / 70 at 4 Seats, and the cards that score a set of their own two Suits stood out more.
+
+| Card | Change | 4 Seats before, seed 1 / 2 | After |
+|---|---|---|---|
+| daylight-10 | 4 → 3 per set | 152 / 150 | 122 / 114 |
+| daylight-24 | ability 3 → 1 Silver | 143 / 131 | 119 / 113 |
+| moonlit-31 | 4 → 3 per set | 134 / 135 | 114 / 111 |
+| daylight-34 | cost 4 → 5 | 134 / 133 | 125 / 121 |
+| daylight-08 | 4 → 7 if no Seers | 61 / 65 | 104 / 94 |
+| daylight-22 | 3 → 5 per pair of Smiths | 66 / 75 | 124 / 122 |
+
+- daylight-24 was out on one seed at first, and on both (143 / 133) once the other cards changed.
+- Raising moonlit-31's cost to 5 instead left it at 141 / 135.
+- After: no card is out on both seeds. daylight-12 is out on one (75 / 78). Smiths are at 95 / 93, and the average score stays at 67.
+- Still open: the opening Seat wins at 69 / 72 at 4 Seats (backlog 04).
