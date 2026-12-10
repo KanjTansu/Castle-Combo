@@ -57,6 +57,9 @@ const cardText = (a: AdventurerDef) =>
 export const th = {
   title: 'ตลาดราตรี',
   home: {
+    tagline: 'จ้างนักผจญภัย 9 คน จัดกิลด์ 3×3 แล้วชิงคะแนนกับเพื่อน',
+    credit: 'ได้แรงบันดาลใจจาก Castle Combo',
+    version: (v: string) => `v${v}`,
     nameLabel: 'ชื่อที่แสดง',
     createTable: 'เปิดโต๊ะใหม่',
     codeLabel: 'รหัสห้อง',

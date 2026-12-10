@@ -29,6 +29,10 @@ import { ProjectedScore, ResourceBadge, ResourcePip } from './components/Resourc
 import { FinalScores } from './FinalScores.tsx';
 import { IconLegend } from './components/IconLegend.tsx';
 import { isMuted, setMuted, turnChime } from './sound.ts';
+import { version } from '../../../package.json';
+import { AdventurerPortrait } from './components/AdventurerPortrait.tsx';
+import { HomeBackdrop } from './components/HomeBackdrop.tsx';
+import { homeCast } from './homeCast.ts';
 import { th } from './th.ts';
 import { WaitingRoom } from './WaitingRoom.tsx';
 
@@ -124,10 +128,20 @@ export function Home(props: { notice: string; busy: boolean; onCreate: (name: st
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
   const trimmed = name.trim();
+  const [cast] = useState(() => homeCast(ADVENTURERS)); // drawn once per visit
 
   return (
     <main className="home">
+      <HomeBackdrop />
+      <div className="home-cast" aria-hidden="true">
+        {cast.map((def) => (
+          <span key={def.id}>
+            <AdventurerPortrait def={def} />
+          </span>
+        ))}
+      </div>
       <h1>{th.title}</h1>
+      <p className="home-tagline">{th.home.tagline}</p>
       <label>
         {th.home.nameLabel}
         <input value={name} maxLength={20} onChange={(e) => setName(e.target.value)} />
@@ -138,6 +152,7 @@ export function Home(props: { notice: string; busy: boolean; onCreate: (name: st
         <input value={code} maxLength={6} onChange={(e) => setCode(e.target.value.toUpperCase())} />
       </label>
       <button
+        className="secondary"
         disabled={props.busy}
         onClick={() =>
           !trimmed ? setError(th.home.nameRequired) : code.length !== 6 ? setError(th.home.codeRequired) : props.onJoin(code, trimmed)
@@ -148,6 +163,10 @@ export function Home(props: { notice: string; busy: boolean; onCreate: (name: st
       <p className="notice" role="alert">
         {error || props.notice}
       </p>
+      <footer className="home-foot">
+        <span>{th.home.credit}</span>
+        <span>{th.home.version(version)}</span>
+      </footer>
     </main>
   );
 }
