@@ -69,6 +69,36 @@ export function KindsGlyph() {
   );
 }
 
+/** A missing Suit: a blank Suit badge struck through with a red cross. */
+export function MissingGlyph() {
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+      <path d="M8 1.5L13.6 4.7V11.3L8 14.5L2.4 11.3V4.7Z" style={{ fill: 'var(--card-box-edge-moonlit)', stroke: 'var(--ink)', strokeWidth: 1, strokeLinejoin: 'round' }} />
+      <path d="M5.4 5.4L10.6 10.6M10.6 5.4L5.4 10.6" style={{ stroke: 'var(--danger-on-card)', strokeWidth: 2, strokeLinecap: 'round' }} />
+    </svg>
+  );
+}
+
+/** An adventurer card: a small upright card in the frame colour. */
+export function CardGlyph() {
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+      <rect x="3.2" y="1" width="9.6" height="14" rx="1.8" style={{ fill: 'var(--frame, var(--moonlit-deep))', stroke: 'var(--ink)', strokeWidth: 1 }} />
+      <rect x="5.2" y="3" width="5.6" height="5" rx="0.8" style={{ fill: 'var(--gold)' }} />
+    </svg>
+  );
+}
+
+/** A card with a discount: the gold ribbon of the card, with its minus. */
+export function DiscountGlyph() {
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+      <path d="M1 4H15L12.6 8L15 12H1L3.4 8Z" style={{ fill: 'var(--gold)', stroke: 'var(--ink)', strokeWidth: 1, strokeLinejoin: 'round' }} />
+      <path d="M5.6 8H10.4" style={{ stroke: 'var(--ink)', strokeWidth: 1.8, strokeLinecap: 'round' }} />
+    </svg>
+  );
+}
+
 /** A Bottled curse: a small stoppered bottle. */
 export function BottleGlyph() {
   return (
@@ -109,6 +139,24 @@ export function CardText({ tokens }: { tokens: Token[] }) {
             return (
               <span key={i} className="ct-icon">
                 <KindsGlyph />
+              </span>
+            );
+          case 'missing':
+            return (
+              <span key={i} className="ct-icon">
+                <MissingGlyph />
+              </span>
+            );
+          case 'card':
+            return (
+              <span key={i} className="ct-icon">
+                <CardGlyph />
+              </span>
+            );
+          case 'discount':
+            return (
+              <span key={i} className="ct-icon">
+                <DiscountGlyph />
               </span>
             );
           case 'bottle':

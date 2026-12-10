@@ -12,13 +12,13 @@ const HOME: Record<Suit, Market> = {
 const MARKETS = ['moonlit', 'daylight'];
 const positive = (n: unknown) => Number.isInteger(n) && (n as number) > 0;
 
-// One thing to count: a Suit, a market, Bottled curses, a cost limit or (abilities only) Guild cells.
+// One thing to count: a Suit, a market, Bottled curses, discounts, a cost limit or (abilities only) Guild cells.
 const expectCount = (count: Record<string, unknown>, id: string, ability: boolean) => {
   expect(Object.keys(count), id).toHaveLength(1);
   const [[key, value]] = Object.entries(count);
   if (key === 'suit') expect(SUITS, id).toContain(value);
   else if (key === 'market') expect(MARKETS, id).toContain(value);
-  else if (key === 'bottled') expect(value, id).toBe(true);
+  else if (key === 'bottled' || key === 'discount') expect(value, id).toBe(true);
   else if (key === 'cells' && ability) expect(['filled', 'empty'], id).toContain(value);
   else {
     expect(['costAtMost', 'costAtLeast'], id).toContain(key);

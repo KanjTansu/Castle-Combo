@@ -17,6 +17,7 @@ const countText = (c: NonNullable<Effect['per']>) => {
   if ('suit' in c) return suits[c.suit];
   if ('market' in c) return `นักผจญภัย${markets[c.market]}`;
   if ('bottled' in c) return 'ขวดต้องสาป';
+  if ('discount' in c) return 'การ์ดลดราคา';
   if ('cells' in c) return c.cells === 'filled' ? 'ช่องที่มีการ์ด' : 'ช่องว่าง';
   return 'costAtMost' in c ? `นักผจญภัยราคาไม่เกิน ${c.costAtMost}` : `นักผจญภัยราคา ${c.costAtLeast} ขึ้นไป`;
 };
@@ -158,7 +159,7 @@ export const th = {
   },
   markets,
   suits,
-  // Card text templates for the drawn card (cardText.ts): {res} {suit} {who} {grid} {kinds} {count} {set} {icon} become inline icons, {n} {cap} {market} text, {gains} a filled part.
+  // Card text templates for the drawn card (cardText.ts): {res} {suit} {who} {grid} {kinds} {count} {set} {card} {missing} become inline icons, {n} {cap} {market} text, {gains} a filled part.
   card: {
     effect: { self: 'ได้ {gains}', neighbor: 'เพื่อนบ้านได้ {gains}', opponents: 'คู่แข่งทุกคนได้ {gains}' },
     gain: '{res} {n}',
@@ -166,23 +167,25 @@ export const th = {
     per: ' ต่อ {count}',
     fill: 'เติม {res} {n} ลงคลังทุกใบ',
     cells: { filled: 'ช่องที่มีการ์ด', empty: 'ช่องว่าง' },
-    costAtMost: 'การ์ดราคา ≤ {n}',
-    costAtLeast: 'การ์ดราคา ≥ {n}',
+    costAtMost: '{card}{res} ≤ {n}',
+    costAtLeast: '{card}{res} ≥ {n}',
     scoring: {
       per: {
-        guild: 'ต่อ {who} ในกิลด์',
+        // no area icon means the whole Guild
+        guild: 'ต่อ {who}',
         // the grid icon shows the area, so the words stay off the card to keep the condition on one line
         row: 'ต่อ {who} {grid}',
         column: 'ต่อ {who} {grid}',
         cross: 'ต่อ {who} {grid}',
       },
-      distinct: 'ต่อ {kinds} ในกิลด์',
+      distinct: 'ต่อ {kinds}',
       distinctArea: 'ต่อ {kinds} {grid}',
-      missingAny: 'ต่ออาชีพที่ไม่มีในกิลด์',
-      missingSuit: 'ถ้าไม่มี {suit} ในกิลด์',
-      sets: 'ต่อชุด {set}',
-      cursed: 'ถ้ามี {bottle} ในกิลด์',
-      treasury: 'เก็บ {res} ได้ {cap} ละ {n} แต้ม',
+      missingAny: 'ต่อ {missing}',
+      missingSuit: 'ถ้าไม่มี {suit}',
+      sets: 'ต่อ {set}',
+      cursed: 'ถ้ามี {bottle}',
+      // the chest beside it shows the capacity
+      treasury: '{res} ละ {n}',
     },
   },
   // What each card icon means, shown in the icon legend.
@@ -193,6 +196,9 @@ export const th = {
     daylight: 'นักผจญภัยจากแผงสุริยัน',
     bottle: 'ขวดต้องสาป',
     kinds: 'อาชีพที่ไม่ซ้ำกัน (นับอาชีพละ 1 ครั้ง)',
+    missing: 'อาชีพที่ไม่มีในกิลด์',
+    card: 'การ์ดตามราคาที่พิมพ์บนการ์ด',
+    discount: 'การ์ดลดราคา',
     row: 'ในแถวเดียวกับการ์ดนี้ (นับการ์ดนี้ด้วย)',
     column: 'ในคอลัมน์เดียวกับการ์ดนี้ (นับการ์ดนี้ด้วย)',
     cross: 'ในแถวและคอลัมน์เดียวกับการ์ดนี้ (นับการ์ดนี้ครั้งเดียว)',

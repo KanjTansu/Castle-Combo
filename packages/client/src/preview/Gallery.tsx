@@ -22,9 +22,13 @@ export function Gallery() {
           {sampleCatalog
             .filter((a) => a.suits?.[0] === suit)
             .map((a) => (
-              <div key={a.id} data-adventurer={a.id} style={{ display: 'flex', gap: 4, alignItems: 'flex-end' }}>
-                <AdventurerCard def={a} size="normal" />
-                <AdventurerCard def={a} size="mini" />
+              <div key={a.id} data-adventurer={a.id}>
+                <div style={{ display: 'flex', gap: 4, alignItems: 'flex-end' }}>
+                  <AdventurerCard def={a} size="normal" />
+                  <AdventurerCard def={a} size="mini" />
+                </div>
+                {/* the card id, so a card can be named when asking for a change */}
+                <code style={{ display: 'block', marginTop: 4, fontSize: 12, userSelect: 'all' }}>{a.id}</code>
               </div>
             ))}
         </section>
