@@ -36,12 +36,19 @@ Or with Docker:
 docker compose up -d
 ```
 
+Every push to `main` runs the typecheck and tests, then pushes the image to Docker Hub as `night-bazaar:latest` ([workflow](.github/workflows/docker.yml)). To run it without building, with the Docker Hub username that owns the image:
+
+```sh
+docker run -d -p 2567:2567 <username>/night-bazaar:latest
+```
+
 ## Develop
 
 ```sh
 npm test            # full test suite (Vitest)
 npm run typecheck
 npm run simulate    # AI-vs-AI balance report
+npm run balance     # longer AI-vs-AI run that writes a balance dashboard to .scratch/
 ```
 
 | Package | What it holds |

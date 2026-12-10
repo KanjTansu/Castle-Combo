@@ -71,6 +71,7 @@ A host opens a Table, shares a Room code, fills empty seats with AI players, and
 38. As a player, I want every Seat's projected score (its score if the game ended now) visible at all times, so that I can follow the race.
 39. As a player, I want small views of every opponent's Guild, Silver and Charms that I can enlarge, so that I can plan against them.
 40. As a player, I want to see whose turn it is and the turn timer counting down, so that I know when I must act.
+40a. As a player, I want the opening Seat marked on the table and its extra Charm explained in the icon legend, so that I know why that Seat started with more Charms.
 
 ### Game end and scoring
 
@@ -115,7 +116,7 @@ A host opens a Table, shares a Room code, fills empty seats with AI players, and
 
 ## Implementation Decisions
 
-- **Shape**: a TypeScript monorepo-style project with three parts: a pure rules engine, a Colyseus game server, and a React + Vite client. The server also serves the built client. Everything ships as one Docker image built from a multi-stage Dockerfile; `docker compose up` runs it locally, and in production Railway pulls and runs that image from Docker Hub. (ADR 0001)
+- **Shape**: a TypeScript monorepo-style project with three parts: a pure rules engine, a Colyseus game server, and a React + Vite client. The server also serves the built client. Everything ships as one Docker image built from a multi-stage Dockerfile; `docker compose up` runs it locally, and in production Railway pulls and runs that image from Docker Hub. A GitHub Action runs the typecheck and tests on every push to `main`, then pushes the image to Docker Hub as `latest`. (ADR 0001)
 - **Rules engine** (the main seam): pure, deterministic, no I/O. Public interface:
   - `createGame(config, seed)`: config holds seat count and the card set; returns the initial state.
   - `legalActions(state, seat)`: every legal move for that seat right now.

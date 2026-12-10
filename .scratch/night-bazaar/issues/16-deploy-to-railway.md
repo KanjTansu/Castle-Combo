@@ -6,7 +6,7 @@
 
 **Status:** ready-for-human
 
-- [ ] The image built from the repo Dockerfile is pushed to Docker Hub, tagged with the `package.json` version
+- [x] The image built from the repo Dockerfile is pushed to Docker Hub, tagged `latest` (by `.github/workflows/docker.yml` since v0.29.0; the user chose `latest` over the `package.json` version)
 - [ ] The Railway service runs that Docker Hub image, not a build of the repo
 - [ ] The public URL serves the game over HTTPS and WebSocket play works
 - [ ] Two browsers on different networks can play a Table together
