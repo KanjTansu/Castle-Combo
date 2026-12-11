@@ -1,7 +1,12 @@
 :root {
   font-family: 'Noto Sans Thai', sans-serif;
-  color: #f2ecdf;
-  background: #15132b;
+  color: var(--text);
+  /* on the root only, so it fills the whole viewport */
+  background-color: var(--surface-night);
+  background-image: var(--page-bg);
+  background-attachment: fixed;
+  min-height: 100%;
+  cursor: var(--cursor-default);
 }
 body { margin: 0; }
 h1, h2, .room-code { font-family: 'Mitr', sans-serif; font-weight: 600; }

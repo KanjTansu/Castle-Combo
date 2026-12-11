@@ -119,13 +119,13 @@ export function CardText({ tokens }: { tokens: Token[] }) {
             return <span key={i}>{t.text}</span>;
           case 'resource':
             return (
-              <span key={i} className="ct-icon">
+              <span key={i} className="ct-icon ct-pip">
                 <ResourcePip kind={t.resource} />
               </span>
             );
           case 'suit':
             return (
-              <span key={i} className="ct-icon">
+              <span key={i} className="ct-icon ct-suit">
                 <SuitIcon suit={t.suit} />
               </span>
             );

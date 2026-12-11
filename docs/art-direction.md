@@ -44,11 +44,11 @@ Each hexagon badge has a solid Suit fill and a white glyph (`--suit-glyph`) at 4
 | Suit | Fill / tint | Glyph | Character (own design) |
 |---|---|---|---|
 | Seers (โหราจารย์) | `--suit-seers` #1f74b8 / `-tint` #cfe3f5 | Open eye with a star pupil | Card reader in a tall indigo head wrap that twists up past the awning, gold crescent pin, raised brow and wink, fanning five star cards in a raised hand |
-| Alchemists (นักปรุงธาตุ) | `--suit-alchemists` #12806a / #cde8df | Round flask with one bubble | Young brewer with wild auburn curls, brass goggles pushed up on the forehead, grinning, holding a bubbling flask up to the light |
+| Alchemists (นักปรุงธาตุ) | `--suit-alchemists` #b8287a / #f5d2e6 | Round flask with one bubble | Young brewer with wild auburn curls, brass goggles pushed up on the forehead, grinning, holding a bubbling flask up to the light |
 | Enchanters (นักร่ายมนตร์) | `--suit-enchanters` #7546b8 / #e2d6f3 | Four-point sparkle with a dot | Silver-haired elder with a high moon-shaped bun and a long beaded earring, calm smile, cupping a floating paper lantern |
 | Hunters (นักล่า) | `--suit-hunters` #4a7a26 / #dfe7c8 | Upward arrow with split fletching | Wiry tracker in a wide conical reed hat tipped back, a leaf tucked in the band, grinning, bow stave rising over one shoulder |
 | Mercenaries (ทหารรับจ้าง) | `--suit-mercenaries` #bf3a2e / #f5d3c8 | Two crossed blades | Broad sellsword with a shaved side and a braided crest, scar across one brow, smirking, a long-handled hammer resting on the shoulder |
-| Smiths (ช่างตีเหล็ก) | `--suit-smiths` #b85a0c / #f6dcc0 | Hammer over an anvil top | Smith with a short bob and a knotted bandana, soot on one cheek, leather apron, hammer raised over a glowing horseshoe |
+| Smiths (ช่างตีเหล็ก) | `--suit-smiths` #946200 / #f1e2bf | Hammer over an anvil top | Smith with a short bob and a knotted bandana, soot on one cheek, leather apron, hammer raised over a glowing horseshoe |
 | No Suit | `--neutral-tint` #e4e1ec, `--neutral-accent` #757089 | (none) | Passer-by with tousled brown hair, happy closed-eye smile, mustard scarf, no trade prop |
 
 **Badge rule:** a pointy-top hexagon `--suit-chip` wide (`--suit-chip-mini` on mini cards), solid Suit fill, 1px `--ink` edge, white glyph centred at 60% of the badge. Glyphs use 2-unit white strokes, round caps, and one closed silhouette. Badges stack downward when an Adventurer has two Suits.
