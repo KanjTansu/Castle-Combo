@@ -18,6 +18,8 @@
   --surface-night: #120f26;
   --surface-raised: #1d1940;
   --surface-overlay: rgb(12 10 28 / 0.82);
+  /* the page behind everything: a soft indigo glow at the top fading into the night */
+  --page-bg: radial-gradient(ellipse 90% 60% at 50% 0%, #2c2470 0%, rgb(44 36 112 / 0) 70%), linear-gradient(180deg, #1a1544 0%, #120f26 55%, #0c0a1c 100%);
   --line-subtle: #3a3566;
   --ink: #1b1530; /* bold outline colour for portraits, badges and coins */
 
@@ -60,20 +62,20 @@
 
   /* Suits: solid hexagon fills under a white glyph (all >= 4.6:1 against white) */
   --suit-seers: #1f74b8;       /* sky blue */
-  --suit-alchemists: #12806a;  /* verdigris */
+  --suit-alchemists: #b8287a;  /* potion magenta */
   --suit-enchanters: #7546b8;  /* violet */
   --suit-hunters: #4a7a26;     /* leaf green */
   --suit-mercenaries: #bf3a2e; /* brick red */
-  --suit-smiths: #b85a0c;      /* forge orange */
+  --suit-smiths: #946200;      /* bronze ochre */
   --suit-glyph: #ffffff;
 
   /* Suit pastel tints: portrait backdrops */
   --suit-seers-tint: #cfe3f5;
-  --suit-alchemists-tint: #cde8df;
+  --suit-alchemists-tint: #f5d2e6;
   --suit-enchanters-tint: #e2d6f3;
   --suit-hunters-tint: #dfe7c8;
   --suit-mercenaries-tint: #f5d3c8;
-  --suit-smiths-tint: #f6dcc0;
+  --suit-smiths-tint: #f1e2bf;
   --neutral-tint: #e4e1ec; /* no Suit */
   --neutral-accent: #757089;
 
@@ -83,7 +85,12 @@
   --silver: #d7dbe6; /* Silver coin face */
   --silver-edge: #4a5170; /* the coin's outline on a card: >= 6.6:1 on both card bodies (the face alone is 1.2:1) */
   --silver-shine: #ffffff;
+  /* the Silver coin token is drawn gold, so it reads as money at a glance; --silver stays for metal in portraits */
+  --coin: #f2c45a;
+  --coin-edge: #8a5a00; /* >= 5.3:1 on both card bodies */
+  --coin-shine: #fff4cf;
   --charm: #e6a3ff;
+  --charm-edge: #8e3bc4; /* outline, bead and tassels of the Charm knot: 5.3:1 on the cream body, 3.2:1 on --surface-night */
   --danger: #ff8a7a; /* on the dark Table */
   --danger-on-card: #a3261c; /* on light card bodies, 6.2:1+ */
   --notice: #8fd3ff;
@@ -144,6 +151,10 @@
   --shadow-lift: 0 6px 18px rgb(0 0 0 / 0.55);
   --glow-gold: 0 0 0 2px var(--gold), 0 0 14px var(--gold-soft);
   --ease: 160ms ease-out;
+
+  /* Cursors (public/cursors): white arrow and pointing hand lined in --charm-edge; hotspots at the arrow tip and the fingertip */
+  --cursor-default: url('/cursors/default.svg?v=2') 3 2, auto;
+  --cursor-pointer: url('/cursors/pointer.svg?v=3') 11 2, pointer;
 
   /* Card sizes. Normal card is 5:7 (W x 1.4W); portrait band 4:3 on top. Defaults: 1440x900. */
   --card-w: 140px;

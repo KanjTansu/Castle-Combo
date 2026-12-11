@@ -142,21 +142,24 @@ function CardFace({ def, cost, stored, size, nameId }: { def: AdventurerDef; cos
 function ScoringContent({ scoring, stored }: { scoring: Scoring; stored?: number }) {
   return (
     <>
-      {scoring.type === 'treasury' ? (
+      {scoring.type === 'treasury' && (
         <span className="adv-points adv-treasury">
-          <svg viewBox="0 0 20 24" focusable="false">
-            {/* a chest: domed gold lid over the box that holds the capacity number */}
-            <path d="M1.5 9.5Q1.5 2.5 10 2.5Q18.5 2.5 18.5 9.5Z" style={{ fill: 'var(--gold)', stroke: 'var(--ink)', strokeWidth: 1.2, strokeLinejoin: 'round' }} />
-            <path d="M1.5 9.5H18.5V22.5H1.5Z" style={{ fill: 'var(--frame)', stroke: 'var(--ink)', strokeWidth: 1.2, strokeLinejoin: 'round' }} />
+          <svg viewBox="0 0 30 24" focusable="false">
+            {/* a chest, 5:4 like its box in table.css, so the box fits stored/capacity: domed gold lid over a wooden box, the same brown on both markets; the box holds stored/capacity */}
+            {/* the lid is flat with cut corners, not a dome */}
+            <path d="M1.5 9.5V6L5 2.5H25L28.5 6V9.5Z" style={{ fill: 'var(--gold)', stroke: 'var(--ink)', strokeWidth: 1.2, strokeLinejoin: 'round' }} />
+            <path d="M1.5 9.5H28.5V22.5H1.5Z" style={{ fill: 'var(--daylight-deep)', stroke: 'var(--ink)', strokeWidth: 1.2, strokeLinejoin: 'round' }} />
           </svg>
-          <span>{stored === undefined ? scoring.capacity : `${stored}/${scoring.capacity}`}</span>
+          {/* a card not yet in a Guild holds 0 */}
+          <span>{`${stored ?? 0}/${scoring.capacity}`}</span>
         </span>
-      ) : (
-        <span className="adv-points">{scoring.points}</span>
       )}
+      {scoring.type !== 'treasury' && <span className="adv-points">{scoring.points}</span>}
       <span className="adv-condition">
         <CardText tokens={scoringTokens(scoring)} />
       </span>
+      {/* a Treasury reads chest, "per Silver", then its points per Silver at the right end */}
+      {scoring.type === 'treasury' && <span className="adv-points">{scoring.points ?? 1}</span>}
     </>
   );
 }

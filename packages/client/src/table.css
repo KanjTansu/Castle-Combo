@@ -2,11 +2,13 @@
    Three columns under a top bar: Markets | your Guild | opponent rail. The page never scrolls. */
 
 body {
-  background: var(--surface-night);
   color: var(--text);
   font-family: var(--font-body);
 }
 h1, h2, .adv-name, .adv-cost, .room-code, .opp-name { font-family: var(--font-heading); font-weight: 600; }
+input, textarea { cursor: text; }
+/* the browser gives buttons and selects the system arrow; take the page cursor unless a rule below sets the hand */
+button, select { cursor: inherit; }
 button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible { outline: 3px solid var(--notice); outline-offset: 2px; }
 .notice { color: var(--danger); }
 
@@ -50,7 +52,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
   font-family: var(--font-heading);
   border: 0;
   border-radius: var(--radius-md);
-  cursor: pointer;
+  cursor: var(--cursor-pointer);
   transition: filter var(--ease);
 }
 .home button:hover:enabled, button.primary:hover:enabled { filter: brightness(1.1); }
@@ -61,7 +63,7 @@ button.secondary {
   color: var(--text);
   border: 2px solid var(--line-subtle);
   border-radius: var(--radius-md);
-  cursor: pointer;
+  cursor: var(--cursor-pointer);
   transition: border-color var(--ease);
 }
 button.secondary:hover:enabled { border-color: var(--gold); }
@@ -214,6 +216,7 @@ button.secondary:disabled { opacity: 0.5; cursor: not-allowed; }
 .market { padding: var(--panel-pad); }
 .market h2, .mine-head h2 { margin: 0; font-size: var(--text-md); line-height: 24px; display: flex; align-items: center; gap: var(--space-2); }
 .market h2 { margin-bottom: var(--space-2); }
+.market h2 > svg:first-child { flex: none; width: 22px; height: 22px; }
 .moon-mark {
   display: inline-flex;
   align-items: center;
@@ -253,7 +256,7 @@ button.secondary:disabled { opacity: 0.5; cursor: not-allowed; }
   font-size: var(--text-xs);
   line-height: 1;
   white-space: nowrap;
-  cursor: pointer;
+  cursor: var(--cursor-pointer);
   transition: border-color var(--ease), color var(--ease);
 }
 .bottle-btn:hover:enabled { border-color: var(--charm); color: var(--text); }
@@ -282,7 +285,7 @@ button.secondary:disabled { opacity: 0.5; cursor: not-allowed; }
   line-height: 24px;
   white-space: nowrap;
 }
-.suits-left summary { cursor: pointer; text-align: right; }
+.suits-left summary { cursor: var(--cursor-pointer); text-align: right; }
 .suits-left summary:hover { color: var(--text); }
 .suits-left table {
   position: absolute;
@@ -303,7 +306,7 @@ button.secondary:disabled { opacity: 0.5; cursor: not-allowed; }
 .suits-left thead th { color: var(--text-muted); }
 .suits-left tbody th { display: flex; align-items: center; gap: var(--space-1); text-align: left; }
 .suits-left td { text-align: center; }
-.discard-pile summary { cursor: pointer; }
+.discard-pile summary { cursor: var(--cursor-pointer); }
 .discard-pile summary:hover { color: var(--text); }
 /* the names open as a popover above the footer, over the cards, so the market never grows */
 .discard-list {
@@ -350,7 +353,7 @@ button.secondary:disabled { opacity: 0.5; cursor: not-allowed; }
   font-size: var(--text-xs);
   line-height: 1;
   white-space: nowrap;
-  cursor: pointer;
+  cursor: var(--cursor-pointer);
   transition: border-color var(--ease), background-color var(--ease);
 }
 .charm-actions .chip-btn { border-color: var(--charm); }
@@ -401,7 +404,7 @@ button.secondary:disabled { opacity: 0.5; cursor: not-allowed; }
   border: 0;
   border-radius: var(--radius-md);
   text-align: left;
-  cursor: pointer;
+  cursor: var(--cursor-pointer);
   transition: background-color var(--ease);
 }
 .opp-open:hover { background: var(--surface-sunken); }
@@ -449,14 +452,14 @@ button.secondary:disabled { opacity: 0.5; cursor: not-allowed; }
   color: var(--text);
   border: 2px solid var(--line-subtle);
   border-radius: var(--radius-md);
-  cursor: pointer;
+  cursor: var(--cursor-pointer);
 }
 .opp-close:hover { border-color: var(--gold); }
 
 /* ---------- Resources ---------- */
 .resource { display: inline-flex; align-items: center; gap: var(--space-1); font-size: var(--text-sm); font-weight: 600; font-variant-numeric: tabular-nums; }
-.resource svg { flex: none; width: 16px; height: 16px; }
-.resource-silver { color: var(--silver); }
+.resource svg { flex: none; width: 20px; height: 20px; }
+.resource-silver { color: var(--coin); }
 .resource-charm { color: var(--charm); }
 .resource.projected { color: var(--gold); white-space: nowrap; }
 
@@ -473,7 +476,7 @@ button.secondary:disabled { opacity: 0.5; cursor: not-allowed; }
   border: 2px dashed var(--gold-soft);
   border-radius: var(--radius-md);
 }
-button.spot:enabled { border-color: var(--gold); cursor: pointer; transition: background-color var(--ease); }
+button.spot:enabled { border-color: var(--gold); cursor: var(--cursor-pointer); transition: background-color var(--ease); }
 button.spot:enabled:hover { background: var(--gold-soft); }
 /* the placement preview: drawn inside the spot, so it takes no layout space; shown on hover or focus (always where there is no hover) */
 .spot-preview {
@@ -566,7 +569,7 @@ button.spot:enabled:hover .spot-preview, button.spot:enabled:focus-visible .spot
   background: var(--body);
   border-radius: var(--radius-md);
 }
-button.adv:not([aria-disabled='true']) { cursor: pointer; }
+button.adv:not([aria-disabled='true']) { cursor: var(--cursor-pointer); }
 button.adv:not([aria-disabled='true']):hover { transform: translateY(-2px); box-shadow: var(--shadow-lift); }
 /* aria-disabled, not disabled: a disabled button gets no pointer or focus events, and the enlarged view needs both */
 button.adv[aria-disabled='true'] { color: var(--card-text); cursor: not-allowed; filter: saturate(0.6); }
@@ -584,11 +587,11 @@ button.adv[aria-disabled='true'] { color: var(--card-text); cursor: not-allowed;
   width: var(--cost-coin);
   height: var(--cost-coin);
   box-sizing: border-box;
-  background: radial-gradient(circle at 30% 28%, var(--silver-shine) 0 14%, transparent 18%), var(--silver);
+  background: radial-gradient(circle at 30% 28%, var(--coin-shine) 0 14%, transparent 18%), var(--coin);
   color: var(--card-text);
   font-size: calc(var(--cost-coin) * 0.55);
   line-height: 1;
-  border: 2px solid var(--silver-edge);
+  border: 2px solid var(--coin-edge);
   border-radius: 50%;
 }
 .adv-suits { position: absolute; top: var(--space-1); right: var(--space-1); display: flex; flex-direction: column; gap: var(--space-1); }
@@ -672,7 +675,7 @@ button.adv[aria-disabled='true'] { color: var(--card-text); cursor: not-allowed;
 }
 .adv-join::before, .adv-join::after { content: ''; flex: 1; height: 1px; background: currentColor; opacity: 0.4; }
 .adv-treasury svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.adv-treasury { background: none; border-radius: 0; }
+.adv-treasury { width: auto; aspect-ratio: 5 / 4; height: calc(var(--info-fs) * var(--info-lh) * 2 - 2px); background: none; border-radius: 0; }
 .adv-treasury span { position: relative; top: 12%; font-size: calc(var(--info-fs) * 1.1); }
 
 /* Discount ribbon: a notched band along the bottom edge of the portrait, in the colour of the market it discounts,
@@ -708,13 +711,13 @@ button.adv[aria-disabled='true'] { color: var(--card-text); cursor: not-allowed;
   width: calc(var(--cost-coin) * 0.74);
   height: calc(var(--cost-coin) * 0.74);
   box-sizing: border-box;
-  background: radial-gradient(circle at 30% 28%, var(--silver-shine) 0 14%, transparent 18%), var(--silver);
+  background: radial-gradient(circle at 30% 28%, var(--coin-shine) 0 14%, transparent 18%), var(--coin);
   color: var(--card-text);
   font-family: var(--font-heading);
   font-weight: 600;
   font-size: calc(var(--cost-coin) * 0.38);
   line-height: 1;
-  border: 1.5px solid var(--silver-edge);
+  border: 1.5px solid var(--coin-edge);
   border-radius: 50%;
 }
 /* Moon icon: a small crescent pill under the cost coin, coloured for the market the Moon moves to, with an arrow up (Moonlit) or down (Daylight) */
@@ -745,6 +748,9 @@ button.adv[aria-disabled='true'] { color: var(--card-text); cursor: not-allowed;
 .ct { text-wrap: balance; overflow-wrap: anywhere; }
 .ct-icon { display: inline-block; width: 1.2em; height: 1.2em; vertical-align: -0.25em; line-height: 0; }
 .ct-icon svg { display: block; width: 100%; height: 100%; }
+/* coins and charms, and Suits in a scoring condition, drawn larger than the other inline icons */
+.ct-icon.ct-pip { width: 1.45em; height: 1.45em; vertical-align: -0.38em; }
+.adv-condition .ct-icon.ct-suit { width: 1.6em; height: 1.6em; vertical-align: -0.45em; }
 .ct-grid { display: inline-block; width: 1.05em; height: 1.05em; vertical-align: -0.15em; }
 .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 
@@ -842,7 +848,7 @@ button.adv[aria-disabled='true'] { color: var(--card-text); cursor: not-allowed;
 .final-cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--space-2) var(--space-4); }
 .final-card-row { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); }
 .final-card-name { flex: 1; min-width: 0; }
-.final-treasury { color: var(--silver); font-size: var(--text-xs); }
+.final-treasury { color: var(--coin); font-size: var(--text-xs); }
 .final-card-points { font-family: var(--font-heading); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .final-extra { color: var(--text-muted); }
 .final-actions { display: flex; gap: var(--space-3); flex-wrap: wrap; align-items: center; justify-content: center; }

@@ -20,7 +20,7 @@ import { effectTokens } from './cardText.ts';
 import { startHire, type Picked } from './hirePick.ts';
 import { suitsLeft } from './suitsLeft.ts';
 import { SuitIcon } from './components/SuitIcon.tsx';
-import { BottleGlyph, CardText, MoonGlyph } from './components/CardText.tsx';
+import { BottleGlyph, CardText, MarketGlyph, MoonGlyph } from './components/CardText.tsx';
 import { CardZoomProvider } from './components/CardZoom.tsx';
 import { useZoomTrigger } from './components/cardZoomContext.ts';
 import { GuildView } from './components/GuildView.tsx';
@@ -184,8 +184,6 @@ const bothMarketsOpen = (game: GameView) => game.markets.moonlit.faceUp.length >
 
 export function Table({ view, notice, onAction, adventurers = ADVENTURERS }: TableProps) {
   const [picked, setPicked] = useState<Picked | null>(null);
-  // the picked card's enlarged view keeps off your whole column (neighbor and OR choices, Guild) when a side allows it
-  const mine = useRef<HTMLElement>(null);
   const neighborLabel = useId();
   const choiceLabel = useId();
   const { game, you } = view;
@@ -234,7 +232,7 @@ export function Table({ view, notice, onAction, adventurers = ADVENTURERS }: Tab
           : th.table.theirTurn(view.seats[game.activeSeat].name);
 
   return (
-    <CardZoomProvider avoidRef={mine}>
+    <CardZoomProvider>
       <main className="table">
         <header className="topbar">
           <h1>{th.title}</h1>
@@ -279,6 +277,7 @@ export function Table({ view, notice, onAction, adventurers = ADVENTURERS }: Tab
             return (
               <div key={market} className={`market ${market}${open ? ' open' : ''}`}>
                 <h2>
+                  <MarketGlyph market={market} />
                   {th.markets[market]}
                   {open && ' '}
                   {open && <span className="moon-mark">{th.table.moon}</span>}
@@ -302,8 +301,9 @@ export function Table({ view, notice, onAction, adventurers = ADVENTURERS }: Tab
                         canHire={canAct && cost <= me.silver}
                         canBottle={canAct}
                         picked={pick?.adventurerId === id ? pick.type : null}
-                        onHire={() => setPicked(startHire(def))}
-                        onBottle={() => setPicked({ adventurerId: id, type: 'bottle' })}
+                        // a second click on the same pick (card or Bottled curse) drops it
+                        onHire={() => setPicked(pick?.adventurerId === id && pick.type === 'hire' ? null : startHire(def))}
+                        onBottle={() => setPicked(pick?.adventurerId === id && pick.type === 'bottle' ? null : { adventurerId: id, type: 'bottle' })}
                       />
                     );
                   })}
@@ -344,7 +344,7 @@ export function Table({ view, notice, onAction, adventurers = ADVENTURERS }: Tab
             );
           })}
         </section>
-        <section ref={mine} className={`mine${game.activeSeat === you ? ' active' : ''}`}>
+        <section className={`mine${game.activeSeat === you ? ' active' : ''}`}>
           <div className="mine-head">
             <h2>
               {th.table.guild} {view.seats[you].name} ({th.table.you})

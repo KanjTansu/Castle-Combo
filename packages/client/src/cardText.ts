@@ -113,6 +113,6 @@ export function scoringTokens(scoring: Scoring): Token[] {
     case 'sets':
       return fillTemplate(s.sets, { set: scoring.suits.map(suitIcon) });
     case 'treasury':
-      return fillTemplate(s.treasury, { res: silver, n: scoring.points ?? 1 });
+      return fillTemplate(s.treasury, { res: silver });
   }
 }

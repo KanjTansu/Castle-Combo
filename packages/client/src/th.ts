@@ -224,8 +224,8 @@ export const th = {
       sets: 'ต่อ {set}',
       cursed: 'ถ้ามี {bottle}',
       position: 'ถ้าอยู่ {grid}',
-      // the chest beside it shows the capacity
-      treasury: '{res} ละ {n}',
+      // the points badge holds the points per Silver; the chest beside the condition shows the capacity
+      treasury: '{res} ต่อ',
     },
   },
   // What each card icon means, shown in the icon legend.
